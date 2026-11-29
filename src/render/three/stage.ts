@@ -11,7 +11,7 @@ import {
 import * as THREE from 'three';
 import type { Graphics } from '../../flow/save';
 import { type CameraPose, cameraPosition } from '../projection';
-import { AMBIENT_KEY, type Atmosphere, cssRgba } from './atmosphere';
+import { AMBIENT_KEY, type Atmosphere, LOW_OPACITY_KEY, cssRgba } from './atmosphere';
 import { GLOW_BOOST_KEY } from './kit';
 import { LAMP_KEY, LOW_SKY_KEY, OCCLUSION_KEY, VIGNETTE_KEY } from './look';
 import {
@@ -207,6 +207,9 @@ export class Stage {
         for (const m of [obj.material as THREE.Material | THREE.Material[]].flat()) {
           // Tone mapping moves between the renderer and the post chain.
           m.needsUpdate = true;
+          // Additive light shows stronger on low (see `Atmosphere.beams.low`).
+          const fade = m.userData[LOW_OPACITY_KEY] as { high: number; low: number } | undefined;
+          if (fade) m.opacity = this.quality === 'low' ? fade.low : fade.high;
           const boost: unknown = m.userData[GLOW_BOOST_KEY];
           if (typeof boost === 'number' && m instanceof THREE.MeshBasicMaterial) {
             m.color.setScalar(this.quality === 'low' ? 1 : boost);

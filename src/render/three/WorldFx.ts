@@ -3,16 +3,20 @@ import type { LevelMap } from '../../sim/level';
 import { type Pipeline, pipelineWarning } from '../../sim/pipeline';
 import type { GameState, Vec } from '../../sim/state';
 import { pipelinePulse } from '../effects';
-import { type Vec3, gridToWorld } from '../projection';
+import { VIEW3D_PITCH, type Vec3, gridToWorld } from '../projection';
 import {
   AMBIENT_KEY,
   type Atmosphere,
   DEFAULT_ATMOSPHERE,
+  LOW_OPACITY_KEY,
   type FlakeSeed,
   type MoteSeed,
   type PetalSeed,
   type RainSeed,
   accentSpots,
+  beamMoteSeeds,
+  beamSpots,
+  dropSheets,
   blinkOn,
   dayClock,
   dayLight,
@@ -58,6 +62,12 @@ const PUFF_MS = 350;
 /** How far a dust mote drifts from where it hangs, in world units, and how long a sway takes. */
 const MOTE_DRIFT = 0.18;
 const MOTE_PERIOD_MS = 9000;
+/** The atrium's shade draws before the other see-through things, its sunbeams after them. */
+const DROP_ORDER = -1;
+const BEAM_ORDER = 1;
+/** How far the dust in the atrium's sunbeams turns from where it hangs, and how long a turn takes. */
+const BEAM_DUST_DRIFT = 0.06;
+const BEAM_DUST_PERIOD_MS = 14000;
 /** Mote size on screen, in world units (they shrink with distance). */
 const MOTE_SIZE = 0.045;
 /** Texels per grid unit of the mullions' floor stripes (`Atmosphere.mullions`). */
@@ -277,6 +287,8 @@ export class WorldFx {
     slant: number;
     group: THREE.Group;
   } | null = null;
+  /** Dust turning in the atrium's sunbeams (`Atmosphere.beams.motes`), off on `low`. */
+  private beamMotes: { points: THREE.Points; seeds: MoteSeed[]; group: THREE.Group } | null = null;
   private shake = { untilMs: 0, intensity: 0 };
   /**
    * The sun, fill and sky moving through the day (`Atmosphere.day`), the
@@ -332,6 +344,7 @@ export class WorldFx {
     this.buildNight(world, atmosphere);
     this.buildSpring(atmosphere);
     this.buildRain(atmosphere);
+    this.buildBeams(atmosphere);
     this.findDayLights(world, atmosphere);
     // The level's own meeting rug (`Atmosphere.rug`), for a carpet the usual violet sinks into.
     this.rugOpacity = {
@@ -404,6 +417,7 @@ export class WorldFx {
     this.runNight(timeMs);
     this.driftPetals(timeMs);
     this.fallRain(timeMs);
+    this.turnBeamDust(timeMs);
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const puff = this.puffs[i];
       if (!puff) continue;
@@ -909,10 +923,22 @@ export class WorldFx {
       'position',
       new THREE.BufferAttribute(new Float32Array(seeds.length * 3), 3),
     );
+    // Autumn leaves in a few colors (`petals.colors`), one each in turn; blossom all one.
+    const colors = spec.colors ?? [];
+    if (colors.length > 0) {
+      const tint = new Float32Array(seeds.length * 3);
+      const c = new THREE.Color();
+      seeds.forEach((_, i) => {
+        c.setHex(colors[i % colors.length] ?? spec.color);
+        tint.set([c.r, c.g, c.b], i * 3);
+      });
+      geometry.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+    }
     const points = new THREE.Points(
       geometry,
       new THREE.PointsMaterial({
-        color: spec.color,
+        color: colors.length > 0 ? 0xffffff : spec.color,
+        vertexColors: colors.length > 0,
         size: spec.size,
         map: petalTexture(),
         transparent: true,
@@ -1000,6 +1026,137 @@ export class WorldFx {
       group,
     };
     this.fallRain(0);
+  }
+
+  /**
+   * Sunbeams into the atrium (`Atmosphere.beams`): one soft additive ribbon
+   * per beam, turned toward the camera about its own axis, a lit patch on
+   * the drop's floor at its foot, and dust turning in it. The ribbons and
+   * patches stay on every quality, still; the dust is off on `low`.
+   */
+  private buildBeams(atmosphere: Atmosphere): void {
+    const sheets = dropSheets(atmosphere, this.map);
+    const drop = atmosphere.drop;
+    if (drop && sheets.length > 0) {
+      const shade = new THREE.MeshBasicMaterial({
+        color: drop.color,
+        transparent: true,
+        opacity: drop.opacity,
+        depthWrite: false,
+        fog: false,
+      });
+      for (const { y, x0, x1, z0, z1 } of sheets) {
+        const sheet = new THREE.Mesh(
+          new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2),
+          shade,
+        );
+        sheet.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+        // Under the sunbeams, which stay bright through the shade.
+        sheet.renderOrder = DROP_ORDER;
+        this.root.add(sheet);
+      }
+    }
+    const spec = atmosphere.beams;
+    const beams = beamSpots(atmosphere, this.map);
+    if (!spec || beams.length === 0) return;
+    const material = new THREE.MeshBasicMaterial({
+      color: spec.color,
+      vertexColors: true,
+      transparent: true,
+      opacity: spec.opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    material.userData[LOW_OPACITY_KEY] = { high: spec.opacity, low: spec.opacity * spec.low };
+    // The fixed camera looks from the front and above: each ribbon faces it as squarely as it can.
+    const toward = new THREE.Vector3(0, Math.sin(VIEW3D_PITCH), Math.cos(VIEW3D_PITCH));
+    for (const { foot, top, width } of beams) {
+      const axis = new THREE.Vector3(top.x - foot.x, top.y - foot.y, top.z - foot.z);
+      const length = axis.length();
+      if (length < 0.05) continue;
+      axis.normalize();
+      const face = toward.clone().addScaledVector(axis, -toward.dot(axis)).normalize();
+      const across = new THREE.Vector3().crossVectors(axis, face).normalize();
+      const ribbon = new THREE.Mesh(beamRibbonGeometry(length, width), material);
+      // The ribbon's x across it, y along it from its foot, z toward the camera.
+      ribbon.matrix.makeBasis(across, axis, face).setPosition(foot.x, foot.y, foot.z);
+      ribbon.matrixAutoUpdate = false;
+      ribbon.renderOrder = BEAM_ORDER;
+      this.root.add(ribbon);
+    }
+    const pool = spec.pool;
+    if (pool) {
+      const patch = new THREE.MeshBasicMaterial({
+        color: spec.color,
+        map: softSpotTexture(),
+        transparent: true,
+        opacity: pool.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      });
+      patch.userData[LOW_OPACITY_KEY] = { high: pool.opacity, low: pool.opacity * spec.low };
+      const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+      // Stretched along the beam's way across the floor, as a slanting beam lands.
+      const run = Math.hypot(spec.run.x, spec.run.z);
+      const yaw = Math.atan2(spec.run.x, spec.run.z);
+      for (const { foot, width } of beams) {
+        const mesh = new THREE.Mesh(plane, patch);
+        mesh.position.set(foot.x, foot.y + 0.012, foot.z);
+        mesh.rotation.y = yaw;
+        mesh.scale.set(pool.size * Math.max(0.6, width * 1.6), 1, pool.size * (1 + run * 0.6));
+        mesh.renderOrder = BEAM_ORDER;
+        this.root.add(mesh);
+      }
+    }
+    const dust = spec.motes;
+    const seeds = beamMoteSeeds(atmosphere, this.map);
+    if (!dust || seeds.length === 0) return;
+    const group = new THREE.Group();
+    group.userData[AMBIENT_KEY] = true;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(seeds.length * 3), 3),
+    );
+    const points = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({
+        color: dust.color,
+        size: dust.size,
+        transparent: true,
+        opacity: dust.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    points.frustumCulled = false;
+    points.renderOrder = BEAM_ORDER;
+    group.add(points);
+    this.root.add(group);
+    this.beamMotes = { points, seeds, group };
+    this.turnBeamDust(0);
+  }
+
+  /** The dust in the beams turns slowly in place, each mote on its own loop. */
+  private turnBeamDust(timeMs: number): void {
+    const d = this.beamMotes;
+    if (!d?.group.visible) return;
+    const position = d.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const t = timeMs / BEAM_DUST_PERIOD_MS;
+    d.seeds.forEach(({ at, phase }, i) => {
+      const a = (t + phase) * Math.PI * 2;
+      position.setXYZ(
+        i,
+        at.x + Math.sin(a) * BEAM_DUST_DRIFT,
+        at.y + Math.sin(a * 2 + phase * 5) * BEAM_DUST_DRIFT * 0.5,
+        at.z + Math.cos(a * 0.7) * BEAM_DUST_DRIFT,
+      );
+    });
+    position.needsUpdate = true;
   }
 
   /** Each drop falls fast on its own loop, slanting a little in the wind. */
@@ -1376,6 +1533,53 @@ function shaftGeometry(length: number, radius: number): THREE.BufferGeometry {
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   return g;
+}
+
+/**
+ * A sunbeam's ribbon: `length` long up its y axis from its foot at the
+ * origin, `width` across x, soft at both edges, fading in from its foot
+ * and out toward its top, brightest about a third of the way up.
+ */
+export function beamRibbonGeometry(length: number, width: number): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(width, length, 6, 12).translate(0, length / 2, 0);
+  const position = g.getAttribute('position');
+  const colors: number[] = [];
+  for (let i = 0; i < position.count; i++) {
+    const u = position.getX(i) / width + 0.5;
+    const v = position.getY(i) / length;
+    const k = beamFalloff(u, v);
+    colors.push(k, k, k);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return g;
+}
+
+/**
+ * How bright a beam's ribbon is at `u` across it and `v` up it (both 0 to
+ * 1): soft at both edges, in quickly from its foot and long out toward its top.
+ */
+export function beamFalloff(u: number, v: number): number {
+  const across = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 2;
+  const c = Math.min(1, Math.max(0, v));
+  const up = Math.min(1, c / 0.12) * (1 - c) ** 1.2;
+  return across * up;
+}
+
+/** A soft round spot, opaque white in the middle and gone at the edge, as alpha: a lit patch. */
+function softSpotTexture(): THREE.Texture {
+  const size = 32;
+  const data = new Uint8Array(size * size * 4).fill(255);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) * 2;
+      const k = Math.max(0, 1 - r) ** 1.6;
+      data[(y * size + x) * 4 + 3] = Math.round(255 * k);
+    }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 /** A number in [0, 1) from an index and a salt. */
