@@ -10,6 +10,7 @@ import { FRONT_WALL_HEIGHT, STATION_HEIGHT, WALL_HEIGHT, levelBox } from '../lay
 import { FLOOR_COLORS, PALETTE, WALL_COLORS } from '../look';
 import {
   CAMPUS_ART_MODELS,
+  CAMPUS_PIER_MODELS,
   CAMPUS_STATIC_COLORS,
   CAMPUS_SWAP_MODELS,
   COPING,
@@ -37,6 +38,8 @@ import {
   MONOLITH_LOW,
   MONOLITH_TOPS,
   YOTTA_LOW,
+  BORDER,
+  WORN,
   YOTTA_TOPS,
   campusPiece,
   campusRoom,
@@ -62,6 +65,12 @@ const map = THE_ATRIUM.map;
 const plan = campusRoom(map);
 const key = (x: number, y: number) => `${x},${y}`;
 const kindOf = (w: number) => w - (w % CAMPUS_KIND);
+const STEPS = [
+  [0, -1],
+  [0, 1],
+  [-1, 0],
+  [1, 0],
+] as const;
 
 /** Every story piece the dressing places: its key, model and where. */
 const placed: { key: string; model: Model; at: Vec3; yaw: number }[] = [];
@@ -278,7 +287,7 @@ describe('The campus room plan', () => {
     expect(west.filter(({ f }) => f & FLOOR_WEAR.rug).length).toBe(6);
     expect(west.filter(({ f }) => f & FLOOR_WEAR.rugFold).length).toBe(1);
     expect(west.some(({ f }) => f & FLOOR_WEAR.notes)).toBe(true);
-    const path = east.filter(({ f }) => f & (FLOOR_WEAR.wornX | FLOOR_WEAR.wornZ));
+    const path = east.filter(({ f }) => f & WORN);
     expect(path.length).toBeGreaterThanOrEqual(6);
     for (const b of [...map.tiles.flatMap((t, i) => (t === 'testBench' ? [i] : []))].map((i) => ({
       x: i % map.width,
@@ -295,5 +304,62 @@ describe('The campus room plan', () => {
     expect(
       flags.filter(({ f }) => f & (FLOOR_WEAR.noseE | FLOOR_WEAR.noseW)).length,
     ).toBeGreaterThanOrEqual(4);
+  });
+
+  it('dresses the corner piers: the trophy cabinet along the east one, the garage photo and a plant on the west one', () => {
+    const cabinet = plan.piers.find((p) => p.art === 'trophyWall');
+    const photo = plan.piers.find((p) => p.art === 'garageCase');
+    expect(cabinet && plan.wings[key(cabinet.x, Math.round(cabinet.y))]).toBe('east');
+    expect(cabinet?.span).toBeGreaterThanOrEqual(2);
+    expect(photo && plan.wings[key(photo.x, photo.y)]).toBe('west');
+    const at = photo ? key(photo.x, photo.y) : '';
+    expect(plan.tops.some((t) => t.kind === 'pierPlant' && key(t.x, t.y) === at)).toBe(true);
+    // The cabinet hangs on the face, shallow: nothing reaches more than 0.2 into the floor before it.
+    const box = bounds(CAMPUS_PIER_MODELS.trophyWall(cabinet?.span ?? 2));
+    expect(box.max.z).toBeLessThanOrEqual(0.7);
+    expect(box.max.y).toBeLessThanOrEqual(WALL_HEIGHT);
+    expect(box.max.x - box.min.x).toBeLessThanOrEqual(cabinet?.span ?? 2);
+  });
+
+  it('borders MONOLITH’s carpet along every wall and station, and lays YOTTA’s first new tiles by the belt', () => {
+    const edge = (x: number, y: number) => {
+      const t = getTile(map, x, y);
+      return t !== null && t !== 'void' && t !== 'floor' && t !== 'gap';
+    };
+    const spawns = new Set([...map.spawns, ...map.managerSpawns].map((p) => key(p.x, p.y)));
+    for (const [k, w] of Object.entries(plan.floorWear)) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      if (kindOf(w) !== CAMPUS_FLOOR.carpet || getTile(map, x, y) !== 'floor' || spawns.has(k))
+        continue;
+      const f = w % CAMPUS_KIND;
+      if (edge(x, y - 1)) expect(f & FLOOR_WEAR.borderN, k).toBeTruthy();
+      if (edge(x - 1, y)) expect(f & FLOOR_WEAR.borderW, k).toBeTruthy();
+      if (!STEPS.some(([dx, dy]) => edge(x + dx, y + dy)))
+        expect(
+          f &
+            (BORDER &
+              ~(
+                FLOOR_WEAR.cornerNW |
+                FLOOR_WEAR.cornerNE |
+                FLOOR_WEAR.cornerSW |
+                FLOOR_WEAR.cornerSE
+              )),
+          k,
+        ).toBe(0);
+    }
+    const fresh = Object.entries(plan.floorWear).filter(([, w]) => w & FLOOR_WEAR.newTiles);
+    expect(fresh.length).toBe(1);
+    const [k] = fresh[0] ?? [''];
+    expect(plan.wings[k]).toBe('east');
+  });
+
+  it('puts clusters on the low front walls, one about every three tiles, with leaves between', () => {
+    const low = plan.tops.filter((t) => campusPiece(map, t.x, t.y) === 'wall-front');
+    const front = low.filter((t) => t.y === map.height - 1 || t.y === 9);
+    for (const row of new Set(front.map((t) => t.y))) {
+      const kit = front.filter((t) => t.y === row && t.kind !== 'leafDrift');
+      expect(kit.length, `row ${row}`).toBeGreaterThanOrEqual(4);
+    }
+    expect(low.some((t) => t.kind === 'leafDrift')).toBe(true);
   });
 });

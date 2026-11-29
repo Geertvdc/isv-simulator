@@ -5,12 +5,15 @@ import { FRONT_WALL_HEIGHT, STATION_HEIGHT, WALL_HEIGHT } from '../layout';
 import { FLOOR_COLORS, WALL_COLORS } from '../look';
 import type { CounterRun } from '../rooms/counterRun';
 import {
+  BORDER,
   CAMPUS_FLOOR,
   CAMPUS_KIND,
   CAMPUS_WALLS,
   type CampusArt,
+  type CampusPier,
   type CampusWall,
   FLOOR_WEAR,
+  WORN,
   campusWallSwap,
 } from '../rooms/campusRoom';
 import type { StationModel } from '../stationModels';
@@ -301,28 +304,52 @@ function mark(
   b.box(w, 0.002, d, color, { at: [x, y, z], rot: [0, turn, 0] }, 0);
 }
 
-/** Pale oak boards along x, four a tile, each a shade its own, the ends staggered, a faint grain. */
+/** How wide the oak boards are, and their seams' width and shade. */
+const OAK_BOARD = 0.2;
+const OAK_SEAM = 0.016;
+
+/** Pale oak boards along x, five a tile, each a shade its own (±5%), the ends staggered, a faint grain. */
 function oak(b: ModelBuilder, variant: number): void {
-  b.box(1, 0.012, 1, FLOOR_OAK, { at: [0, -0.006, 0] }, 0);
-  for (let k = 0; k < 4; k++) {
-    const z = -0.375 + k * 0.25;
+  b.box(1, 0.012, 1, tint(FLOOR_OAK, -0.12), { at: [0, -0.006, 0] }, 0);
+  for (let k = 0; k < 5; k++) {
+    const z = -0.5 + OAK_BOARD / 2 + k * OAK_BOARD;
+    const d = OAK_BOARD - OAK_SEAM;
     const tone = (rnd(variant * 5 + k, 2) - 0.5) * 0.1;
-    // Two boards in the row, their butt joint staggered.
+    const next = (rnd(variant * 5 + k, 7) - 0.5) * 0.1;
+    // Two boards in the row, their butt joint staggered, a seam between them.
     const cut = -0.4 + rnd(variant * 3 + k, 11) * 0.8;
-    const left = cut + 0.5;
-    const right = 0.5 - cut;
-    mark(b, left - 0.004, 0.244, tint(FLOOR_OAK, tone), -0.5 + left / 2, z, 0.0005);
-    mark(b, right - 0.004, 0.244, tint(FLOOR_OAK, -tone * 0.6), cut + right / 2, z, 0.0005);
-    mark(b, 0.006, 0.244, tint(FLOOR_OAK, -0.22), cut, z, 0.0009);
-    mark(b, 1, 0.006, tint(FLOOR_OAK, -0.2), 0, z - 0.125, 0.0009);
-    // A faint grain line or two.
-    mark(b, 0.3, 0.004, tint(FLOOR_OAK, -0.05), -0.2 + rnd(k, variant) * 0.4, z + 0.05, 0.0011);
+    const left = cut + 0.5 - OAK_SEAM / 2;
+    const right = 0.5 - cut - OAK_SEAM / 2;
+    mark(b, left, d, tint(FLOOR_OAK, tone), -0.5 + left / 2, z, 0.0005);
+    mark(b, right, d, tint(FLOOR_OAK, next), 0.5 - right / 2, z, 0.0005);
+    // A faint grain line or two, a shade under the board.
+    mark(
+      b,
+      0.3,
+      0.006,
+      tint(FLOOR_OAK, tone - 0.05),
+      -0.2 + rnd(k, variant) * 0.4,
+      z + 0.04,
+      0.0011,
+    );
+    mark(
+      b,
+      0.22,
+      0.006,
+      tint(FLOOR_OAK, next - 0.04),
+      0.12 + rnd(variant, k) * 0.2,
+      z - 0.05,
+      0.0011,
+    );
   }
 }
 
-/** Grey carpet tiles, four a tile, laid quarter-turned, each with MONOLITH's faint M. */
-function carpet(b: ModelBuilder, variant: number): void {
-  b.box(1, 0.012, 1, FLOOR_CARPET, { at: [0, -0.006, 0] }, 0);
+/** How much the M carpet's tiles step in shade, turned against not. */
+const CARPET_STEP = 0.05;
+
+/** Grey carpet tiles, four a tile, laid quarter-turned (±5%), each with MONOLITH's M. */
+function carpet(b: ModelBuilder, variant: number, fresh = -1): void {
+  b.box(1, 0.012, 1, tint(FLOOR_CARPET, -0.1), { at: [0, -0.006, 0] }, 0);
   for (const [qx, qz, q] of [
     [-0.25, -0.25, 0],
     [0.25, -0.25, 1],
@@ -330,24 +357,83 @@ function carpet(b: ModelBuilder, variant: number): void {
     [0.25, 0.25, 3],
   ] as const) {
     const turned = q === 1 || q === 2;
-    const shade = tint(FLOOR_CARPET, turned ? -0.02 : 0.01);
+    if (q !== fresh && fresh >= 0) {
+      // One of YOTTA's first new tiles: violet-grey, no M, its pile still crisp.
+      mark(b, 0.49, 0.49, NEW_TILE, qx, qz, 0.0005);
+      for (let k = -0.18; k < 0.2; k += 0.09)
+        mark(b, 0.46, 0.008, tint(NEW_TILE, -0.06), qx, qz + k, 0.0008);
+      continue;
+    }
+    const shade = tint(FLOOR_CARPET, turned ? -CARPET_STEP : CARPET_STEP);
     mark(b, 0.49, 0.49, shade, qx, qz, 0.0005);
     for (let k = -0.18; k < 0.2; k += 0.12)
-      if (turned) mark(b, 0.01, 0.46, tint(shade, -0.035), qx + k, qz, 0.0008);
-      else mark(b, 0.46, 0.01, tint(shade, -0.035), qx, qz + k, 0.0008);
-    // The faint M: two legs and a V between them.
-    const m = tint(shade, -0.12);
-    for (const s of [-1, 1]) mark(b, 0.022, 0.14, m, qx + s * 0.07, qz, 0.0011);
-    for (const s of [-1, 1]) mark(b, 0.022, 0.1, m, qx + s * 0.035, qz - 0.015, 0.0012, s * 0.6);
+      if (turned) mark(b, 0.01, 0.46, tint(shade, -0.04), qx + k, qz, 0.0008);
+      else mark(b, 0.46, 0.01, tint(shade, -0.04), qx, qz + k, 0.0008);
+    // The M: two legs, and a V hung between their tops.
+    const m = tint(shade, turned ? 0.09 : -0.09);
+    for (const s of [-1, 1]) mark(b, 0.03, 0.16, m, qx + s * 0.075, qz, 0.0011);
+    for (const s of [-1, 1]) mark(b, 0.028, 0.11, m, qx + s * 0.037, qz - 0.04, 0.0012, -s * 0.75);
   }
-  for (const [w, d, x, z] of [
-    [1, 0.006, 0, 0],
-    [0.006, 1, 0, 0],
-    [1, 0.006, 0, -0.497],
-    [0.006, 1, -0.497, 0],
-  ] as const)
-    mark(b, w, d, tint(FLOOR_CARPET, -0.08), x, z, 0.0015);
   if (variant === 2) mark(b, 0.012, 0.012, tint(FLOOR_CARPET, 0.1), 0.31, -0.12, 0.0016);
+}
+
+/** YOTTA's first new carpet tiles over MONOLITH's: violet-grey. */
+const NEW_TILE = 0x6a6478;
+/** MONOLITH's border inlay: black lacquer, a gilt line along its inner edge. */
+const INLAY = 0x30333a;
+const INLAY_GILT = 0x9c8350;
+const INLAY_W = 0.28;
+const INLAY_LINE = 0.03;
+/** Where the gilt line runs, from the tile's edge. */
+const INLAY_AT = INLAY_W - 0.06;
+
+/**
+ * MONOLITH's border inlay on this tile: a black lacquer band along every
+ * edge to a wall or a station, a gilt line along its inner edge, mitred
+ * where two meet; the band's corner turning round a wall's corner.
+ */
+function inlay(b: ModelBuilder, flags: number): void {
+  const F = FLOOR_WEAR;
+  const y = 0.0021;
+  const n = (flags & F.borderN) !== 0;
+  const s = (flags & F.borderS) !== 0;
+  const w = (flags & F.borderW) !== 0;
+  const e = (flags & F.borderE) !== 0;
+  const line = 0.5 - INLAY_AT;
+  // Along z (north, south): the band the tile's width, the gilt line stopping at a crossing band's line.
+  for (const [on, sz] of [
+    [n, -1],
+    [s, 1],
+  ] as const) {
+    if (!on) continue;
+    mark(b, 1, INLAY_W, INLAY, 0, sz * (0.5 - INLAY_W / 2), y);
+    const x0 = w ? -line : -0.5;
+    const x1 = e ? line : 0.5;
+    mark(b, x1 - x0 + INLAY_LINE, INLAY_LINE, INLAY_GILT, (x0 + x1) / 2, sz * line, y + 0.0003);
+  }
+  for (const [on, sx] of [
+    [w, -1],
+    [e, 1],
+  ] as const) {
+    if (!on) continue;
+    mark(b, INLAY_W, 1, INLAY, sx * (0.5 - INLAY_W / 2), 0, y + 0.0001);
+    const z0 = n ? -line : -0.5;
+    const z1 = s ? line : 0.5;
+    mark(b, INLAY_LINE, z1 - z0 + INLAY_LINE, INLAY_GILT, sx * line, (z0 + z1) / 2, y + 0.0004);
+  }
+  // Round a wall's corner: the band's square in the tile's corner, its gilt line turning.
+  for (const [c, sx, sz] of [
+    [F.cornerNW, -1, -1],
+    [F.cornerNE, 1, -1],
+    [F.cornerSW, -1, 1],
+    [F.cornerSE, 1, 1],
+  ] as const) {
+    if (!(flags & c)) continue;
+    mark(b, INLAY_W, INLAY_W, INLAY, sx * (0.5 - INLAY_W / 2), sz * (0.5 - INLAY_W / 2), y);
+    const len = 0.5 - line + INLAY_LINE / 2;
+    mark(b, len, INLAY_LINE, INLAY_GILT, sx * (0.5 - len / 2), sz * line, y + 0.0003);
+    mark(b, INLAY_LINE, len, INLAY_GILT, sx * line, sz * (0.5 - len / 2), y + 0.0004);
+  }
 }
 
 /** The bridges' steel deck: chequer plate in panels, its ribs across the way you walk. */
@@ -476,14 +562,97 @@ function notes(b: ModelBuilder, variant: number): void {
   });
 }
 
-/** The worn path in the carpet: a flattened, lighter band, softer at its edges. */
-function worn(b: ModelBuilder, alongX: boolean, alongZ: boolean): void {
-  for (const [w, t, y] of [
-    [0.7, 0.05, 0.0017],
-    [0.46, 0.11, 0.0018],
+/** The worn path in the carpet: lighter and warmer, flattened by years of feet. */
+const WORN_PATH = 0x716f69;
+const WORN_W = 0.6;
+
+/**
+ * The worn path on this tile: a band from the middle out of every side it
+ * leaves by (`sides`: −x, +x, −z, +z), a softer margin and ragged scraps
+ * along its edges, the carpet's tiles and Ms still faintly there under
+ * it; where it ends (one side only), it frays out past the middle in tufts.
+ */
+function worn(
+  b: ModelBuilder,
+  sides: readonly [boolean, boolean, boolean, boolean],
+  variant: number,
+): void {
+  const edge = tint(WORN_PATH, -0.1);
+  const y = 0.0017;
+  const h = WORN_W / 2;
+  const dirs: [number, number][] = [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ];
+  const arms = dirs.filter((_, k) => sides[k]);
+  // The band as rectangles (x0, x1, z0, z1): the middle, then an arm to each side it leaves by.
+  const rects: [number, number, number, number][] = [[-h, h, -h, h]];
+  for (const [dx, dz] of arms)
+    rects.push(
+      dx !== 0
+        ? [Math.min(0, dx * 0.5), Math.max(0, dx * 0.5), -h, h]
+        : [-h, h, Math.min(0, dz * 0.5), Math.max(0, dz * 0.5)],
+    );
+  const rect = (r: readonly number[], grow: number, color: number, at: number) => {
+    const [x0 = 0, x1 = 0, z0 = 0, z1 = 0] = r;
+    const gx0 = x0 <= -0.5 ? x0 : x0 - grow;
+    const gx1 = x1 >= 0.5 ? x1 : x1 + grow;
+    const gz0 = z0 <= -0.5 ? z0 : z0 - grow;
+    const gz1 = z1 >= 0.5 ? z1 : z1 + grow;
+    mark(b, gx1 - gx0, gz1 - gz0, color, (gx0 + gx1) / 2, (gz0 + gz1) / 2, at);
+  };
+  for (const r of rects) rect(r, 0.04, edge, y);
+  for (const r of rects) rect(r, 0, WORN_PATH, y + 0.0001);
+  // The carpet's tiles and Ms, faint under the wear.
+  for (const [qx, qz, q] of [
+    [-0.25, -0.25, 0],
+    [0.25, -0.25, 1],
+    [-0.25, 0.25, 2],
+    [0.25, 0.25, 3],
   ] as const) {
-    if (alongX) mark(b, 1, w, tint(FLOOR_CARPET, t), 0, 0, y);
-    if (alongZ) mark(b, w, 1, tint(FLOOR_CARPET, t), 0, 0, y);
+    const turned = q === 1 || q === 2;
+    const tone = tint(WORN_PATH, turned ? -0.035 : 0.025);
+    let covered = false;
+    for (const [x0, x1, z0, z1] of rects) {
+      const ix0 = Math.max(x0, qx - 0.245);
+      const ix1 = Math.min(x1, qx + 0.245);
+      const iz0 = Math.max(z0, qz - 0.245);
+      const iz1 = Math.min(z1, qz + 0.245);
+      if (ix1 > ix0 && iz1 > iz0) rect([ix0, ix1, iz0, iz1], 0, tone, y + 0.0002);
+      if (qx - 0.1 >= x0 && qx + 0.1 <= x1 && qz - 0.1 >= z0 && qz + 0.1 <= z1) covered = true;
+    }
+    if (!covered) continue;
+    const m = tint(tone, -0.07);
+    for (const sx of [-1, 1]) mark(b, 0.03, 0.16, m, qx + sx * 0.075, qz, y + 0.0003);
+    for (const sx of [-1, 1])
+      mark(b, 0.028, 0.11, m, qx + sx * 0.037, qz - 0.04, y + 0.0003, -sx * 0.75);
+  }
+  // Ragged scraps along both edges of each arm.
+  for (const [dx, dz] of arms) {
+    const along = dx !== 0;
+    for (let k = 0; k < 3; k++) {
+      const u = (dx || dz) * (0.08 + k * 0.14 + rnd(variant + k, 3) * 0.04);
+      const w = 0.05 + rnd(k, variant + 9) * 0.06;
+      for (const side of [-1, 1]) {
+        const off = side * (h + 0.05 + rnd(k + side, variant) * 0.04);
+        if (along) mark(b, w, 0.035, edge, u, off, y + 0.0003);
+        else mark(b, 0.035, w, edge, off, u, y + 0.0003);
+      }
+    }
+  }
+  if (arms.length === 1 && arms[0]) {
+    // The end: tufts fraying out past the middle, the way the path came from.
+    const [dx, dz] = arms[0];
+    for (let k = 0; k < 5; k++) {
+      const across = (k - 2) * 0.12 + (rnd(k, variant + 4) - 0.5) * 0.04;
+      const reach = 0.06 + rnd(variant, k + 7) * 0.14;
+      const at = -(h + reach / 2) + 0.02;
+      const w = 0.07 + rnd(k + 3, variant) * 0.04;
+      if (dx !== 0) mark(b, reach, w, k % 2 ? edge : WORN_PATH, dx * at, across, y + 0.0004);
+      else mark(b, w, reach, k % 2 ? edge : WORN_PATH, across, dz * at, y + 0.0004);
+    }
   }
 }
 
@@ -542,10 +711,32 @@ export function campusFloorModel(look: number): Model {
   }
   if (kind === CAMPUS_FLOOR.deck) deck(b, variant);
   else if (kind === CAMPUS_FLOOR.carpet) {
-    carpet(b, variant);
-    if (flags & (F.wornX | F.wornZ)) worn(b, (flags & F.wornX) !== 0, (flags & F.wornZ) !== 0);
+    // YOTTA's new tiles leave one of MONOLITH's showing: one by a corner of the inlay, else by variant.
+    const keep =
+      flags & F.cornerNW
+        ? 0
+        : flags & F.cornerNE
+          ? 1
+          : flags & F.cornerSW
+            ? 2
+            : flags & F.cornerSE
+              ? 3
+              : variant;
+    carpet(b, variant, flags & F.newTiles ? keep : -1);
+    if (flags & WORN)
+      worn(
+        b,
+        [
+          (flags & F.wornW) !== 0,
+          (flags & F.wornE) !== 0,
+          (flags & F.wornN) !== 0,
+          (flags & F.wornS) !== 0,
+        ],
+        variant,
+      );
     if (flags & F.dents) dents(b, variant);
     if (flags & F.lanyard) lanyard(b, variant);
+    if (flags & BORDER) inlay(b, flags);
   } else {
     oak(b, variant);
     if (flags & F.mat) chairMat(b, (flags & F.castor) !== 0);
@@ -651,26 +842,6 @@ function frame(
   return FACE + depth + 0.003;
 }
 
-/** Two thin wires from the oak picture rail to a frame's top corners. */
-function wires(b: ModelBuilder, w: number, top: number): void {
-  const rail = H - 0.1;
-  for (const s of [-1, 1]) {
-    const dx = s * (w / 2 - 0.08);
-    const len = Math.hypot(dx * 0.5, rail - top);
-    b.box(
-      0.006,
-      len,
-      0.004,
-      0x4a4d52,
-      {
-        at: [dx * 0.75, (rail + top) / 2, FACE + 0.012],
-        rot: [0, 0, s * Math.atan2(Math.abs(dx) * 0.5, rail - top)],
-      },
-      0,
-    );
-  }
-}
-
 /** MONOLITH's M logo, from four bars, `s` wide, centred on (x, y) at depth z. */
 function monolithM(
   b: ModelBuilder,
@@ -741,14 +912,9 @@ function yottaPoster(): Model {
   return b.build();
 }
 
-function garagePhoto(): Model {
-  const b = new ModelBuilder();
-  const cy = 0.66;
-  const top = cy + 0.29;
-  wires(b, 0.76, top);
-  const f = frame(b, 0.76, 0.58, cy, BLACK_STEEL, 0xe8e4da);
-  // The photo: the sky, the house's beige wall, the roll-up door, Mom's wagon on the drive, the bush.
-  const p = f + 0.001;
+/** The garage photo's picture on a face at depth `p`, centred at height `cy`: the house, the door, Mom's wagon, the founders. */
+function garagePicture(b: ModelBuilder, cy: number, p: number): void {
+  // The sky, the house's beige wall, the roll-up door, Mom's wagon on the drive, the bush.
   b.box(0.58, 0.4, 0.002, 0x9cc4e0, { at: [0, cy + 0.02, p] }, 0);
   b.box(0.58, 0.2, 0.002, 0xd8c8a4, { at: [0, cy - 0.02, p + 0.001] }, 0);
   b.box(0.62, 0.06, 0.002, 0x7a5a48, { at: [0, cy + 0.1, p + 0.002], rot: [0, 0, 0] }, 0);
@@ -769,8 +935,50 @@ function garagePhoto(): Model {
     b.box(0.025, 0.06, 0.002, c, { at: [x, cy - 0.1, p + 0.004] }, 0);
     b.box(0.02, 0.02, 0.002, 0xd8a888, { at: [x, cy - 0.06, p + 0.004] }, 0);
   }
-  b.box(0.3, 0.05, 0.006, GILT, { at: [0, cy - 0.33, FACE + 0.006] }, 0);
-  text(b, 'THE GARAGE', 0, cy - 0.33, FACE + 0.01, 0.0075, INK);
+}
+
+/**
+ * YOTTA's sprint board, the first on the campus: a whiteboard in an
+ * aluminium frame, SPRINT 1 across its top, sticky notes in three columns
+ * (most already done), the marker tray under it.
+ */
+function sprintBoard(): Model {
+  const b = new ModelBuilder();
+  const cy = 0.66;
+  b.box(0.86, 0.58, 0.03, 0xb4b8bc, { at: [0, cy, FACE + 0.015] }, 0.006);
+  const f = FACE + 0.031;
+  b.box(0.8, 0.52, 0.004, 0xf2f2ee, { at: [0, cy, f] }, 0);
+  text(b, 'SPRINT 1', -0.16, cy + 0.2, f + 0.003, 0.011, INK);
+  b.box(0.16, 0.05, 0.003, YOTTA_VIOLET, { at: [0.26, cy + 0.2, f + 0.003], rot: [0, 0, 0.06] }, 0);
+  for (const x of [-0.13, 0.13])
+    b.box(0.006, 0.38, 0.002, 0x7a7e86, { at: [x, cy - 0.05, f + 0.003] }, 0);
+  const colors = [0xd6c060, 0xd890a8, 0x84b4d0, 0xa8d08a];
+  // Two to do, two doing, five done.
+  for (const [col, n] of [
+    [-1, 2],
+    [0, 2],
+    [1, 5],
+  ] as const)
+    for (let k = 0; k < n; k++) {
+      const x = col * 0.26 + ((k % 2) - 0.5) * 0.11;
+      const y = cy + 0.08 - Math.floor(k / 2) * 0.12;
+      const c = colors[(k + col + 3) % colors.length] ?? PAPER;
+      b.box(
+        0.09,
+        0.09,
+        0.003,
+        c,
+        { at: [x, y, f + 0.004], rot: [0, 0, (rnd(k, col + 5) - 0.5) * 0.3] },
+        0,
+      );
+    }
+  b.box(0.5, 0.03, 0.05, 0xb4b8bc, { at: [0, cy - 0.3, FACE + 0.025] }, 0.006);
+  for (const [x, c] of [
+    [-0.12, INK],
+    [0.0, 0x3a6ac0],
+    [0.1, YOTTA_VIOLET],
+  ] as const)
+    b.box(0.12, 0.022, 0.022, c, { at: [x, cy - 0.27, FACE + 0.035] }, 0.006);
   return b.build();
 }
 
@@ -959,37 +1167,6 @@ function value(lines: readonly [string, number][], cy = 0.66): Model {
   return b.build();
 }
 
-function trophyCabinet(): Model {
-  const b = new ModelBuilder();
-  const cy = 0.6;
-  const w = 0.84;
-  const h = 0.76;
-  b.box(w, h, 0.07, BLACK_STEEL, { at: [0, cy, FACE + 0.035] }, 0.008);
-  b.box(w - 0.06, h - 0.06, 0.004, 0x3a3b40, { at: [0, cy, FACE + 0.071] }, 0);
-  const f = FACE + 0.074;
-  for (const y of [cy - 0.12, cy + 0.14])
-    b.box(w - 0.08, 0.016, 0.06, GILT, { at: [0, y, f + 0.03] }, 0.004);
-  // Trophies: cups, a crystal obelisk, a plaque, one shelf spot empty (a pale square where one stood).
-  const cup = (x: number, y: number, s: number) => {
-    b.cylinder(0.04 * s, 0.05 * s, 0.03 * s, 0x3a3226, { at: [x, y + 0.015 * s, f + 0.03] }, 12);
-    b.cylinder(0.012 * s, 0.012 * s, 0.06 * s, GILT, { at: [x, y + 0.06 * s, f + 0.03] }, 8);
-    b.cylinder(0.06 * s, 0.03 * s, 0.08 * s, 0xd0aa58, { at: [x, y + 0.13 * s, f + 0.03] }, 14);
-    for (const sx of [-1, 1])
-      b.torus(0.025 * s, 0.006 * s, 0xd0aa58, { at: [x + sx * 0.065 * s, y + 0.14 * s, f + 0.03] });
-  };
-  cup(-0.26, cy - 0.11, 1.3);
-  cup(0.04, cy - 0.11, 1);
-  b.box(0.1, 0.16, 0.04, 0xb8d4e0, { at: [0.25, cy - 0.03, f + 0.03] }, 0.01);
-  b.box(0.12, 0.03, 0.05, BLACK_STEEL, { at: [0.25, cy - 0.095, f + 0.03] }, 0.004);
-  b.box(0.18, 0.14, 0.02, 0x4a3a2a, { at: [-0.2, cy + 0.22, f + 0.02], rot: [0.1, 0, 0] }, 0.006);
-  b.box(0.12, 0.08, 0.004, GILT, { at: [-0.2, cy + 0.22, f + 0.032], rot: [0.1, 0, 0] }, 0);
-  cup(0.06, cy + 0.15, 0.9);
-  b.box(0.12, 0.004, 0.06, tint(GILT, 0.25), { at: [0.27, cy + 0.158, f + 0.03] }, 0);
-  b.pane(w - 0.06, h - 0.06, 0.006, 0xd6f0fa, { at: [0, cy, f + 0.066] });
-  sticker(b, 0.3, cy + 0.27, f + 0.07, 0.06, 0.3);
-  return b.build();
-}
-
 function ghostFrames(): Model {
   const b = new ModelBuilder();
   // Paler squares on the lacquer where MONOLITH's pictures hung, their nails left in.
@@ -1048,8 +1225,8 @@ function breakGlass(): Model {
 /** Every face model, by its name in the plan. */
 export const CAMPUS_ART_MODELS: Readonly<Record<CampusArt, () => Model>> = {
   yottaPoster,
-  garagePhoto,
   roadmap,
+  sprintBoard,
   teamPhotos,
   releasesSign,
   oldBrandSign,
@@ -1067,10 +1244,121 @@ export const CAMPUS_ART_MODELS: Readonly<Record<CampusArt, () => Model>> = {
       ['SYNERGY', 0.016],
       ['IS A VERB', 0.0125],
     ]),
-  trophyCabinet,
   ghostFrames,
   employeeMonth,
   breakGlass,
+};
+
+// ---- The corner piers ----
+
+/** MONOLITH's trophy cabinet's lacquer (a shade off the panels'), its gold. */
+const CABINET = 0x26292f;
+const GOLD = 0xc8a45a;
+
+/** A gilt cup on a dark plinth, `s` its size, standing at (x, y) a depth z out. */
+function cup(b: ModelBuilder, x: number, y: number, z: number, s: number): void {
+  b.cylinder(0.04 * s, 0.05 * s, 0.03 * s, 0x3a3226, { at: [x, y + 0.015 * s, z] }, 12);
+  b.cylinder(0.012 * s, 0.012 * s, 0.06 * s, GILT, { at: [x, y + 0.06 * s, z] }, 8);
+  b.cylinder(0.06 * s, 0.03 * s, 0.08 * s, GOLD, { at: [x, y + 0.13 * s, z] }, 14);
+  for (const sx of [-1, 1])
+    b.torus(0.025 * s, 0.006 * s, GOLD, { at: [x + sx * 0.065 * s, y + 0.14 * s, z] });
+}
+
+/**
+ * MONOLITH's trophy cabinet along a corner pier's room face, `span` tiles
+ * long (built facing +z, its back on the face): black lacquer with a gilt
+ * line round its front, a glass front, three gilt-lipped shelves of cups,
+ * crystal obelisks and plaques, one spot empty (a paler square where it
+ * stood), MONOLITH across the top rail, a `yotta.` sticker on the glass.
+ */
+function trophyWall(span: number): Model {
+  const b = new ModelBuilder();
+  const w = span - 0.34;
+  const y0 = 0.16;
+  const y1 = 1.0;
+  const d = 0.13;
+  const t = 0.04;
+  const z = FACE + d / 2;
+  const front = FACE + d;
+  b.box(w, y1 - y0 - 2 * t, 0.02, 0x3a3c44, { at: [0, (y0 + y1) / 2, FACE + 0.01] }, 0);
+  for (const y of [y0 + t / 2, y1 - t / 2]) b.box(w, t, d, CABINET, { at: [0, y, z] }, 0.006);
+  for (const sx of [-1, 1])
+    b.box(t, y1 - y0, d, CABINET, { at: [sx * (w / 2 - t / 2), (y0 + y1) / 2, z] }, 0.006);
+  // The gilt line round its front, MONOLITH on the top rail.
+  for (const y of [y0 + t - 0.006, y1 - t + 0.006])
+    b.box(w - 2 * t + 0.012, 0.01, 0.006, GILT, { at: [0, y, front] }, 0);
+  for (const sx of [-1, 1])
+    b.box(
+      0.01,
+      y1 - y0 - 2 * t + 0.012,
+      0.006,
+      GILT,
+      { at: [sx * (w / 2 - t), (y0 + y1) / 2, front] },
+      0,
+    );
+  monolithM(b, -w / 2 + 0.1, y1 - t / 2, front + 0.003, 0.05, GILT);
+  // Three gilt shelves, their cups and awards.
+  const inner = y1 - y0 - 2 * t;
+  const shelves = [0.04, 0.37, 0.7].map((f) => y0 + t + f * inner);
+  const zs = FACE + 0.06;
+  shelves.forEach((y, k) => {
+    // A smoked-glass shelf, its gilt lip to the front.
+    b.box(w - 2 * t, 0.012, d - 0.03, 0x3e4048, { at: [0, y, zs] }, 0.002);
+    b.box(w - 2 * t, 0.016, 0.012, GILT, { at: [0, y, FACE + d - 0.022] }, 0);
+    const n = Math.max(3, Math.floor((w - 0.1) / 0.22));
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + t + 0.1 + (i * (w - 2 * t - 0.2)) / (n - 1);
+      const pick = (i + k * 2) % 5;
+      if (k === 1 && i === n - 2) {
+        // The empty spot: a paler square on the back where it stood.
+        b.box(0.12, 0.16, 0.002, 0x5a5c64, { at: [x, y + 0.1, FACE + 0.021] }, 0);
+        continue;
+      }
+      if (pick === 3) {
+        b.box(0.07, 0.17, 0.04, 0xb8d4e0, { at: [x, y + 0.09, zs], rot: [0, 0.3, 0] }, 0.01);
+        b.box(0.09, 0.025, 0.05, CABINET, { at: [x, y + 0.012, zs] }, 0.004);
+      } else if (pick === 1) {
+        b.box(
+          0.14,
+          0.12,
+          0.018,
+          0x4a3a2a,
+          { at: [x, y + 0.07, FACE + 0.035], rot: [0.12, 0, 0] },
+          0.006,
+        );
+        b.box(0.1, 0.07, 0.004, GILT, { at: [x, y + 0.07, FACE + 0.046], rot: [0.12, 0, 0] }, 0);
+      } else cup(b, x, y + 0.007, zs, pick === 0 ? 1.25 : 0.95);
+    }
+  });
+  b.pane(w - 2 * t, inner, 0.006, 0xd6f0fa, { at: [0, (y0 + y1) / 2, front - 0.004] });
+  sticker(b, w / 2 - t - 0.1, y1 - t - 0.1, front, 0.06, 0.3);
+  return b.build();
+}
+
+/**
+ * The garage photo in YOTTA's steel display case on a front corner pier's
+ * outer face: a violet header with `yotta.`, the photo, a gilt plate
+ * (WHERE IT STARTED), a glass front.
+ */
+function garageCase(): Model {
+  const b = new ModelBuilder();
+  const cy = 0.64;
+  b.box(0.84, 0.8, 0.05, BLACK_STEEL, { at: [0, cy, FACE + 0.025] }, 0.008);
+  const f = FACE + 0.051;
+  b.box(0.76, 0.72, 0.004, 0xe8e4da, { at: [0, cy, f] }, 0);
+  b.box(0.76, 0.12, 0.003, YOTTA_VIOLET, { at: [0, cy + 0.3, f + 0.002] }, 0);
+  lower(b, 0, cy + 0.3, f + 0.005, 0.012, WHITE);
+  garagePicture(b, cy + 0.02, f + 0.003);
+  b.box(0.36, 0.06, 0.006, GILT, { at: [0, cy - 0.29, f + 0.003] }, 0);
+  text(b, 'WHERE IT STARTED', 0, cy - 0.29, f + 0.007, 0.0055, INK);
+  b.pane(0.78, 0.74, 0.006, 0xd6f0fa, { at: [0, cy, f + 0.012] });
+  return b.build();
+}
+
+/** The corner piers' pieces, by their name in the plan (`span` the pier's length in tiles). */
+export const CAMPUS_PIER_MODELS: Readonly<Record<CampusPier['art'], (span: number) => Model>> = {
+  trophyWall,
+  garageCase: () => garageCase(),
 };
 
 // ---- The story at the doors ----
@@ -1400,4 +1688,8 @@ export const CAMPUS_STATIC_COLORS = [
   DECK,
   NOSING,
   RUG,
+  WORN_PATH,
+  NEW_TILE,
+  INLAY,
+  INLAY_GILT,
 ] as const;

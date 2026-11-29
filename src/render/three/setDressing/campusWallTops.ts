@@ -18,10 +18,16 @@ import type { CampusTopKind } from '../rooms/campusRoom';
  * SYNERGY nameplate, glossy annual reports, a fake topiary ball, a putting
  * cup, a desk globe, a stand of black lanyards. By the doors: the mail
  * room's envelope tray and parcels, the dock's shipping labels and an
- * outgoing parcel, MONOLITH's merch spilling from the chute. Low on the
- * front walls: a pad of sticky notes, a notebook, a sheet of stickers; a
- * tray of MONOLITH business cards, a coaster, a gilt pen. Each built
- * facing the room (+z), standing on the top at the origin. Nothing to eat.
+ * outgoing parcel, MONOLITH's merch spilling from the chute. On the west
+ * wing's front corner pier, YOTTA's snake plant in a violet pot. Low on
+ * the front walls, in clusters (each under 0.25): the garage's cables in a
+ * tray, the label printer, the violet mug, a stack of `yotta.` flyers, a
+ * cutting in a jar, sticky notes, a notebook, a sheet of stickers; THE
+ * MONOLITH WAY lying flat, the desk phone, a crystal award in bubble wrap,
+ * a letter tray, a heap of lanyards, a tray of VISITOR badges, business
+ * cards, a coaster, a gilt pen; amber leaves blown against the lip. Each
+ * built facing the room (+z), standing on the top at the origin. Nothing
+ * to eat.
  */
 
 const VIOLET = YOTTA_VIOLET;
@@ -712,6 +718,215 @@ const goldPen = (): Model => {
   return b.build();
 };
 
+// ---- The front walls' clusters ----
+
+const frontCables = (): Model => {
+  const b = new ModelBuilder();
+  // The box of the garage's cables, cut down to a tray: coils heaped in it, one trailing over the lip.
+  const w = 0.26;
+  const h = 0.09;
+  const d = 0.2;
+  b.box(w, h, d, CARDBOARD, { at: [0, h / 2, 0] }, 0.01);
+  b.box(
+    w + 0.01,
+    0.01,
+    0.04,
+    tint(CARDBOARD, -0.08),
+    { at: [0, h + 0.004, d / 2 + 0.01], rot: [0.5, 0, 0] },
+    0.003,
+  );
+  [0x3a3c42, 0xc0a040, 0x4a6a9a, 0xb84a3a].forEach((c, k) =>
+    b.torus(0.055 + (k % 2) * 0.015, 0.011, c, {
+      at: [-0.07 + k * 0.045, h + 0.012, k % 2 ? 0.025 : -0.025],
+      rot: [Math.PI / 2 - 0.25 + k * 0.12, 0, k * 0.5],
+    }),
+  );
+  b.box(0.012, 0.012, 0.16, 0x3a3c42, { at: [0.1, h - 0.02, d / 2 + 0.05], rot: [0.7, 0.3, 0] }, 0);
+  b.box(0.15, 0.05, 0.003, PAPER, { at: [-0.03, h * 0.5, d / 2 + 0.002] }, 0);
+  text(b, 'GARAGE', -0.03, h * 0.5 + 0.008, d / 2 + 0.004, 0.0055, INK);
+  text(b, 'CABLES', -0.03, h * 0.5 - 0.012, d / 2 + 0.004, 0.0055, INK);
+  return b.build();
+};
+
+const flyerStack = (): Model => {
+  const b = new ModelBuilder();
+  // A stack of `yotta.` flyers for the campus, a few fanned off the top.
+  for (let k = 0; k < 6; k++)
+    b.box(
+      0.2,
+      0.008,
+      0.14,
+      k % 2 ? PAPER : 0xe4e0f0,
+      { at: [0, 0.004 + k * 0.008, 0], rot: [0, (k - 2.5) * 0.03, 0] },
+      0,
+    );
+  for (const [x, z, t] of [
+    [0.08, 0.06, 0.5],
+    [-0.09, 0.07, -0.35],
+  ] as const) {
+    b.box(0.2, 0.004, 0.14, VIOLET, { at: [x, 0.05, z], rot: [0, t, 0] }, 0);
+    const f = framed(b, [x, 0.0525, z], [-Math.PI / 2, 0, t]);
+    lower(f, 0, 0, 0, 0.0055, WHITE);
+  }
+  b.box(0.2, 0.004, 0.14, VIOLET, { at: [0, 0.05, 0] }, 0);
+  const f = framed(b, [0, 0.0525, 0], [-Math.PI / 2, 0, 0]);
+  lower(f, 0, 0.01, 0, 0.0065, WHITE);
+  return b.build();
+};
+
+const cuttingJar = (): Model => {
+  const b = new ModelBuilder();
+  // A cutting of Prod in a short jam jar of water, roots showing, two leaves up.
+  b.pane(0.11, 0.11, 0.11, GLASS, { at: [0, 0.055, 0] });
+  b.box(0.1, 0.07, 0.1, 0x9cc8d4, { at: [0, 0.035, 0] }, 0.004);
+  b.cylinder(0.06, 0.06, 0.02, 0xb8a888, { at: [0, 0.115, 0] }, 12);
+  for (let k = 0; k < 3; k++)
+    b.box(
+      0.005,
+      0.05,
+      0.005,
+      0xd8c8a0,
+      { at: [-0.015 + k * 0.015, 0.04, 0], rot: [0, 0, (k - 1) * 0.3] },
+      0,
+    );
+  b.box(0.012, 0.06, 0.012, 0x5a7a3a, { at: [0, 0.14, 0] }, 0);
+  for (const [x, y, r] of [
+    [-0.05, 0.15, 0.6],
+    [0.05, 0.16, -0.6],
+    [0.0, 0.165, 0.1],
+  ] as const)
+    b.sphere(0.05, LEAF_DARK, { at: [x, y, 0], rot: [0, 0, r] }, [1.3, 0.4, 0.9]);
+  return b.build();
+};
+
+const bindersFlat = (): Model => {
+  const b = new ModelBuilder();
+  // THE MONOLITH WAY, three volumes lying flat, spines to the room, the top one stickered.
+  for (let k = 0; k < 3; k++) {
+    const y = 0.024 + k * 0.046;
+    const t = (k - 1) * 0.12;
+    b.box(0.24, 0.044, 0.18, BLACK, { at: [0, y, 0], rot: [0, t, 0] }, 0.006);
+    const s = framed(b, [0, y, 0], [0, t, 0]);
+    s.box(0.1, 0.022, 0.003, WHITE, { at: [-0.04, 0, 0.091] }, 0);
+    text(s, String(k + 1), -0.04, 0, 0.094, 0.005, INK);
+    s.box(0.24, 0.006, 0.003, GILT, { at: [0, -0.014, 0.091] }, 0);
+  }
+  const top = framed(b, [0, 0.141, 0], [-Math.PI / 2, 0.12, 0]);
+  monoM(top, 0, 0.02, 0, 0.08, GILT);
+  sticker(top, 0.01, 0.015, 0.001, 0.035, 0.4);
+  return b.build();
+};
+
+const awardWrapped = (): Model => {
+  const b = new ModelBuilder();
+  // The crystal award on its side in bubble wrap, taped shut, a tag: FRAGILE.
+  b.box(0.22, 0.1, 0.13, 0xd8e2e6, { at: [0, 0.05, 0], rot: [0, 0.2, 0] }, 0.03);
+  const w = framed(b, [0, 0, 0], [0, 0.2, 0]);
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 3; j++)
+      w.sphere(0.012, 0xeef4f6, { at: [-0.08 + i * 0.04, 0.1, -0.04 + j * 0.04] }, [1, 0.5, 1]);
+  w.box(0.03, 0.104, 0.134, BROWN_TAPE, { at: [0.04, 0.05, 0] }, 0);
+  w.box(0.09, 0.06, 0.12, 0xb8d4e0, { at: [-0.03, 0.05, 0] }, 0.01);
+  w.box(0.07, 0.004, 0.05, 0xd06a3a, { at: [-0.05, 0.103, 0.03], rot: [0, 0.3, 0] }, 0);
+  return b.build();
+};
+
+const frontTidy = (): Model => {
+  const b = new ModelBuilder();
+  // A black letter tray and a squat pen cup, gilt pens in it, a stack of MONOLITH memos.
+  b.box(0.22, 0.05, 0.16, BLACK, { at: [0.02, 0.025, 0] }, 0.008);
+  b.box(0.18, 0.012, 0.13, PAPER, { at: [0.02, 0.05, 0] }, 0);
+  b.box(0.1, 0.004, 0.003, INK, { at: [0.02, 0.057, 0.03] }, 0);
+  b.cylinder(0.04, 0.04, 0.1, BLACK_SOFT, { at: [-0.12, 0.05, 0.03] }, 14);
+  for (let k = 0; k < 3; k++)
+    b.box(
+      0.01,
+      0.1,
+      0.01,
+      k === 1 ? BLACK : GILT,
+      { at: [-0.13 + k * 0.012, 0.12, 0.03], rot: [0, 0, (k - 1) * 0.18] },
+      0,
+    );
+  return b.build();
+};
+
+const lanyardPile = (): Model => {
+  const b = new ModelBuilder();
+  // A heap of black MONOLITH lanyards, their badges face up; one swapped for a violet YOTTA one.
+  for (const [x, z, r, a, c] of [
+    [-0.06, 0.0, 0.09, 0.2, BLACK],
+    [0.05, 0.03, 0.08, 1.3, BLACK_SOFT],
+    [0.0, -0.05, 0.07, 2.4, BLACK],
+    [0.03, 0.0, 0.06, 0.8, VIOLET],
+  ] as const)
+    b.torus(r, 0.011, c, { at: [x, 0.016 + r * 0.06, z], rot: [Math.PI / 2 - 0.18, 0, a] });
+  for (const [x, z, t, c] of [
+    [-0.12, 0.09, 0.3, WHITE],
+    [0.11, 0.1, -0.4, WHITE],
+    [-0.02, 0.13, 0.1, WHITE],
+  ] as const) {
+    b.box(0.07, 0.012, 0.09, c, { at: [x, 0.012, z], rot: [0, t, 0] }, 0.003);
+    const f = framed(b, [x, 0.0185, z], [-Math.PI / 2, 0, t]);
+    monoM(f, 0, 0.01, 0, 0.035, BLACK);
+  }
+  return b.build();
+};
+
+const badgeTray = (): Model => {
+  const b = new ModelBuilder();
+  // A black tray of VISITOR badges in rows, red strips across their tops, one missing.
+  b.box(0.24, 0.03, 0.16, BLACK, { at: [0, 0.015, 0] }, 0.006);
+  for (let r = 0; r < 2; r++)
+    for (let c = 0; c < 3; c++) {
+      if (r === 1 && c === 2) continue;
+      const x = -0.07 + c * 0.07;
+      const z = -0.035 + r * 0.07;
+      b.box(0.06, 0.01, 0.06, WHITE, { at: [x, 0.034, z], rot: [-0.25, 0, 0] }, 0);
+      b.box(0.06, 0.004, 0.015, 0xb23a32, { at: [x, 0.042, z - 0.02], rot: [-0.25, 0, 0] }, 0);
+    }
+  return b.build();
+};
+
+const leafDrift = (): Model => {
+  const b = new ModelBuilder();
+  // A few amber leaves blown against the lip, one curled.
+  for (const [x, z, a, c, curl] of [
+    [-0.08, 0.02, 0.4, 0xc0802e, 0],
+    [0.0, 0.05, 1.6, 0xae6a2e, 0.3],
+    [0.08, 0.0, 2.6, 0xc89a44, 0],
+    [0.04, 0.09, 0.9, 0x9a5c2c, 0],
+    [-0.03, -0.04, 2.0, 0xb8862e, 0.4],
+  ] as const)
+    b.sphere(0.04, c, { at: [x, 0.006 + curl * 0.02, z], rot: [curl, a, 0] }, [1.4, 0.14, 0.8]);
+  return b.build();
+};
+
+/** YOTTA's plant on its corner pier: a snake plant in a big violet pot, `yotta.` on the pot. */
+const pierPlant = (): Model => {
+  const b = new ModelBuilder();
+  b.cylinder(0.12, 0.095, 0.15, VIOLET, { at: [0, 0.075, 0] }, 18);
+  b.cylinder(0.11, 0.11, 0.012, 0x5a4030, { at: [0, 0.146, 0] }, 18);
+  const t = framed(b, [0, 0.08, 0.112], [-0.16, 0, 0]);
+  lower(t, 0, 0, 0, 0.006, WHITE);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + 0.3;
+    const h = 0.16 + ((k * 5) % 3) * 0.035;
+    const lean = 0.12 + (k % 3) * 0.06;
+    b.box(
+      0.04,
+      h,
+      0.012,
+      k % 2 ? LEAF : LEAF_DARK,
+      {
+        at: [Math.cos(a) * 0.04, 0.15 + h / 2, Math.sin(a) * 0.04],
+        rot: [Math.sin(a) * lean, -a, -Math.cos(a) * lean],
+      },
+      0.004,
+    );
+  }
+  return b.build();
+};
+
 /** How much over life size the full walls' kit stands (the low kit stays as built, under its cap). */
 export const TOP_GROW = 1.3;
 const LOW_KINDS: ReadonlySet<string> = new Set([
@@ -726,15 +941,45 @@ const LOW_KINDS: ReadonlySet<string> = new Set([
   'shipLabels',
   'parcelOut',
   'envelopeTray',
+  'frontCables',
+  'frontPrinter',
+  'frontMug',
+  'flyerStack',
+  'cuttingJar',
+  'bindersFlat',
+  'frontPhone',
+  'awardWrapped',
+  'frontTidy',
+  'lanyardPile',
+  'badgeTray',
+  'leafDrift',
 ]);
 
 /** The low kit spreads wider, never taller (it stays under the front strip's cap). */
 const LOW_SPREAD = 1.35;
 
-function grown(model: Model, low = false): Model {
-  const m = low
-    ? new THREE.Matrix4().makeScale(LOW_SPREAD, 1, LOW_SPREAD)
-    : new THREE.Matrix4().makeScale(TOP_GROW, TOP_GROW, TOP_GROW);
+/** The front walls' clusters: the nearest, biggest tops in frame, so their kit stands chunkier (still under 0.25). */
+const FRONT_KINDS: ReadonlySet<string> = new Set([
+  'frontCables',
+  'frontPrinter',
+  'frontMug',
+  'flyerStack',
+  'cuttingJar',
+  'bindersFlat',
+  'frontPhone',
+  'awardWrapped',
+  'frontTidy',
+  'lanyardPile',
+  'badgeTray',
+]);
+const FRONT_GROW = [1.5, 1.2, 1.5] as const;
+
+function grown(model: Model, kind: string): Model {
+  const m = FRONT_KINDS.has(kind)
+    ? new THREE.Matrix4().makeScale(...FRONT_GROW)
+    : LOW_KINDS.has(kind)
+      ? new THREE.Matrix4().makeScale(LOW_SPREAD, 1, LOW_SPREAD)
+      : new THREE.Matrix4().makeScale(TOP_GROW, TOP_GROW, TOP_GROW);
   for (const g of [model.body, model.glow, model.glass]) g?.applyMatrix4(m);
   return model;
 }
@@ -776,9 +1021,22 @@ const BUILT: Readonly<Record<CampusTopKind, () => Model>> = {
   cardTray,
   coaster,
   goldPen,
+  frontCables,
+  frontPrinter: labelPrinter,
+  frontMug: violetMug,
+  flyerStack,
+  cuttingJar,
+  bindersFlat,
+  frontPhone: deskPhone,
+  awardWrapped,
+  frontTidy,
+  lanyardPile,
+  badgeTray,
+  leafDrift,
+  pierPlant,
 };
 
 /** Every wall-top prop, by its name in the plan: the high kit grown over life size, the low kit spread wider. */
 export const CAMPUS_TOPS: Readonly<Record<CampusTopKind, () => Model>> = Object.fromEntries(
-  Object.entries(BUILT).map(([k, build]) => [k, () => grown(build(), LOW_KINDS.has(k))]),
+  Object.entries(BUILT).map(([k, build]) => [k, () => grown(build(), k)]),
 ) as Record<CampusTopKind, () => Model>;
