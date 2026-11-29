@@ -10,7 +10,7 @@ import { type LevelMap, getTile } from '../../../sim/level';
  */
 export const CAMPUS_GROUND_Y = -1.6;
 /** The atrium lobby's floor, seen through the gaps. */
-export const ATRIUM_FLOOR_Y = -1.6;
+export const ATRIUM_FLOOR_Y = -2.4;
 
 /**
  * The atrium's footprint in grid x: from the west edge of the westmost gap
