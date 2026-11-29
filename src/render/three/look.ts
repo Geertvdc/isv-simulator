@@ -153,6 +153,8 @@ export const FLOOR_COLORS: Readonly<Record<FloorTheme, readonly [number, number]
   boardroomFloors: [0x6d6f81, 0x696b7c],
   // The boardroom floor mid-reorg: 4-2's slate broadloom a day later, dustier and greyer; the second another dye lot.
   reorgFloors: [0x6a6d7c, 0x666978],
+  // The campus's first floor: pale oak in YOTTA's wing; the second MONOLITH's grey carpet in the other.
+  campusFloors: [0xb08a5e, 0x6f747c],
 };
 
 /** Wall colors per theme: face and top. Caps stay darker than stations, so the eye goes to the stations. */
@@ -184,6 +186,8 @@ export const WALL_COLORS: Readonly<Record<WallTheme, { face: number; top: number
   boardroom: { face: 0x5c5550, top: 0x5e5c59 },
   // The boardroom floor mid-reorg: the consultants' grey art panels (a step darker than the tower's, so the stations lead) and glass, capped with its cool head track.
   reorg: { face: 0x899096, top: 0x737c85 },
+  // MONOLITH's campus: board-formed concrete and oak battens, capped with cool precast coping.
+  campus: { face: 0xb9b5ad, top: 0x7a8088 },
 };
 
 /** Marks the room's warm lamps, which only `medium` and `high` quality light (see `Stage`). */

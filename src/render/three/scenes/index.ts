@@ -10,6 +10,7 @@ import { onCallScene } from './onCall';
 import { openPlanScene } from './openPlan';
 import { seedRoundScene } from './seedRound';
 import { synergyScene } from './synergy';
+import { theAtriumScene } from './theAtrium';
 import { theReorgScene } from './theReorg';
 import type { Scene } from './types';
 
@@ -32,4 +33,5 @@ export const SCENES: Readonly<Record<string, (map: LevelMap) => Scene>> = {
   'back-to-back': backToBackScene,
   synergy: synergyScene,
   'the-reorg': theReorgScene,
+  'the-atrium': theAtriumScene,
 };

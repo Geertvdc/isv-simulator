@@ -1,6 +1,7 @@
 import type { FloorTheme, WallTheme } from '../../mapLook';
 import { BASEMENT_ROOM } from './basement';
 import { BOARDROOM_ROOM } from './boardroom';
+import { CAMPUS_ROOM } from './campus';
 import { GARAGE_ROOM } from './garage';
 import { LOFT_ROOM } from './loft';
 import { LOWER_FLOORS_ROOM } from './lowerFloors';
@@ -30,6 +31,7 @@ export const ROOMS: Partial<Record<WallTheme, RoomDressing>> = {
   tower: TOWER_ROOM,
   boardroom: BOARDROOM_ROOM,
   reorg: REORG_ROOM,
+  campus: CAMPUS_ROOM,
 };
 
 /**

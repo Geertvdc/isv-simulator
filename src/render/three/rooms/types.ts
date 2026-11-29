@@ -92,6 +92,29 @@ export interface GatesLook {
   destroy(): void;
 }
 
+/**
+ * The live look of a level's campus pieces (the travelators, and whatever
+ * lives in the room's own space, like the people down in an atrium), in
+ * place of `Mechanics`' grey strips and arrows. Same rules as
+ * `MovingTilesLook`: read the state each frame, keep a travelator's way
+ * readable at a glance, keep still on `low` quality.
+ */
+export interface CampusLook {
+  sync(state: GameState, timeMs: number): void;
+  destroy(): void;
+}
+
+/**
+ * A belt tile's body in the room's own style (its running top stays
+ * `MapView`'s scrolling chevrons). `kind` names the body for the belt at
+ * (x, y) (a span over a drop, an end on the floor, ...); `model` builds it,
+ * once per kind, facing the belt's way (+z).
+ */
+export interface ConveyorDressing {
+  kind(map: LevelMap, x: number, y: number): string;
+  model(kind: string): Model;
+}
+
 /** A room's dressing, for one wall theme. `P` is its own plan, with whatever its story needs. */
 export interface RoomDressing<P extends RoomPlan = RoomPlan> {
   /** The plan of the room on `map`: pure and deterministic. */
@@ -140,4 +163,18 @@ export interface RoomDressing<P extends RoomPlan = RoomPlan> {
    * arrows and a lamp over each door.
    */
   gates?(root: THREE.Group, map: LevelMap): GatesLook;
+  /**
+   * Builds the drops (gap tiles) its own way with `place`: the shaft, what
+   * is seen at the bottom, the railings, the undersides of what bridges
+   * them. Static, and it may reach outside the map. Left out, `MapView`
+   * builds a plain shaft per gap tile.
+   */
+  drops?(map: LevelMap, place: Place): void;
+  /** The belts' bodies (in place of the plain conveyor block). */
+  conveyor?: ConveyorDressing;
+  /**
+   * Builds the campus pieces' own look under `root` (travelators, life in
+   * an atrium); left out, `Mechanics` draws grey strips with arrows.
+   */
+  campus?(root: THREE.Group, map: LevelMap): CampusLook;
 }

@@ -217,7 +217,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Where and when:** MONOLITH's old campus: two buildings across a huge atrium, joined by a skybridge. Autumn again, morning, two years after the garage.
 - **The joke:** the David that ate Goliath moves into Goliath's house. Workers on cherry pickers are swapping the MONOLITH logo for `yotta.`, and the old internal mail belts still run.
 - **Mechanic in the story:** the atrium is a gap (drop a ticket in and its work is gone: `git reset --hard`); MONOLITH's old mail belts and a travelator cross it.
-- **Inbox and ship:** the inbox is the campus mail room's belt; the ship hatch is the release dock under the skybridge.
+- **Inbox and ship:** the inbox is the campus mail room's belt (MONOLITH's own, still running); the ship hatch is the west wing's release dock, where an electric shuttle waits a storey down.
 - **Outside:** the campus: lawns, glass, a lake, the cherry pickers, electric shuttles, a fleet of Moppy's cousins.
 - **Running gags:** the logo swap, **Prod as a full tree in the middle of the atrium**, Mom's station wagon on a plinth in the lobby ("Where it all began"), Segfault on the skybridge rail, the plan as a framed print in the lobby.
 - **Level design hooks:** two buildings, a gap, a 1-wide skybridge, belt bridges; solo can walk round the front.
