@@ -14,7 +14,9 @@ import {
   ON_CALL,
   OPEN_PLAN,
   SEED_ROUND,
+  MONOREPO,
   SYNERGY,
+  THE_ATRIUM,
   THE_REORG,
 } from '../../sim/levels';
 import draftText from '../../../maps/level-01-garage.txt?raw';
@@ -25,6 +27,7 @@ import demoDayDraft from '../../../maps/level-05-demo-day.txt?raw';
 import onCallDraft from '../../../maps/level-06-on-call.txt?raw';
 import middleManagementDraft from '../../../maps/level-07-middle-management.txt?raw';
 import { LEVEL_LOOKS } from '../mapLook';
+import { atriumPlan } from './atrium/plan';
 import { WALL_HEIGHT } from './layout';
 import { type Vec3, fitCamera3d, gridToWorld, projectPoint } from '../projection';
 import {
@@ -32,6 +35,9 @@ import {
   DEFAULT_ATMOSPHERE,
   LIGHT_WELL,
   accentSpots,
+  beamMoteSeeds,
+  beamSpots,
+  gapBounds,
   pagerTile,
   atmosphereFor,
   blinkOn,
@@ -109,6 +115,7 @@ describe('atmosphereFor', () => {
       BACK_TO_BACK.id,
       SYNERGY.id,
       THE_REORG.id,
+      THE_ATRIUM.id,
     ]);
     for (const level of LEVELS) {
       if (lit.has(level.id)) continue;
@@ -315,7 +322,15 @@ describe('the stage wash and the side lights', () => {
   });
 
   it('gives only the stage (and the few sets lit by lamps) a brighter sky on low, where its working lights are off', () => {
-    const lit = ['demo-day', 'on-call', 'hot-desking', 'back-to-back', 'synergy', 'the-reorg'];
+    const lit = [
+      'demo-day',
+      'on-call',
+      'hot-desking',
+      'back-to-back',
+      'synergy',
+      'the-reorg',
+      'the-atrium',
+    ];
     for (const [id, other] of Object.entries(ATMOSPHERES))
       expect(other.lowSky !== undefined, id).toBe(lit.includes(id));
     expect(DEFAULT_ATMOSPHERE.lowSky).toBeUndefined();
@@ -569,7 +584,14 @@ describe('the spring morning (middle-management)', () => {
     for (const [id, other] of Object.entries(ATMOSPHERES))
       if (
         other !== a &&
-        !['hypergrowth', 'hot-desking', 'back-to-back', 'synergy', 'the-reorg'].includes(id)
+        ![
+          'hypergrowth',
+          'hot-desking',
+          'back-to-back',
+          'synergy',
+          'the-reorg',
+          'the-atrium',
+        ].includes(id)
       )
         expect(other.vignette?.saturate, id).toBeUndefined();
   });
@@ -830,7 +852,7 @@ describe('the Friday afternoon (hot-desking)', () => {
     // Without tiles, or for the other presets, none.
     expect(stationFillSpots(a, SHIPPED)).toEqual([]);
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (other !== a && !['back-to-back', 'synergy', 'the-reorg'].includes(id))
+      if (other !== a && !['back-to-back', 'synergy', 'the-reorg', 'the-atrium'].includes(id))
         expect(stationFillSpots(other, map), id).toEqual([]);
   });
 
@@ -959,7 +981,7 @@ describe('the heatwave morning (back-to-back)', () => {
     expect(a.vignette?.contrast).toBeLessThanOrEqual(1.15);
     expect(a.lowSky).toBeGreaterThan(a.sky.intensity);
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (other !== a && id !== 'synergy' && id !== 'the-reorg')
+      if (other !== a && !['synergy', 'the-reorg', 'the-atrium'].includes(id))
         expect(other.vignette?.contrast, id).toBeUndefined();
   });
 
@@ -1676,5 +1698,155 @@ describe('summer, all day (the-reorg)', () => {
     const fills = stationFillSpots(a, map);
     expect(fills).toHaveLength(2);
     for (const p of fills) expect(getTile(map, Math.round(p.x), Math.round(p.z))).toBe('floor');
+  });
+});
+
+describe('the autumn morning (the-atrium)', () => {
+  const a = atmosphereFor('the-atrium');
+  const map = THE_ATRIUM.map;
+  const rgb = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+  /** Whether a tile is one anyone stands on: inside the map, not a drop or the outside. */
+  const walked = (x: number, z: number) => {
+    const tile = getTile(map, Math.round(x), Math.round(z));
+    return tile !== null && tile !== 'gap' && tile !== 'void';
+  };
+
+  it('gives the-atrium its own light', () => {
+    expect(atmosphereFor(LEVEL_LOOKS[THE_ATRIUM.id]?.scene)).toBe(ATMOSPHERES['the-atrium']);
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (id !== 'the-atrium') expect(other, id).not.toBe(a);
+  });
+
+  it('keys it warm white-gold from the front right (the east), about 43° up, so shadows run long to the back left', () => {
+    const { position: s, target: t } = sunPlacement(a, map);
+    const elevation = Math.atan2(s.y - t.y, Math.hypot(s.x - t.x, s.z - t.z)) * (180 / Math.PI);
+    expect(elevation).toBeGreaterThan(40);
+    expect(elevation).toBeLessThan(45);
+    // Right of the map and in front of it.
+    expect(s.x - t.x).toBeGreaterThan(0);
+    expect(s.z - t.z).toBeGreaterThan(0);
+    const [r, g, b] = rgb(a.sun.color);
+    expect(r).toBe(255);
+    expect(r - b).toBeGreaterThan(40);
+    expect(r - b).toBeLessThan(90);
+    expect(g).toBeGreaterThan(210);
+  });
+
+  it('keeps the fill and sky only a touch blue, the haze and backdrop a clear pale blue', () => {
+    for (const c of [a.fill.color, a.sky.sky]) {
+      const [r, g, b] = rgb(c);
+      expect(b).toBeGreaterThan(r);
+      expect(b - r).toBeLessThan(40);
+      expect(Math.min(r, g, b)).toBeGreaterThan(190);
+    }
+    for (const c of [a.fog?.color ?? 0, a.backdrop?.inner ?? 0]) {
+      const [r, g, b] = rgb(c);
+      expect(b).toBeGreaterThan(r);
+      expect(Math.min(r, g, b)).toBeGreaterThan(200);
+    }
+    expect(a.vignette?.opacity).toBeCloseTo(0.35);
+    expect(a.vignette?.inner).toBeCloseTo(0.7);
+    expect(a.lowSky).toBeGreaterThan(a.sky.intensity);
+  });
+
+  it('lights the east wing’s test benches and pipelines, turned away from the sun, from the floor in front', () => {
+    const fills = stationFillSpots(a, map);
+    expect(fills.length).toBeGreaterThan(0);
+    for (const p of fills) expect(getTile(map, Math.round(p.x), Math.round(p.z))).toBe('floor');
+  });
+
+  it('finds the atrium from the gaps', () => {
+    expect(gapBounds(map)).toEqual({ x0: 8.5, x1: 12.5, z0: 0.5, z1: 9.5 });
+    expect(gapBounds(GARAGE.map)).toBeNull();
+  });
+
+  it('slants the sunbeams down into the atrium from the back right, landing on the lobby floor in it', () => {
+    const beams = beamSpots(a, map);
+    const bounds = gapBounds(map);
+    expect(beams.length).toBeGreaterThanOrEqual(3);
+    expect(beamSpots(a, map)).toEqual(beams);
+    for (const { foot, top } of beams) {
+      expect(foot.y).toBe(a.beams?.bottom);
+      expect(foot.x).toBeGreaterThan(bounds?.x0 ?? 0);
+      expect(foot.x).toBeLessThan(bounds?.x1 ?? 0);
+      // Under the gaps, or in the atrium's open back end behind them.
+      expect(foot.z).toBeGreaterThan((bounds?.z0 ?? 0) - 3);
+      expect(foot.z).toBeLessThan(bounds?.z1 ?? 0);
+      // Up toward the light: right and back.
+      expect(top.y).toBeGreaterThan(foot.y + 1);
+      expect(top.x).toBeGreaterThan(foot.x);
+      expect(top.z).toBeLessThan(foot.z);
+    }
+    // The ones at the back rise out of the open end of the atrium, the rest stay under the floor.
+    expect(beams.some((b) => b.top.y > 1)).toBe(true);
+  });
+
+  it('never runs a beam over, or in front of, anyone on the play floor', () => {
+    const behind = 1 / Math.tan((50 * Math.PI) / 180);
+    for (const { foot, top, width } of beamSpots(a, map))
+      for (let k = 0; k <= 200; k++) {
+        const t = k / 200;
+        const y = foot.y + (top.y - foot.y) * t;
+        if (y <= 0.0201) continue;
+        const x = foot.x + (top.x - foot.x) * t;
+        const z = foot.z + (top.z - foot.z) * t;
+        // The point and everything it hides on screen, out to a body's reach and the beam's half-width.
+        for (let zz = z - y * behind - 0.3; zz <= z + 0.3; zz += 0.05)
+          for (const xx of [x - width / 2 - 0.3, x, x + width / 2 + 0.3])
+            expect(walked(xx, zz), `${xx.toFixed(2)}, ${zz.toFixed(2)} at ${y.toFixed(2)}`).toBe(
+              false,
+            );
+      }
+  });
+
+  it('hangs the same dust in the beams every time, under the floor unless over the open end', () => {
+    const motes = beamMoteSeeds(a, map);
+    expect(motes.length).toBe((a.beams?.motes?.perShaft ?? 0) * beamSpots(a, map).length);
+    expect(beamMoteSeeds(a, map)).toEqual(motes);
+    for (const { at } of motes) {
+      expect(at.y).toBeGreaterThan(a.beams?.bottom ?? 0);
+      if (walked(at.x, at.z)) expect(at.y).toBeLessThan(-0.1);
+    }
+  });
+
+  it('gives no other level beams, not even the one with an atrium of its own', () => {
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (id !== 'the-atrium') expect(other.beams, id).toBeUndefined();
+    expect(beamSpots(DEFAULT_ATMOSPHERE, MONOREPO.map)).toEqual([]);
+    expect(beamMoteSeeds(DEFAULT_ATMOSPHERE, MONOREPO.map)).toEqual([]);
+    // Beams for a map without gaps: none.
+    expect(beamSpots(a, GARAGE.map)).toEqual([]);
+  });
+
+  it('hangs warm museum spots over Mom’s wagon and the plan, down in the lobby, from the atrium’s plan', () => {
+    const plan = atriumPlan(map);
+    const spots = accentSpots(a, map, []);
+    expect(spots.map((s) => s.accent.piece)).toEqual(['wagon', 'plan']);
+    for (const { at, accent } of spots) {
+      const piece = plan?.spots[accent.piece ?? 'wagon'];
+      expect(accent.anchor).toBe('lobby');
+      // Over its piece, under the play floor, near enough to pool on it.
+      expect(Math.hypot(at.x - (piece?.x ?? 0), at.z - (piece?.z ?? 0))).toBeLessThan(0.6);
+      expect(at.y).toBeLessThan(0);
+      expect(at.y).toBeGreaterThan(plan?.floorY ?? 0);
+      expect(accent.distance).toBeLessThan(3);
+      const [r, , b] = rgb(accent.color);
+      expect(r - b).toBeGreaterThan(80);
+    }
+    // Without an atrium, nowhere.
+    expect(accentSpots(a, GARAGE.map, [])).toEqual([]);
+  });
+
+  it('drifts autumn leaves down beside the building in a few colors, never over it', () => {
+    const seeds = petalSeeds(a, map);
+    expect(seeds.length).toBeGreaterThan(20);
+    for (const { at } of seeds) expect(at.x < -0.5 || at.x > map.width - 0.5).toBe(true);
+    expect(a.petals?.colors?.length).toBeGreaterThanOrEqual(3);
+    for (const c of a.petals?.colors ?? []) {
+      const [r, , b] = rgb(c);
+      expect(r - b).toBeGreaterThan(100);
+    }
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (id !== 'the-atrium') expect(other.petals?.colors, id).toBeUndefined();
   });
 });

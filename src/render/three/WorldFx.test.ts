@@ -4,8 +4,17 @@ import { BEFORE_MAPS } from './fixtures/beforeMaps';
 import { describe, expect, it } from 'vitest';
 import { parseLevelMap as parseDraftMap } from '../../sim/level';
 import { type LevelMap, type Tile, getTile, parseLevelMap } from '../../sim/level';
-import { ATMOSPHERES, DEFAULT_ATMOSPHERE, atmosphereFor, dayLight, sceneOf } from './atmosphere';
-import { SYNERGY, THE_REORG } from '../../sim/levels';
+import {
+  AMBIENT_KEY,
+  ATMOSPHERES,
+  DEFAULT_ATMOSPHERE,
+  atmosphereFor,
+  beamMoteSeeds,
+  beamSpots,
+  dayLight,
+  sceneOf,
+} from './atmosphere';
+import { MONOREPO, SYNERGY, THE_ATRIUM, THE_REORG } from '../../sim/levels';
 import { createGame } from '../../sim/state';
 import { LOW_SKY_KEY, createLights } from './look';
 import {
@@ -15,6 +24,7 @@ import {
   beaconAngle,
   beaconFlare,
   beaconSpot,
+  beamFalloff,
   chaseLevel,
   movingHeadLenses,
   sweepAngle,
@@ -335,5 +345,96 @@ describe('the day passing (the-reorg)', () => {
     fx.sync(state, 0);
     expect(sun.position.distanceTo(before)).toBe(0);
     expect(sun.color.getHex()).toBe(color);
+  });
+});
+
+describe('the atrium’s sunbeams (the-atrium)', () => {
+  const atmosphere = atmosphereFor('the-atrium');
+
+  /** The additive meshes (beams and their lit patches) and the points `WorldFx` adds for a level. */
+  function built(map: LevelMap, a = atmosphere) {
+    const world = new THREE.Scene();
+    world.add(...createLights(map, a));
+    new WorldFx(world, map, a);
+    const glows: THREE.Mesh[] = [];
+    const points: THREE.Points[] = [];
+    world.traverse((o) => {
+      if (
+        o instanceof THREE.Mesh &&
+        o.material instanceof THREE.MeshBasicMaterial &&
+        o.material.blending === THREE.AdditiveBlending
+      )
+        glows.push(o as THREE.Mesh);
+      if (o instanceof THREE.Points) points.push(o as THREE.Points);
+    });
+    return { world, glows, points };
+  }
+
+  it('fades each beam out at both edges and both ends, brightest low down the middle', () => {
+    for (const v of [0, 1]) for (const u of [0, 0.3, 0.5]) expect(beamFalloff(u, v)).toBeCloseTo(0);
+    for (const u of [0, 1]) expect(beamFalloff(u, 0.3)).toBeCloseTo(0);
+    expect(beamFalloff(0.3, 0.3)).toBeCloseTo(beamFalloff(0.7, 0.3));
+    expect(beamFalloff(0.5, 0.15)).toBeGreaterThan(beamFalloff(0.5, 0.7));
+    expect(beamFalloff(0.5, 0.12)).toBeCloseTo(1, 0);
+  });
+
+  it('draws a beam and a lit patch per sunbeam, kept on every quality, with dust that `low` hides', () => {
+    const { glows, points } = built(THE_ATRIUM.map);
+    const beams = beamSpots(atmosphere, THE_ATRIUM.map);
+    expect(glows).toHaveLength(beams.length * 2);
+    for (const g of glows) {
+      expect(g.castShadow).toBe(false);
+      let hidden = false;
+      g.traverseAncestors((p) => {
+        if (p.userData[AMBIENT_KEY] === true) hidden = true;
+      });
+      expect(hidden).toBe(false);
+    }
+    const dust = points.find(
+      (p) =>
+        p.geometry.getAttribute('position').count ===
+        beamMoteSeeds(atmosphere, THE_ATRIUM.map).length,
+    );
+    expect(dust?.parent?.userData[AMBIENT_KEY]).toBe(true);
+  });
+
+  it('turns each beam toward the fixed camera, running from its foot up to its top', () => {
+    const { glows } = built(THE_ATRIUM.map);
+    const beams = beamSpots(atmosphere, THE_ATRIUM.map);
+    const ribbons = glows.filter((g) => !(g.material as THREE.MeshBasicMaterial).map);
+    expect(ribbons).toHaveLength(beams.length);
+    const toward = new THREE.Vector3(
+      0,
+      Math.sin((50 * Math.PI) / 180),
+      Math.cos((50 * Math.PI) / 180),
+    );
+    ribbons.forEach((r, i) => {
+      const beam = beams[i];
+      if (!beam) throw new Error('no beam');
+      const normal = new THREE.Vector3(0, 0, 1).transformDirection(r.matrix);
+      expect(Math.abs(normal.dot(toward))).toBeGreaterThan(0.5);
+      const foot = new THREE.Vector3().setFromMatrixPosition(r.matrix);
+      expect(
+        foot.distanceTo(new THREE.Vector3(beam.foot.x, beam.foot.y, beam.foot.z)),
+      ).toBeLessThan(1e-6);
+    });
+  });
+
+  it('colors the falling leaves in turn', () => {
+    const { points } = built(THE_ATRIUM.map);
+    const leaves = points.find((p) => p.geometry.hasAttribute('color'));
+    expect(leaves).toBeDefined();
+    expect((leaves?.material as THREE.PointsMaterial).vertexColors).toBe(true);
+  });
+
+  it('adds no beams to another level, even one with gaps', () => {
+    expect(built(MONOREPO.map, DEFAULT_ATMOSPHERE).glows).toHaveLength(0);
+    const spring = ATMOSPHERES['middle-management'];
+    if (!spring) throw new Error('no spring');
+    // Blossom keeps its one color.
+    const petals = built(MONOREPO.map, spring).points.filter((p) =>
+      p.geometry.hasAttribute('color'),
+    );
+    expect(petals).toHaveLength(0);
   });
 });

@@ -9,7 +9,9 @@
 import { REORG_WARNING_TICKS } from '../../sim/balance';
 import { type LevelMap, type Tile, getTile } from '../../sim/level';
 import { withoutReorgTiles } from '../../sim/reorgs';
-import { type CameraPose, type Vec3, gridToWorld, projectPoint } from '../projection';
+import { ATRIUM_FLOOR_Y } from './atrium/levels';
+import { atriumPlan } from './atrium/plan';
+import { type CameraPose, VIEW3D_PITCH, type Vec3, gridToWorld, projectPoint } from '../projection';
 
 /**
  * Where the sun shines from, relative to the map's center: `x`/`y` in grid
@@ -343,6 +345,8 @@ export interface Atmosphere {
     fall: number;
     sway: number;
     size: number;
+    /** Colors cycled over the petals instead of `color`: autumn leaves in amber, rust and gold. */
+    colors?: number[];
   };
   /**
    * Rain falling outside the building, never over the room (see
@@ -430,6 +434,44 @@ export interface Atmosphere {
     degrees: number;
     seconds: number;
   };
+  /**
+   * Sunbeams slanting down into an atrium (the map's `gap` tiles, see
+   * `beamSpots`): faint additive ribbons, soft at their edges and ends, that
+   * light nothing and cast no shadow. Each of `shafts` lands on the drop's
+   * floor (`bottom`, world y) a share `across` of the gaps' span from its
+   * left edge and `along` of their depth from the back, `width` world units
+   * wide (`along` below 0 lands behind the gaps, in an atrium's open back
+   * end), and runs back up toward the light `run.x`, `run.z` grid units per
+   * unit it rises, up to `top` world units, but never above the play floor
+   * over a tile anyone walks on (it stops where it would): over the room the
+   * beams live below the floor and show through the gaps only. `pool` lays
+   * a soft lit patch on the drop's floor at each foot, `size` world units
+   * across, stretched along the beam; `motes` hangs `perShaft` dust motes in
+   * each beam, drifting slowly (off on `low`). The beams and pools stay on
+   * every quality, still, their opacity times `low` on `low` (where light
+   * adds up after tone mapping and shows stronger).
+   */
+  beams?: {
+    color: number;
+    opacity: number;
+    low: number;
+    bottom: number;
+    top: number;
+    run: { x: number; z: number };
+    shafts: { across: number; along: number; width: number }[];
+    pool?: { opacity: number; size: number };
+    motes?: { color: number; opacity: number; perShaft: number; size: number };
+  };
+  /**
+   * The shade deepening down into an atrium (see `dropSheets`), so the drop
+   * reads as a drop: `layers` faint translucent sheets of `color`, each
+   * `opacity`, from `top` (world y, under the play floor) down to just over
+   * the lobby floor, filling the atrium from its back end to its front.
+   * What stands deeper sinks cooler and dimmer; the play floor hides them
+   * everywhere but through the gaps. Drawn under the sunbeams, which stay
+   * bright through it. On every quality.
+   */
+  drop?: { color: number; opacity: number; layers: number; top: number };
 }
 
 /**
@@ -443,10 +485,14 @@ export interface Atmosphere {
  * middle of the interior walls (`core`, none without them); in each
  * light well (`wells`, see `lightWellSpots`); or over the ship tiles,
  * pulled `out` toward the room and `shift` along x like `inbox` (`ship`:
- * a lobby's wall brackets either side of the goods lift).
+ * a lobby's wall brackets either side of the goods lift); or down in the
+ * atrium's lobby over one of its story pieces (`lobby`, see `atriumPlan`):
+ * the `piece`, pulled `out` toward the camera and `shift` along x,
+ * `height` world units over the lobby floor (a museum spot on Mom's wagon),
+ * none without an atrium.
  */
 export type AccentAnchor =
-  'inbox' | 'pager' | 'left' | 'right' | 'back' | 'core' | 'wells' | 'ship';
+  'inbox' | 'pager' | 'left' | 'right' | 'back' | 'core' | 'wells' | 'ship' | 'lobby';
 
 export interface Accent {
   anchor: AccentAnchor;
@@ -459,9 +505,14 @@ export interface Accent {
   along?: number;
   /** World units along x after placing (`inbox`): the beacon sits off the board's middle. */
   shift?: number;
+  /** For `lobby`: the atrium's story piece the light hangs over. */
+  piece?: LobbyPiece;
   blink?: number;
   halo?: { size: number; opacity: number };
 }
+
+/** The atrium's story pieces a `lobby` accent can light (see `LobbySpots`). */
+export type LobbyPiece = 'tree' | 'desk' | 'plan' | 'rose' | 'derek' | 'wagon' | 'bench';
 
 /** One phase's light in `Atmosphere.day`: the sun's color, strength and place, the fill, and the sky. */
 export interface DayLight {
@@ -473,6 +524,11 @@ export interface DayLight {
 
 /** Marks what `Stage` hides on `low`: the ambient motion of `Atmosphere.ambient`. */
 export const AMBIENT_KEY = 'ambient';
+/**
+ * Marks a material whose opacity `Stage` sets per quality: `{ high, low }`
+ * (the atrium's sunbeams, which add up stronger on `low`).
+ */
+export const LOW_OPACITY_KEY = 'lowOpacity';
 
 /** Today's look: a bright neutral studio, sun from behind and left about 58° up. */
 export const DEFAULT_ATMOSPHERE: Atmosphere = {
@@ -1326,6 +1382,121 @@ const SUMMER_DAY: Atmosphere = {
   rug: { color: 0xaaa2c8, opacity: 0.3, invited: 0.55 },
 };
 
+/**
+ * 5-1's autumn morning on MONOLITH's old campus, the first daylight outdoors
+ * since the heatwave: a crisp, warm white-gold sun low from the front right
+ * (the east, about 43° up), so shadows run long to the back left, off the
+ * back row; a cool, only slightly blue fill and a clear pale-blue sky, so the
+ * shaded fronts of the east wing's test benches stay yellow; a pale morning
+ * haze over the far campus. The light does the composition: soft sunbeams
+ * slant down into the atrium from the back right, with dust turning in them,
+ * and land as warm patches on the lobby's marble a storey down, which is
+ * otherwise in the floor's shade, cooler and dimmer than the play floor;
+ * warm museum spots on Mom's wagon on its plinth and the plan's framed
+ * print. Leaves drift down beside the building. No pendants: there is no
+ * ceiling, the atrium is the light.
+ */
+const AUTUMN_MORNING: Atmosphere = {
+  sun: {
+    // Warm white-gold, crisp: warmer than 4-3's morning, never orange.
+    color: 0xffe4b8,
+    intensity: 3.7,
+    // About 43° up, from the right and in front: hypot(5.5, 3.5) × tan 43° ≈ 6.1.
+    from: { x: 5.5, y: 3.5, height: 6.1, perMapSize: false },
+    reach: 0.95,
+    softness: 3,
+  },
+  sky: { sky: 0xd2e2f6, ground: 0xb8ae98, intensity: 0.9 },
+  // Low hides the station fill and the lobby spots: the sky makes up for them there.
+  lowSky: 0.97,
+  // Cool shadows, only a touch blue: the shaded yellow fronts stay yellow.
+  fill: { color: 0xcedaf2, intensity: 0.8 },
+  environment: 0.16,
+  backdrop: { inner: 0xeef4fb, outer: 0xa8c4e2 },
+  // A pale morning haze over the far campus, late enough that the lawns keep their colour.
+  fog: { color: 0xdce8f4, start: 4, span: 26 },
+  vignette: {
+    color: 0x2e3c56,
+    opacity: 0.35,
+    inner: 0.7,
+    saturate: 1.15,
+    contrast: 1.06,
+    exposure: 1.2,
+    glows: [
+      // The clear morning sky over the campus, under the order cards.
+      { color: 0xeef4ff, opacity: 0.16, x: 0.45, y: 0, reach: 0.55 },
+      // The low east sun off the right edge, under the mute button.
+      { color: 0xffe2b0, opacity: 0.16, x: 1, y: 0.4, reach: 0.3 },
+    ],
+  },
+  // The east wing's test benches and pipelines stand on its east wall, their fronts turned from the sun.
+  stationFill: {
+    color: 0xfff0dc,
+    intensity: 4,
+    distance: 2.6,
+    height: 1.3,
+    forward: 0.85,
+    kinds: ['testBench', 'pipeline'],
+  },
+  // Warm museum spots down in the lobby: over Mom's wagon on its plinth, and the plan's picture light.
+  accents: [
+    {
+      anchor: 'lobby',
+      piece: 'wagon',
+      color: 0xffc78a,
+      intensity: 7,
+      distance: 2.4,
+      height: 1.4,
+      out: 0.35,
+    },
+    {
+      anchor: 'lobby',
+      piece: 'plan',
+      color: 0xffc78a,
+      intensity: 4,
+      distance: 1.8,
+      height: 1.9,
+      out: 0.45,
+    },
+  ],
+  // Morning sun through the atrium's tall east glazing, slanting down from the back right.
+  beams: {
+    color: 0xffe6b8,
+    opacity: 0.45,
+    low: 0.6,
+    bottom: ATRIUM_FLOOR_Y,
+    top: 3,
+    run: { x: 0.45, z: -0.85 },
+    shafts: [
+      // Out of the open back end, past Prod's tree, onto the reception.
+      { across: 0.25, along: -0.23, width: 1.1 },
+      { across: 0.52, along: -0.1, width: 0.6 },
+      { across: 0.82, along: -0.02, width: 0.45 },
+      // Down past the mail belt, landing in front of Mom's wagon.
+      { across: 0.38, along: 0.8, width: 0.7 },
+    ],
+    pool: { opacity: 0.28, size: 1.1 },
+    motes: { color: 0xfff0cc, opacity: 0.6, perShaft: 14, size: 0.04 },
+  },
+  // The lobby a storey down sinks cooler and dimmer: a cool shade deepening toward its floor.
+  drop: { color: 0x31405e, opacity: 0.09, layers: 4, top: -0.5 },
+  // Autumn leaves drifting down beside the building, never over it.
+  petals: {
+    color: 0xd88a3a,
+    opacity: 0.95,
+    perSide: 18,
+    perVoid: 0,
+    near: 0.8,
+    far: 4.5,
+    top: 2.6,
+    bottom: -1.6,
+    fall: 0.3,
+    sway: 0.3,
+    size: 0.09,
+    colors: [0xd88a3a, 0xb4532a, 0xe2b04a, 0xc8702e],
+  },
+};
+
 /** Presets per `MapLook.scene` id. */
 export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   garage: GOLDEN_HOUR,
@@ -1340,6 +1511,7 @@ export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   'back-to-back': HEATWAVE_MORNING,
   synergy: SUMMER_AFTERNOON,
   'the-reorg': SUMMER_DAY,
+  'the-atrium': AUTUMN_MORNING,
 };
 
 /** The light and air for a scene id; the default for none or an unknown one. */
@@ -2098,6 +2270,18 @@ function accentPoints(
       const shift = accent.shift ?? 0;
       return [gridToWorld(mx + toward.dx * out + shift, my + toward.dy * out, accent.height)];
     }
+    case 'lobby': {
+      const plan = map.tiles ? atriumPlan(map as LevelMap) : null;
+      if (!plan) return [];
+      const spot = plan.spots[accent.piece ?? 'wagon'];
+      return [
+        {
+          x: spot.x + (accent.shift ?? 0),
+          y: plan.floorY + accent.height,
+          z: spot.z + out,
+        },
+      ];
+    }
     case 'pager': {
       if (!map.tiles) return [];
       const tile = pagerTile(map as LevelMap);
@@ -2407,4 +2591,137 @@ export function mullionShade(
   const half = (Math.abs(dx) * map.width + Math.abs(dz) * map.height) / 2;
   const s = Math.min(1, Math.max(-1, along / half));
   return m.opacity * bar * (m.fade + ((1 - m.fade) * (s + 1)) / 2);
+}
+
+/**
+ * The box the map's `gap` tiles fill, in world x and z (tile edges, `.5`):
+ * an atrium's footprint. Null without gaps.
+ */
+export function gapBounds(
+  map: LevelMap,
+): { x0: number; x1: number; z0: number; z1: number } | null {
+  const gaps = tilesOf(map, (t) => t === 'gap');
+  if (gaps.length === 0) return null;
+  const xs = gaps.map((t) => t.x);
+  const zs = gaps.map((t) => t.y);
+  return {
+    x0: Math.min(...xs) - 0.5,
+    x1: Math.max(...xs) + 0.5,
+    z0: Math.min(...zs) - 0.5,
+    z1: Math.max(...zs) + 0.5,
+  };
+}
+
+/** One sunbeam into an atrium (`Atmosphere.beams`): its foot on the drop's floor, its top, its width. */
+export interface Beam {
+  foot: Vec3;
+  top: Vec3;
+  width: number;
+}
+
+/** How high over the play floor a beam may run over a walked-on tile: a hair, so it stays under feet. */
+const BEAM_FLOOR = 0.02;
+/** How close to a walked-on tile's edge a player's body comes, in grid units. */
+const BODY_REACH = 0.35;
+
+/**
+ * The sunbeams into the map's atrium (`Atmosphere.beams`), from the gaps'
+ * box (`gapBounds`): each from its foot back up toward the light until it
+ * reaches `top`, or until, over the play floor, it would stand over or in
+ * front of anyone (from the fixed camera, a point `y` up covers the floor
+ * from its own spot back to `y / tan(pitch)` behind it): there every tile
+ * under that stretch, and a body's reach round it, must be open (`gap`,
+ * `void` or off the map). None without gaps.
+ */
+export function beamSpots(atmosphere: Atmosphere, map: LevelMap): Beam[] {
+  const spec = atmosphere.beams;
+  const bounds = spec ? gapBounds(map) : null;
+  if (!spec || !bounds) return [];
+  const open = (x: number, z: number) => {
+    const tile = getTile(map, Math.round(x), Math.round(z));
+    return tile === null || tile === 'void' || tile === 'gap';
+  };
+  const step = 0.02;
+  return spec.shafts.map(({ across, along, width }) => {
+    const foot = {
+      x: bounds.x0 + (bounds.x1 - bounds.x0) * across,
+      y: spec.bottom,
+      z: bounds.z0 + (bounds.z1 - bounds.z0) * along,
+    };
+    const at = (y: number) => ({
+      x: foot.x + spec.run.x * (y - spec.bottom),
+      y,
+      z: foot.z + spec.run.z * (y - spec.bottom),
+    });
+    const behind = 1 / Math.tan(VIEW3D_PITCH);
+    const half = width / 2 + BODY_REACH;
+    // Clear when nobody can stand under the point, or behind it on screen.
+    const clear = (p: Vec3) => {
+      const back = p.z - p.y * behind - BODY_REACH;
+      for (let z = back; z <= p.z + BODY_REACH + 1e-9; z += 0.1)
+        for (const x of [p.x - half, p.x, p.x + half]) if (!open(x, z)) return false;
+      return true;
+    };
+    let y = Math.min(spec.top, BEAM_FLOOR);
+    for (let next = y + step; next <= spec.top + 1e-9; next += step) {
+      if (!clear(at(next))) break;
+      y = next;
+    }
+    return { foot, top: at(y), width };
+  });
+}
+
+/**
+ * The dust motes in the sunbeams (`beams.motes`), the same every time for a
+ * map: `perShaft` per beam, spread along it and across its width, kept
+ * under the play floor unless the beam rises over open air there.
+ */
+export function beamMoteSeeds(atmosphere: Atmosphere, map: LevelMap): MoteSeed[] {
+  const motes = atmosphere.beams?.motes;
+  if (!motes) return [];
+  return beamSpots(atmosphere, map).flatMap((beam, b) =>
+    Array.from({ length: motes.perShaft }, (_, k) => {
+      const i = 8000 + b * 64 + k;
+      // Not quite to either end, where the beam has faded out.
+      const t = 0.12 + unit(i, 61) * 0.76;
+      const side = (unit(i, 62) - 0.5) * beam.width * 0.7;
+      return {
+        at: {
+          x: beam.foot.x + (beam.top.x - beam.foot.x) * t + side,
+          y: beam.foot.y + (beam.top.y - beam.foot.y) * t,
+          z: beam.foot.z + (beam.top.z - beam.foot.z) * t,
+        },
+        phase: unit(i, 63),
+      };
+    }),
+  );
+}
+
+/** One sheet of an atrium's shade (`Atmosphere.drop`): its height and its box in world x and z. */
+export interface DropSheet {
+  y: number;
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+/**
+ * The atrium's shade sheets (`Atmosphere.drop`): `layers` of them evenly
+ * from `top` down toward the lobby floor (the last a little over it), each
+ * over the whole atrium (`atriumPlan`: its span, from its back end to the
+ * map's front). None without an atrium.
+ */
+export function dropSheets(atmosphere: Atmosphere, map: LevelMap): DropSheet[] {
+  const drop = atmosphere.drop;
+  const plan = drop ? atriumPlan(map) : null;
+  if (!drop || !plan || drop.layers <= 0) return [];
+  const floor = plan.floorY + 0.06;
+  return Array.from({ length: drop.layers }, (_, i) => ({
+    y: drop.top + ((floor - drop.top) * i) / Math.max(1, drop.layers - 1),
+    x0: plan.x0,
+    x1: plan.x1,
+    z0: plan.back,
+    z1: plan.front,
+  }));
 }
