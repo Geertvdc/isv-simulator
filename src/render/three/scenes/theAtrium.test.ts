@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { type LevelMap, getTile, parseLevelMap } from '../../../sim/level';
 import { projectPoint } from '../../projection';
-import { WALL_HEIGHT } from '../layout';
+import { STATION_HEIGHT, WALL_HEIGHT } from '../layout';
 import { atriumSpan, CAMPUS_GROUND_Y } from '../atrium/levels';
 import { SCENES } from '.';
 import { atriumPlan, BLOCK_AT, HORIZON_Y, HUD, LAWN, SUNBEAMS, theAtriumScene } from './theAtrium';
@@ -254,7 +254,15 @@ describe('theAtriumScene', () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(30);
     expect(find(at.crownRack).length).toBe(1);
     expect(at.OLD_WORD).toBe('MONOLITH');
-    for (const t of ['MONOLITH', 'YOTTA CAMPUS >', 'THINK', 'MONOLITHIC', 'MAIL ROOM', 'RELEASES'])
+    for (const t of [
+      'MONOLITH',
+      'YOTTA CAMPUS >',
+      'THINK',
+      'MONOLITHIC',
+      'MAIL ROOM',
+      'RELEASES',
+      'MOVING IN',
+    ])
       expect(at.spellable(t), t).toBe(true);
     const baskets = find(at.pickerBasket);
     expect(baskets.map((b) => b.variant).sort()).toEqual([0, 1]);
@@ -276,6 +284,7 @@ describe('theAtriumScene', () => {
     for (const k of [
       at.fallenL,
       at.letterCrate,
+      at.laidLetters,
       at.palletO,
       at.siteCones,
       at.foreman,
@@ -289,6 +298,64 @@ describe('theAtriumScene', () => {
       expect(kinds.has(k)).toBe(true);
     expect(kinds.size).toBeGreaterThanOrEqual(14);
     expect(one(at.foreman).alive).toBe('pace');
+  });
+
+  it('keeps the trees and the logo site off the stations on screen', () => {
+    const STATIONS = new Set(['keyboard', 'testBench', 'pipeline', 'bugQueue', 'review', 'merge']);
+    const rects: [number, number, number, number][] = [];
+    for (let z = 0; z < map.height; z++)
+      for (let x = 0; x < map.width; x++) {
+        if (!STATIONS.has(getTile(map, x, z) ?? 'void')) continue;
+        const pts = [];
+        for (const dx of [-0.5, 0.5])
+          for (const dz of [-0.5, 0.5])
+            for (const y of [0, STATION_HEIGHT + 0.15])
+              pts.push(projectPoint(pose, { x: x + dx, y, z: z + dz }));
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        rects.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+      }
+    const site = scene.pieces.filter(
+      (p) =>
+        p.piece === at.autumnTree ||
+        (p.at.z < plan.east.back - 1 && p.at.x > span.x1 && p.piece !== at.leafPile),
+    );
+    expect(site.length).toBeGreaterThan(20);
+    for (const p of site)
+      for (const s of screen(p))
+        for (const [x0, y0, x1, y1] of rects)
+          expect(
+            s.x > x0 && s.x < x1 && s.y > y0 && s.y < y1,
+            `piece at ${p.at.x.toFixed(2)}, ${p.at.z.toFixed(2)}`,
+          ).toBe(false);
+  });
+
+  it('keeps the outside greyed so the stations stay the most saturated things', () => {
+    const sat = (c: number) => {
+      const r = (c >> 16) & 255;
+      const g = (c >> 8) & 255;
+      const b = c & 255;
+      return (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b);
+    };
+    for (const c of at.AUTUMN) expect(sat(c), c.toString(16)).toBeLessThan(0.56);
+  });
+
+  it('marks the people nearest the room as campus: a hard hat and hi-vis at the dock, beanies by the lake', () => {
+    const near = (piece: unknown, pose: string) =>
+      find(piece).some((p) =>
+        scene.people.some(
+          (q) => q.pose === pose && Math.hypot(q.at.x - p.at.x, q.at.z - p.at.z) < 0.1,
+        ),
+      );
+    expect(near(at.hardHat, 'carrying')).toBe(true);
+    expect(near(at.hiVis, 'carrying')).toBe(true);
+    expect(near(at.beanie, 'phoning')).toBe(true);
+    expect(near(at.beanie, 'sipping')).toBe(true);
+    for (const hat of [...find(at.hardHat), ...find(at.beanie)]) {
+      const q = scene.people.find((p) => Math.hypot(p.at.x - hat.at.x, p.at.z - hat.at.z) < 0.1);
+      expect(q?.grey ?? 0).toBeGreaterThanOrEqual(0.45);
+      expect(hat.at.y).toBeCloseTo(q?.at.y ?? Infinity);
+    }
   });
 
   it('runs the mail room behind the west wing, its belt up to the inbox', () => {

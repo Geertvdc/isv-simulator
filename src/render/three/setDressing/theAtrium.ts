@@ -114,6 +114,8 @@ const FONT: Readonly<Record<string, string>> = {
   U: '101101101101111',
   W: '101101111111101',
   Y: '101101010010010',
+  G: '111100101101111',
+  V: '101101101101010',
   '.': '000000000000010',
   '>': '100010001010100',
   ' ': '000000000000000',
@@ -197,16 +199,17 @@ const GLASS_SKY = 0x7393a2;
 const LIT = 0xe8d6a8;
 /** MONOLITH's black glass and its sky sheen; its old letters' brushed silver. */
 const MONO_BLACK = 0x1c2027;
-const MONO_SHEEN = 0x323c4a;
+/** The sky caught in the black glass: two slanted bands across the block's face. */
+const REFLECT = 0x5a6a80;
 const MONO_LIT = 0x66768c;
 const SILVER = 0xd8dee6;
 const SILVER_SIDE = 0x6a727c;
 /** Autumn: amber, rust, gold, brown, and a turning green. */
-export const AUTUMN = [0xd2893a, 0xb0532e, 0xd8b046, 0x8f5d36, 0x9a9a4a] as const;
+export const AUTUMN = [0xbf8a55, 0xa0624a, 0xc4a660, 0x86634a, 0x8f9058] as const;
 const BARK = 0x5a4b40;
 /** Work kit: hi-vis yellow, the pickers' orange, steel, rubber, timber. */
 const HIVIS = 0xd8de44;
-const PICKER = 0xc8743a;
+const PICKER = 0xa88a72;
 const STEEL = 0x8c9298;
 const STEEL_DARK = 0x4c5258;
 const RUBBER = 0x24262a;
@@ -262,6 +265,46 @@ function tinyWorker(
     flat(b, 0.09, 0.1, 0.004, 0xf0ece0, [cx, y + 0.345, cz + 0.008], [-0.6, yaw, 0]);
   } else bar(b, [bx, y + 0.38, bz], [bx, y + 0.2, bz - 0.02], 0.04, HIVIS);
 }
+
+// ---- Kit for the campus people (pieces worn over a scene person, so they read as campus, not a player) ----
+
+/**
+ * How high a scene person's head sits (its middle, and its hair's top)
+ * over their feet, at `SCENE_PERSON_SCALE`: where `hardHat`, `hiVis` and
+ * `beanie` go. Kept in step with `Characters.ts` (neck 0.58, head radius
+ * 0.25, drawn 1.2 times, then 0.88 for the scene's people).
+ */
+export const PERSON_HEAD = { mid: 0.86, top: 1.13 } as const;
+
+/** A yellow hard hat with its brim and ridge, sitting over a scene person's hair; origin at their feet, peak toward +z. */
+export const hardHat = looks([0.4, 0.4], 1, (b) => {
+  const y = PERSON_HEAD.mid + 0.12;
+  const dome = new THREE.SphereGeometry(0.26, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  dome.scale(1, 0.85, 1.05);
+  b.add(dome, 0xd4be4c, { at: [0, y, 0.0] });
+  b.cylinder(0.29, 0.29, 0.02, 0xc8b246, { at: [0, y + 0.01, 0.03] }, 16);
+  flat(b, 0.045, 0.035, 0.44, 0xe0cc5c, [0, y + 0.21, 0.0]);
+});
+
+/** A hi-vis vest with its silver band, round a scene person's chest; origin at their feet. */
+export const hiVis = looks([0.5, 0.5], 1, (b) => {
+  b.add(new THREE.CylinderGeometry(0.248, 0.255, 0.26, 16, 1, true), 0xc8c84c, {
+    at: [0, 0.44, 0],
+  });
+  b.torus(0.252, 0.012, 0xdfe4e8, { at: [0, 0.37, 0], rot: [Math.PI / 2, 0, 0] });
+  b.torus(0.25, 0.012, 0xdfe4e8, { at: [0, 0.5, 0], rot: [Math.PI / 2, 0, 0] });
+});
+
+/** A knitted beanie with a turned-up cuff and a bobble, over a scene person's hair; origin at their feet. */
+export const beanie = looks([0.4, 0.4], 2, (b, v) => {
+  const wool = v ? 0x6a7486 : 0xd6cfc0;
+  const y = PERSON_HEAD.mid + 0.13;
+  const dome = new THREE.SphereGeometry(0.255, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  dome.scale(1, 0.95, 1.02);
+  b.add(dome, wool, { at: [0, y, -0.03] });
+  b.cylinder(0.262, 0.262, 0.06, tint(wool, -0.12), { at: [0, y + 0.02, -0.03] }, 16);
+  b.sphere(0.06, 0xe4e0d8, { at: [0, y + 0.26, -0.03] });
+});
 
 // ---- The wings' ground floor ----
 
@@ -390,13 +433,13 @@ export const autumnTree = looks([1.1, 1.1], 5, (b, v) => {
   const s = 1 + (v % 3) * 0.06;
   b.cylinder(0.06 * s, 0.1 * s, 1.0 * s, BARK, { at: [0, 0.5 * s, 0] }, 8);
   const tones: Readonly<Record<number, readonly number[]>> = {
-    0: [0xcc8a3e, 0xdaa04c, 0xb07034],
-    1: [0xac5a34, 0xc06e3e, 0x8e4a2e],
-    2: [0xd2ac4c, 0xdcc062, 0xb8963e],
-    3: [0x8a964c, 0xc4a44a, 0x6f8646],
-    4: [0xac643c, 0xcc8a3e, 0x8f5d36],
+    0: [0xba8b5d, 0xc39b6b, 0xa37952],
+    1: [0x9a644f, 0xa8725f, 0x855848],
+    2: [0xc1a669, 0xc9b27c, 0xa9925f],
+    3: [0x8a8f65, 0xb9a26a, 0x758161],
+    4: [0x9b6a4f, 0xba8b5d, 0x83644e],
   };
-  const tone = tones[v] ?? [0xcc8a3e];
+  const tone = tones[v] ?? [0xba8b5d];
   // Fallen leaves round the foot.
   for (let k = 0; k < 22; k++) {
     const a = noise(k, v, 7) * Math.PI * 2;
@@ -767,12 +810,15 @@ export const merchSkip = looks([1.4, 0.9], 1, (b) => {
     const p = new THREE.Vector3(u * px, (4 - r) * px + px / 2, 0).applyMatrix4(mM);
     b.box(w * px, px, 0.1, 0x16181c, { at: [p.x, p.y, p.z], rot: [-0.35, 0.25, -0.3] }, 0.01);
   });
-  // The banner over the front rim: black cloth, white words.
-  const bw = 1.0;
-  flat(b, bw, 0.3, 0.012, 0x1a1c22, [-0.08, 0.38, 0.385], [0.12, 0, 0]);
-  flat(b, bw, 0.05, 0.12, 0x1a1c22, [-0.08, 0.55, 0.33]);
-  letters(b, 'THINK', -0.08, 0.45, 0.392, 0.022, 0xe8eef8);
-  letters(b, 'MONOLITHIC', -0.08, 0.32, 0.396, 0.022, 0xe8eef8);
+  // The banner draped over the front rim: black cloth lying over the lip and hanging down the
+  // front, white words the right way up on the hanging part, toward the camera.
+  const bw = 0.96;
+  const bx = -0.1;
+  flat(b, bw, 0.02, 0.16, 0x1a1c22, [bx, 0.56, 0.33]);
+  flat(b, bw, 0.4, 0.014, 0x1a1c22, [bx, 0.36, 0.41]);
+  for (const s of [-1, 1]) flat(b, 0.03, 0.4, 0.016, 0x2e3038, [bx + (s * bw) / 2, 0.36, 0.412]);
+  letters(b, 'THINK', bx, 0.46, 0.416, 0.022, 0xe8eef8);
+  letters(b, 'MONOLITHIC', bx, 0.29, 0.416, 0.022, 0xe8eef8);
 });
 
 /**
@@ -895,29 +941,31 @@ export function monolithBlock(w: number, d: number, h: number) {
       // The lobby at its foot: dim warm glass behind black fins.
       const lobby = 0.7;
       flat(b, w - 0.3, lobby, 0.02, 0x6a604c, [0, lobby / 2 + 0.05, 0.004]);
-      // Floors on the front face (the one we see): thin spandrels, and two broad diagonal bands
-      // of sky caught in the glass, each floor's piece one run so the bands read as reflections.
+      // Floors on the front face (the one we see): thin spandrels over the glass, and two
+      // continuous slanted bands of sky caught in it (with a thin streak beside each), running
+      // up behind the mullions so they read as one reflection, not a staircase of panes.
       const floors = Math.floor((h - lobby - 0.3) / 0.36);
       const cols = Math.round(w / 0.28);
       const cw = w / cols;
-      for (let j = 0; j < floors; j++) {
-        const y = lobby + 0.12 + j * 0.36;
-        flat(b, w, 0.03, 0.03, 0x2a2f37, [0, y, 0.01]);
-        for (const [start, wide, tone] of [
-          [3, 3, MONO_SHEEN],
-          [4, 1, tint(MONO_SHEEN, 0.12)],
-          [13, 2, MONO_SHEEN],
-        ] as const) {
-          const i0 = Math.max(0, Math.round(start + j * 1.1));
-          const i1 = Math.min(cols, i0 + wide);
-          if (i1 <= i0) continue;
-          flat(b, (i1 - i0) * cw, 0.32, 0.01, tone, [
-            -w / 2 + ((i0 + i1) / 2) * cw,
-            y + 0.18,
-            0.012,
-          ]);
-        }
+      const g0 = lobby + 0.12;
+      const g1 = h - 0.16;
+      const lean = Math.tan(0.52);
+      for (const [x0, wide, tone] of [
+        [-w * 0.3, 0.6, REFLECT],
+        [-w * 0.3 + 0.42, 0.1, tint(REFLECT, -0.12)],
+        [w * 0.1, 0.6, REFLECT],
+        [w * 0.1 + 0.42, 0.1, tint(REFLECT, -0.12)],
+      ] as const) {
+        const band = new THREE.Shape();
+        band.moveTo(x0 - wide / 2, g0);
+        band.lineTo(x0 + wide / 2, g0);
+        band.lineTo(x0 + wide / 2 + (g1 - g0) * lean, g1);
+        band.lineTo(x0 - wide / 2 + (g1 - g0) * lean, g1);
+        band.closePath();
+        b.add(new THREE.ShapeGeometry(band), tone, { at: [0, 0, 0.008] });
       }
+      for (let j = 0; j < floors; j++)
+        flat(b, w, 0.03, 0.03, 0x2a2f37, [0, lobby + 0.12 + j * 0.36, 0.01]);
       // One floor still lit, a cool band near the top: somebody hasn't moved out yet.
       flat(b, w * 0.3, 0.2, 0.01, MONO_LIT, [
         w * 0.22,
@@ -1073,15 +1121,18 @@ export const yottSign = looks([BLOCK.slot * 4, 0.3], 1, (b) => {
 /**
  * A cherry picker's chassis on the lawn (its origin at the turntable's
  * foot) with its boom reaching to a basket at (`bx`, `by`, `bz`): a
- * four-wheeled orange base with a counterweight, a turntable, a two-part
- * telescopic boom with a knuckle, the basket's rotator at its tip. The
- * basket itself is `pickerBasket`, built apart so it can sway.
+ * four-wheeled base (a dark chassis, a faded orange deck) with a
+ * counterweight, a turntable, a two-part telescopic boom with a knuckle,
+ * the basket's rotator at its tip. The basket itself is `pickerBasket`,
+ * built apart so it can sway. The orange is sun-faded, so the bases stay
+ * quieter than the stations in front of them.
  */
 export function pickerBoom(bx: number, by: number, bz: number) {
   return once(`boom:${bx.toFixed(2)}:${by.toFixed(2)}:${bz.toFixed(2)}`, () =>
     looks([1.2, 0.8], 1, (b) => {
       // The base: chassis, counterweight, wheels, a control box, hazard stripes.
-      b.box(1.0, 0.22, 0.62, PICKER, { at: [0, 0.22, 0] }, 0.04);
+      b.box(1.0, 0.22, 0.62, STEEL_DARK, { at: [0, 0.22, 0] }, 0.04);
+      flat(b, 0.94, 0.02, 0.56, PICKER, [0, 0.34, 0]);
       b.box(0.34, 0.28, 0.56, tint(PICKER, -0.25), { at: [-0.34, 0.45, 0] }, 0.04);
       for (const x of [-0.36, 0.36])
         for (const z of [-0.32, 0.32])
@@ -1184,15 +1235,45 @@ export const fallenL = looks([0.6, 0.9], 1, (b) => {
   b.sphere(0.06, 0x6a7a44, { at: [0.28, 0.03, 0.3] }, [1.2, 0.5, 1]);
 });
 
-/** A timber crate on the grass with the old M and N standing in straw, its lid leaning on it. */
+/** A timber crate on the grass, open and full of straw, its stencilled lid leaning on it: the letters' packing. */
 export const letterCrate = looks([0.9, 0.6], 1, (b) => {
   b.box(0.8, 0.32, 0.5, TIMBER, { at: [0, 0.16, 0] }, 0.02);
   for (const y of [0.08, 0.24]) flat(b, 0.82, 0.03, 0.52, tint(TIMBER, -0.2), [0, y, 0]);
-  flat(b, 0.74, 0.04, 0.44, 0xd8c070, [0, 0.31, 0]);
-  oldLetter(b, 'M', -0.18, 0.2, 0.0);
-  oldLetter(b, 'N', 0.22, 0.16, 0.06);
+  flat(b, 0.74, 0.04, 0.44, 0xc8b070, [0, 0.31, 0]);
+  for (let k = 0; k < 5; k++)
+    flat(b, 0.16, 0.02, 0.03, 0xd0b878, [-0.28 + k * 0.14, 0.34, -0.12 + (k % 2) * 0.2], [0, k, 0]);
   flat(b, 0.8, 0.5, 0.04, tint(TIMBER, 0.06), [0.0, 0.26, 0.3], [-0.5, 0, 0]);
   letters(b, 'MONO', 0.0, 0.22, 0.33, 0.024, 0x3a3028);
+});
+
+/**
+ * The old M and N, unbolted and laid face up on the grass beside their
+ * crate: black faces with white edges, so they read against the lawn from
+ * above; the M at the origin, the N to its right, a little askew.
+ */
+export const laidLetters = looks([1.1, 0.8], 1, (b) => {
+  const px = 0.13;
+  const lay = (ch: string, x: number, z: number, yaw: number) => {
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const at = (u: number, v: number, y: number): V3 => [x + u * c + v * s, y, z - u * s + v * c];
+    glyphs(ch, (u, r, w) => {
+      flat(b, w * px + 0.035, 0.05, px + 0.035, 0xe8eaec, at(u * px, (r - 2) * px, 0.025), [
+        0,
+        yaw,
+        0,
+      ]);
+    });
+    glyphs(ch, (u, r, w) => {
+      flat(b, w * px - 0.005, 0.012, px - 0.005, 0x16181c, at(u * px, (r - 2) * px, 0.055), [
+        0,
+        yaw,
+        0,
+      ]);
+    });
+  };
+  lay('M', -0.26, 0, 0.12);
+  lay('N', 0.28, 0.06, -0.18);
 });
 
 /** The other O on a pallet, wrapped in film and strapped, ready to go. */
@@ -1206,7 +1287,8 @@ export const palletO = looks([0.8, 0.6], 1, (b) => {
 
 /**
  * The site fence round the work zone, `len` along x: low mesh panels on
- * concrete feet, with a violet `yotta.` scrim on every other panel.
+ * concrete feet, a violet `yotta.` scrim at each end, a hard-hat safety
+ * sign and a `MOVING IN` board next to the left one, bare mesh between.
  */
 export function siteFence(len: number) {
   return once(`fence:${len.toFixed(2)}`, () =>
@@ -1220,9 +1302,24 @@ export function siteFence(len: number) {
           flat(b, 0.02, 0.42, 0.02, 0xb8bcc0, [x + (s * pw) / 2 - s * 0.02, 0.27, 0]);
         flat(b, pw - 0.04, 0.02, 0.02, 0xb8bcc0, [x, 0.47, 0]);
         flat(b, pw - 0.04, 0.02, 0.02, 0xb8bcc0, [x, 0.08, 0]);
-        if (k % 2 === 0) {
+        // From the left (clear of the pickers' booms): yotta., the safety sign, MOVING IN; yotta. at the right end.
+        const sign = k === 0 || k === n - 1 ? 'yotta' : (['', 'hat', 'moving'][k] ?? '');
+        if (sign === 'yotta') {
           flat(b, pw - 0.06, 0.3, 0.01, VIOLET, [x, 0.28, 0.012]);
           letters(b, 'YOTTA.', x, 0.28, 0.02, 0.026, 0xf0eaff);
+        } else if (sign === 'hat') {
+          // A safety sign: black-bordered hi-vis yellow, a black hard hat on it.
+          flat(b, pw - 0.06, 0.3, 0.01, 0x1e2024, [x, 0.28, 0.012]);
+          flat(b, pw - 0.1, 0.26, 0.01, 0xc8b440, [x, 0.28, 0.016]);
+          b.add(new THREE.CircleGeometry(0.085, 12, 0, Math.PI), 0x1e2024, {
+            at: [x, 0.25, 0.022],
+          });
+          flat(b, 0.24, 0.025, 0.004, 0x1e2024, [x, 0.245, 0.022]);
+          flat(b, 0.02, 0.07, 0.004, 0xc8b440, [x, 0.29, 0.025]);
+        } else if (sign === 'moving') {
+          flat(b, pw - 0.06, 0.3, 0.01, 0xe6e2da, [x, 0.28, 0.012]);
+          flat(b, pw - 0.06, 0.04, 0.012, VIOLET, [x, 0.41, 0.013]);
+          letters(b, 'MOVING IN', x, 0.27, 0.02, 0.016, tint(VIOLET, -0.2));
         } else
           for (let i = 1; i < 5; i++)
             flat(b, 0.006, 0.38, 0.006, 0x8a8e92, [x - pw / 2 + (i * pw) / 5, 0.27, 0]);
