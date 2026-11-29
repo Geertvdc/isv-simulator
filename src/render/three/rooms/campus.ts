@@ -4,6 +4,7 @@ import { WALL_HEIGHT } from '../layout';
 import {
   CAMPUS_ART_MODELS,
   CAMPUS_FOUNDATION_LOOKS,
+  CAMPUS_PIER_MODELS,
   CAMPUS_SWAP_MODELS,
   campusCounter,
   campusDefaultWall,
@@ -46,11 +47,13 @@ function planOf(map: LevelMap): CampusRoom {
  * across a glass atrium the week YOTTA moved in. Board-formed concrete
  * walls under cool precast coping, oak fins where they look into the
  * atrium; the west wing YOTTA's (pale oak, its rug and chair mats, the
- * `yotta.` poster, the garage photo, the original roadmap, the team's
- * photos, its own kit on the tops), the east wing still MONOLITH's (grey M
- * carpet worn from the bug queue to the tests, black lacquer with the M
- * under a sticker, gilt-framed values, the trophy cabinet, pale squares
- * where pictures hung, its leftovers on the tops); the mail room's hatch
+ * `yotta.` poster, the original roadmap, the sprint board, the team's
+ * photos, the garage photo in a case on its front corner pier with a plant
+ * on top, its own kit on the tops), the east wing still MONOLITH's (grey M
+ * carpet in a black-and-gilt border, worn from the bug queue to the tests,
+ * YOTTA's first new tiles by the belt, black lacquer with the M under a
+ * sticker, gilt-framed values, the trophy cabinet along its corner pier,
+ * pale squares where pictures hung, its leftovers on the tops); the mail room's hatch
  * behind the inbox, the release dock behind the ship, the OLD BRAND chute
  * behind the bin; black steel wall-washers on the back faces' tops (the
  * Light track's spots shine from `CampusRoom.washers`). The atrium itself
@@ -71,6 +74,11 @@ export const CAMPUS_ROOM: RoomDressing<CampusRoom> = {
   placeStory(plan, _map, place) {
     for (const a of plan.art)
       place(`art:${a.art}`, CAMPUS_ART_MODELS[a.art], { at: gridToWorld(a.x, a.y), yaw: 0 });
+    for (const p of plan.piers)
+      place(`pier:${p.art}:${p.span}`, () => CAMPUS_PIER_MODELS[p.art](p.span), {
+        at: gridToWorld(p.x, p.y),
+        yaw: p.yaw,
+      });
     for (const t of plan.tops)
       place(`top:${t.kind}`, CAMPUS_TOPS[t.kind], {
         at: gridToWorld(t.x + t.dx, t.y + t.dy, t.h + TOP_LIFT),

@@ -11,16 +11,20 @@
  * From that: board-formed concrete walls on a black steel kick under cool
  * precast coping, oak fins on every face that looks into the atrium, black
  * lacquer panels on the east wing's back faces; YOTTA's things on the west
- * wing's faces (the `yotta.` poster, the garage photo, the original
- * roadmap, the team's photos, the dock's RELEASES sign, the chute's OLD
+ * wing's faces (the `yotta.` poster, the original roadmap, the sprint
+ * board, the team's photos, the dock's RELEASES sign, the chute's OLD
  * BRAND sign, MONOLITH's own belt and wayfinding signs) and MONOLITH's on
  * the east's (the M logo under a `yotta.` sticker, gilt-framed values, the
- * trophy cabinet, the pale squares where pictures hung, a break-glass box);
- * pale oak with chair mats, castor marks, a rug and sticky notes in the
- * west, grey M carpet with a worn path from the bug queue to the tests and
- * the dents of MONOLITH's desks in the east; a steel deck on the bridges;
- * each wing's own kit in clusters on its wall tops, low things on the low
- * front walls; black steel wall-washers on the back faces' tops. No
+ * pale squares where pictures hung, a break-glass box); the corner piers
+ * dressed (MONOLITH's trophy cabinet along the east wing's, the garage
+ * photo in a case and a plant on the west wing's); pale oak boards with
+ * chair mats, castor marks, a rug and sticky notes in the west; grey M
+ * carpet in a black-and-gilt border inlay along every wall and station,
+ * a worn path from the bug queue to the tests, YOTTA's first new tiles by
+ * the belt and the dents of MONOLITH's desks in the east; a steel deck on
+ * the bridges; each wing's own kit in clusters on its wall tops, low
+ * clusters and blown leaves on the low front walls; black steel
+ * wall-washers on the back faces' tops. No
  * three.js here, so it can be tested.
  */
 
@@ -39,7 +43,7 @@ export type Wing = 'west' | 'east' | 'bridge';
 // ---- The floor's wear ----
 
 /** A floor tile's wear: `kind * CAMPUS_KIND + flags`. */
-export const CAMPUS_KIND = 1 << 17;
+export const CAMPUS_KIND = 1 << 28;
 export const CAMPUS_FLOOR = {
   /** YOTTA's wing: pale oak boards. */
   oak: 0,
@@ -74,14 +78,41 @@ export const FLOOR_WEAR = {
   castor: 2048,
   /** Sticky notes dropped by a wall. */
   notes: 4096,
-  /** The worn path in the carpet, along x, along z. */
-  wornX: 8192,
-  wornZ: 16384,
+  /** The worn path in the carpet: the sides of the tile it leaves by (−x, +x, −z, +z); one side only is its frayed end. */
+  wornW: 1 << 13,
+  wornE: 1 << 14,
   /** Dents in the carpet where MONOLITH's desks stood. */
-  dents: 32768,
+  dents: 1 << 15,
   /** A lanyard dropped on the floor. */
-  lanyard: 65536,
+  lanyard: 1 << 16,
+  wornN: 1 << 17,
+  wornS: 1 << 18,
+  /** MONOLITH's black lacquer border inlay with its gilt line, along a wall or station edge: −z, +z, −x, +x. */
+  borderN: 1 << 19,
+  borderS: 1 << 20,
+  borderW: 1 << 21,
+  borderE: 1 << 22,
+  /** The border turning round a wall's corner in this tile's corner: −x−z, +x−z, −x+z, +x+z. */
+  cornerNW: 1 << 23,
+  cornerNE: 1 << 24,
+  cornerSW: 1 << 25,
+  cornerSE: 1 << 26,
+  /** YOTTA's first new carpet tiles, violet-grey, laid over MONOLITH's. */
+  newTiles: 1 << 27,
 } as const;
+
+/** Every worn-path flag. */
+export const WORN = FLOOR_WEAR.wornW | FLOOR_WEAR.wornE | FLOOR_WEAR.wornN | FLOOR_WEAR.wornS;
+/** Every border-inlay flag. */
+export const BORDER =
+  FLOOR_WEAR.borderN |
+  FLOOR_WEAR.borderS |
+  FLOOR_WEAR.borderW |
+  FLOOR_WEAR.borderE |
+  FLOOR_WEAR.cornerNW |
+  FLOOR_WEAR.cornerNE |
+  FLOOR_WEAR.cornerSW |
+  FLOOR_WEAR.cornerSE;
 
 // ---- The faces ----
 
@@ -89,9 +120,9 @@ export const FLOOR_WEAR = {
 export type CampusArt =
   // YOTTA's wing.
   | 'yottaPoster'
-  | 'garagePhoto'
   | 'roadmap'
   | 'teamPhotos'
+  | 'sprintBoard'
   | 'releasesSign'
   | 'oldBrandSign'
   | 'mailEast'
@@ -101,7 +132,6 @@ export type CampusArt =
   | 'monolithLogo'
   | 'thinkMonolithic'
   | 'synergyVerb'
-  | 'trophyCabinet'
   | 'ghostFrames'
   | 'employeeMonth'
   | 'breakGlass';
@@ -119,8 +149,8 @@ const WEST_ART: Readonly<Record<string, readonly CampusArt[]>> = {
   bin: ['oldBrandSign'],
   conveyorE: ['mailEast'],
   conveyorW: ['mailWest'],
-  back: ['yottaPoster', 'garagePhoto', 'roadmap', 'teamPhotos'],
-  station: ['teamPhotos', 'roadmap', 'garagePhoto'],
+  back: ['yottaPoster', 'roadmap', 'sprintBoard', 'teamPhotos'],
+  station: ['teamPhotos', 'roadmap', 'sprintBoard'],
   other: ['wayfinding', 'teamPhotos'],
 };
 const EAST_ART: Readonly<Record<string, readonly CampusArt[]>> = {
@@ -129,10 +159,25 @@ const EAST_ART: Readonly<Record<string, readonly CampusArt[]>> = {
   testBench: ['employeeMonth', 'ghostFrames'],
   conveyorE: ['mailEast'],
   conveyorW: ['mailWest'],
-  back: ['thinkMonolithic', 'synergyVerb', 'trophyCabinet', 'ghostFrames'],
+  back: ['thinkMonolithic', 'synergyVerb', 'ghostFrames', 'employeeMonth'],
   station: ['ghostFrames', 'employeeMonth'],
   other: ['breakGlass', 'ghostFrames'],
 };
+
+/**
+ * A corner pier's dressing: the trophy cabinet hung along the room face of
+ * the east wing's frontmost tall side wall (`span` tiles long, centred on
+ * (x, y), turned by `yaw` so its front looks into the room); the garage
+ * photo in a display case on the outer face of the west wing's front
+ * corner pier.
+ */
+export interface CampusPier {
+  x: number;
+  y: number;
+  yaw: number;
+  span: number;
+  art: 'trophyWall' | 'garageCase';
+}
 
 // ---- The wall tops ----
 
@@ -150,6 +195,7 @@ export const YOTTA_TOPS = [
   'headphones',
   'pothos',
   'deskFan',
+  'pierPlant',
 ] as const;
 /** MONOLITH's leftovers, on the east wing's tops. */
 export const MONOLITH_TOPS = [
@@ -179,8 +225,39 @@ export const STORY_LOW = {
   chute: ['merchSpill', 'lanyardTangle'],
 } as const;
 /** Low kit for the low front walls: every piece at most `LOW_TOP_MAX` high. */
-export const YOTTA_LOW = ['stickyPad', 'notebook', 'stickerSheet'] as const;
-export const MONOLITH_LOW = ['cardTray', 'coaster', 'goldPen'] as const;
+export const YOTTA_LOW = [
+  'stickyPad',
+  'notebook',
+  'stickerSheet',
+  'frontCables',
+  'frontPrinter',
+  'frontMug',
+  'flyerStack',
+  'cuttingJar',
+] as const;
+export const MONOLITH_LOW = [
+  'cardTray',
+  'coaster',
+  'goldPen',
+  'bindersFlat',
+  'frontPhone',
+  'awardWrapped',
+  'frontTidy',
+  'lanyardPile',
+  'badgeTray',
+] as const;
+/** The low front walls' clusters, each wing's in turn (no two neighbours alike). */
+export const YOTTA_FRONT: readonly (readonly (typeof YOTTA_LOW)[number][])[] = [
+  ['frontCables', 'frontPrinter', 'frontMug'],
+  ['flyerStack', 'cuttingJar'],
+  ['notebook', 'stickyPad'],
+];
+export const MONOLITH_FRONT: readonly (readonly (typeof MONOLITH_LOW)[number][])[] = [
+  ['bindersFlat', 'frontPhone'],
+  ['awardWrapped', 'frontTidy'],
+  ['lanyardPile', 'badgeTray'],
+  ['cardTray', 'goldPen'],
+];
 
 export type CampusTopKind =
   | (typeof YOTTA_TOPS)[number]
@@ -188,10 +265,11 @@ export type CampusTopKind =
   | (typeof STORY_TOPS)[keyof typeof STORY_TOPS][number]
   | (typeof STORY_LOW)[keyof typeof STORY_LOW][number]
   | (typeof YOTTA_LOW)[number]
-  | (typeof MONOLITH_LOW)[number];
+  | (typeof MONOLITH_LOW)[number]
+  | 'leafDrift';
 
 /** How tall the low front walls' kit stands at most (the front strip stays low). */
-export const LOW_TOP_MAX = 0.16;
+export const LOW_TOP_MAX = 0.25;
 
 /** A wall-top prop: its tile, its slide off the tile's middle (tiles), kind, turn, and what it stands on. */
 export interface CampusTop {
@@ -217,6 +295,8 @@ export interface CampusRoom {
   /** Walls with the outside beyond them, and the side it's on. */
   outer: Record<string, Side>;
   art: CampusArtSpot[];
+  /** The corner piers' dressing. */
+  piers: CampusPier[];
   tops: CampusTop[];
   /** Where the wall-washers stand: on the front edge of each dressed back face's top. */
   washers: Vec3[];
@@ -281,7 +361,8 @@ export function campusRoom(map: LevelMap): CampusRoom {
   const dock = findDoorways(map, 'ship')[0] ?? null;
   const chute = binDoor(map);
   const washers = washerSpots(outer, art);
-  const tops = topProps(map, wings, { hatch, dock, chute }, salt);
+  const piers = pierSpots(map, wings, outer);
+  const tops = topProps(map, wings, { hatch, dock, chute }, piers, salt);
   return {
     span,
     wings,
@@ -292,6 +373,7 @@ export function campusRoom(map: LevelMap): CampusRoom {
     swaps: wallSwaps(map, outer, wings, span, salt),
     outer,
     art,
+    piers,
     tops,
     washers,
     hatch,
@@ -438,13 +520,12 @@ function placeArt(
 /** The art that gets a wall-washer over it: everything on a back face, the signs at the doors apart. */
 const WASHED: ReadonlySet<CampusArt> = new Set<CampusArt>([
   'yottaPoster',
-  'garagePhoto',
   'roadmap',
+  'sprintBoard',
   'teamPhotos',
   'monolithLogo',
   'thinkMonolithic',
   'synergyVerb',
-  'trophyCabinet',
 ]);
 
 /**
@@ -456,6 +537,60 @@ function washerSpots(outer: Readonly<Record<string, Side>>, art: readonly Campus
   return art
     .filter((a) => WASHED.has(a.art) && outer[key(a.x, a.y)] === 'back')
     .map((a) => ({ x: a.x, y: WALL_HEIGHT, z: a.y + 0.5 }));
+}
+
+/**
+ * The corner piers: in the east wing, the frontmost run of two or more
+ * tall walls along an outer side wall with the room before every tile of
+ * it (MONOLITH's trophy cabinet hangs along its room face); in the west
+ * wing, a tall wall on a front corner of the outline, the outside in front
+ * of it and beside it (the garage photo's display case on its outer face,
+ * YOTTA's plant on its top).
+ */
+function pierSpots(
+  map: LevelMap,
+  wings: Readonly<Record<string, Wing>>,
+  outer: Readonly<Record<string, Side>>,
+): CampusPier[] {
+  const out: CampusPier[] = [];
+  const tall = (x: number, y: number) =>
+    isWall(map, x, y) && campusPiece(map, x, y) !== 'wall-front';
+  let cabinet: CampusPier | null = null;
+  for (let x = 0; x < map.width; x++)
+    for (const room of [-1, 1] as const) {
+      const side: Side = room < 0 ? 'right' : 'left';
+      const ok = (y: number) =>
+        tall(x, y) &&
+        outer[key(x, y)] === side &&
+        isFloor(map, x + room, y) &&
+        wings[key(x, y)] === 'east';
+      for (let y1 = map.height - 1; y1 >= 0; y1--) {
+        if (!ok(y1) || ok(y1 + 1)) continue;
+        let y0 = y1;
+        while (ok(y0 - 1)) y0--;
+        if (y1 - y0 < 1 || (cabinet && cabinet.y >= (y0 + y1) / 2)) continue;
+        cabinet = {
+          x,
+          y: (y0 + y1) / 2,
+          yaw: (room * Math.PI) / 2,
+          span: y1 - y0 + 1,
+          art: 'trophyWall',
+        };
+      }
+    }
+  if (cabinet) out.push(cabinet);
+  corner: for (let y = map.height - 1; y >= 0; y--)
+    for (let x = 0; x < map.width; x++)
+      if (
+        tall(x, y) &&
+        wings[key(x, y)] === 'west' &&
+        isOutside(map, x, y + 1) &&
+        (isOutside(map, x - 1, y) || isOutside(map, x + 1, y))
+      ) {
+        out.push({ x, y, yaw: 0, span: 1, art: 'garageCase' });
+        break corner;
+      }
+  return out;
 }
 
 // ---- The floor ----
@@ -479,12 +614,13 @@ function tilesOf(map: LevelMap, tile: string): GridPoint[] {
   return out;
 }
 
-/** The shortest walk over floor tiles in one wing, from `a` to `b` (steps along x first), or []. */
+/** The shortest walk over floor tiles in one wing, from `a` to `b` round `avoid` (steps into the room first), or []. */
 function walk(
   map: LevelMap,
   wings: Readonly<Record<string, Wing>>,
   a: GridPoint,
   b: GridPoint,
+  avoid: ReadonlySet<string>,
 ): GridPoint[] {
   const wing = wings[key(a.x, a.y)];
   const prev = new Map<string, string | null>([[key(a.x, a.y), null]]);
@@ -494,14 +630,14 @@ function walk(
     if (!p) break;
     if (p.x === b.x && p.y === b.y) break;
     for (const [dx, dy] of [
-      [Math.sign(b.x - p.x) || 1, 0],
       [0, Math.sign(b.y - p.y) || 1],
-      [-(Math.sign(b.x - p.x) || 1), 0],
+      [Math.sign(b.x - p.x) || 1, 0],
       [0, -(Math.sign(b.y - p.y) || 1)],
+      [-(Math.sign(b.x - p.x) || 1), 0],
     ] as const) {
       const q = { x: p.x + dx, y: p.y + dy };
       const k = key(q.x, q.y);
-      if (prev.has(k) || !isFloor(map, q.x, q.y) || wings[k] !== wing) continue;
+      if (prev.has(k) || avoid.has(k) || !isFloor(map, q.x, q.y) || wings[k] !== wing) continue;
       prev.set(k, key(p.x, p.y));
       queue.push(q);
     }
@@ -621,18 +757,38 @@ function floorWearOf(
       .map((b) => frontOf(map, b.x, b.y))
       .filter((f): f is GridPoint => f !== null && wings[key(f.x, f.y)] === 'east');
     for (const to of fronts) {
-      const path = walk(map, wings, from, to);
+      const path = walk(map, wings, from, to, spawns);
       path.forEach((p, i) => {
-        const a = path[i - 1] ?? p;
-        const b = path[i + 1] ?? p;
         let f = 0;
-        if (a.x !== p.x || b.x !== p.x) f |= FLOOR_WEAR.wornX;
-        if (a.y !== p.y || b.y !== p.y) f |= FLOOR_WEAR.wornZ;
+        for (const q of [path[i - 1], path[i + 1]]) {
+          if (!q) continue;
+          if (q.x < p.x) f |= FLOOR_WEAR.wornW;
+          else if (q.x > p.x) f |= FLOOR_WEAR.wornE;
+          else if (q.y < p.y) f |= FLOOR_WEAR.wornN;
+          else if (q.y > p.y) f |= FLOOR_WEAR.wornS;
+        }
         const w = out[key(p.x, p.y)] ?? 0;
         if (w - (w % CAMPUS_KIND) === CAMPUS_FLOOR.carpet) add(p.x, p.y, f);
       });
     }
   }
+  // YOTTA's first new carpet tiles, by the belt's counter in MONOLITH's wing: the nearest open tile.
+  const edge = (x: number, y: number) => isWall(map, x, y) || isBlock(map, x, y);
+  const beltCounters = tilesOf(map, 'counter').filter(
+    (c) =>
+      wings[key(c.x, c.y)] === 'east' &&
+      STEPS.some(([dx, dy]) => getTile(map, c.x + dx, c.y + dy) === 'conveyor'),
+  );
+  const fresh: { x: number; y: number; d: number }[] = [];
+  for (let y = 0; y < map.height; y++)
+    for (let x = 0; x < map.width; x++) {
+      if (!plain(x, y, CAMPUS_FLOOR.carpet)) continue;
+      if (STEPS.some(([dx, dy]) => edge(x + dx, y + dy) || isGap(map, x + dx, y + dy))) continue;
+      const d = Math.min(...beltCounters.map((c) => Math.abs(c.x - x) + Math.abs(c.y - y)));
+      if (Number.isFinite(d)) fresh.push({ x, y, d });
+    }
+  fresh.sort((p, q) => p.d - q.d || p.y - q.y || p.x - q.x);
+  if (fresh[0]) add(fresh[0].x, fresh[0].y, FLOOR_WEAR.newTiles);
   // Sticky notes by the west's walls, the dents of MONOLITH's desks and a lanyard in the east.
   const byWall = (x: number, y: number) => STEPS.some(([dx, dy]) => isWall(map, x + dx, y + dy));
   const pick = (kind: number, wall: boolean, n: number, f: number, seed: number) => {
@@ -653,6 +809,32 @@ function floorWearOf(
   pick(CAMPUS_FLOOR.oak, true, 3, FLOOR_WEAR.notes, 7);
   pick(CAMPUS_FLOOR.carpet, false, 3, FLOOR_WEAR.dents, 13);
   pick(CAMPUS_FLOOR.carpet, true, 1, FLOOR_WEAR.lanyard, 29);
+  // MONOLITH's border inlay along every wall and station edge in its carpet, round the walls' corners.
+  const F = FLOOR_WEAR;
+  for (let y = 0; y < map.height; y++)
+    for (let x = 0; x < map.width; x++) {
+      const w = out[key(x, y)];
+      if (w === undefined || w - (w % CAMPUS_KIND) !== CAMPUS_FLOOR.carpet) continue;
+      let f = 0;
+      if (edge(x, y - 1)) f |= F.borderN;
+      if (edge(x, y + 1)) f |= F.borderS;
+      if (edge(x - 1, y)) f |= F.borderW;
+      if (edge(x + 1, y)) f |= F.borderE;
+      for (const [dx, dy, c, along, across] of [
+        [-1, -1, F.cornerNW, F.borderW, F.borderN],
+        [1, -1, F.cornerNE, F.borderE, F.borderN],
+        [-1, 1, F.cornerSW, F.borderW, F.borderS],
+        [1, 1, F.cornerSE, F.borderE, F.borderS],
+      ] as const)
+        if (
+          !(f & (along | across)) &&
+          edge(x + dx, y + dy) &&
+          isFloor(map, x + dx, y) &&
+          isFloor(map, x, y + dy)
+        )
+          f |= c;
+      if (f) add(x, y, f);
+    }
   // Stations stand on their wing's plain floor.
   for (let y = 0; y < map.height; y++)
     for (let x = 0; x < map.width; x++) if (isBlock(map, x, y)) out[key(x, y)] = kindOf(x, y);
@@ -701,6 +883,9 @@ function underHud(map: LevelMap, x: number, y: number, h: number): boolean {
 const CLUSTER_STEP = 0.32;
 /** How far back from a top's middle the kit stands (the washers keep its front edge). */
 const TOP_BACK = -0.1;
+/** About how many tiles of a low front run each cluster takes, and how far apart its props stand. */
+const FRONT_EVERY = 3.2;
+const FRONT_STEP = 0.42;
 
 /**
  * Each wing's kit in clusters on its full walls' tops: the mail room's
@@ -715,6 +900,7 @@ function topProps(
   map: LevelMap,
   wings: Readonly<Record<string, Wing>>,
   doors: { hatch: Doorway | null; dock: Doorway | null; chute: Doorway | null },
+  piers: readonly CampusPier[],
   salt: number,
 ): CampusTop[] {
   const out: CampusTop[] = [];
@@ -772,6 +958,8 @@ function topProps(
   story(doors.chute, STORY_TOPS.chute, STORY_LOW.chute);
   story(doors.hatch, STORY_TOPS.mail, STORY_LOW.mail);
   story(doors.dock, STORY_TOPS.dock, STORY_LOW.dock);
+  // YOTTA's plant in its violet pot on the west wing's front corner pier.
+  for (const p of piers) if (p.art === 'garageCase') cluster(p.x, p.y, ['pierPlant'], WALL_HEIGHT);
   // Then every other full wall round each wing, in reading order.
   const next = { west: 0, east: 0 };
   for (let y = 0; y < map.height; y++)
@@ -789,7 +977,8 @@ function topProps(
       );
       if (cluster(x, y, kinds, WALL_HEIGHT)) next[wing] += n;
     }
-  // Low pieces on every second tile of the low front walls, from each run's ends.
+  // The low front walls: a cluster about every three tiles of each run (each wing's kits in
+  // turn), and a few amber leaves blown against the outer lip between them.
   const low = (x: number, y: number) =>
     isWall(map, x, y) &&
     campusPiece(map, x, y) === 'wall-front' &&
@@ -798,19 +987,46 @@ function topProps(
   for (let y = 0; y < map.height; y++)
     for (let x = 0; x < map.width; x++) {
       if (!low(x, y) || low(x - 1, y)) continue;
-      const run: number[] = [];
-      for (let u = x; low(u, y); u++) run.push(u);
-      const last = run.length - 1;
-      run.forEach((u, i) => {
-        if (!(i === last || (i % 2 === 0 && i !== last - 1))) return;
-        const east = wings[key(u, y)] === 'east';
-        const list = east ? MONOLITH_LOW : YOTTA_LOW;
+      let len = 0;
+      while (low(x + len, y)) len++;
+      const n = Math.max(1, Math.round(len / FRONT_EVERY));
+      const centres: number[] = [];
+      for (let i = 0; i < n; i++) {
+        const c = x + (len * (i + 0.5)) / n - 0.5;
+        if (underHud(map, Math.round(c), y, FRONT_WALL_HEIGHT)) continue;
+        centres.push(c);
+        const east = wings[key(Math.round(c), y)] === 'east';
         const wing = east ? 'east' : 'west';
-        const kind = list[lowNext[wing] % list.length] ?? list[0];
-        if (underHud(map, u, y, FRONT_WALL_HEIGHT)) return;
-        lowNext[wing]++;
-        out.push({ x: u, y, dx: 0, dy: 0.05, kind, yaw: turn(u, y, 0) * 2, h: FRONT_WALL_HEIGHT });
-      });
+        const kits = east ? MONOLITH_FRONT : YOTTA_FRONT;
+        const kit = kits[lowNext[wing]++ % kits.length] ?? [];
+        kit.forEach((kind, k) => {
+          const u = c + (k - (kit.length - 1) / 2) * FRONT_STEP;
+          const tx = Math.min(x + len - 1, Math.max(x, Math.round(u)));
+          out.push({
+            x: tx,
+            y,
+            dx: u - tx,
+            dy: k % 2 ? 0.1 : -0.08,
+            kind,
+            yaw: turn(tx, y, k) * 2,
+            h: FRONT_WALL_HEIGHT,
+          });
+        });
+      }
+      for (let u = x; u < x + len; u++) {
+        if (centres.some((c) => Math.abs(c - u) < 1)) continue;
+        const h = (tileHash(u + 5, y + 9) ^ salt) >>> 0;
+        if (h % 3 === 0 || underHud(map, u, y, FRONT_WALL_HEIGHT)) continue;
+        out.push({
+          x: u,
+          y,
+          dx: ((h >>> 4) % 5) * 0.08 - 0.16,
+          dy: 0.36,
+          kind: 'leafDrift',
+          yaw: ((h >>> 8) % 7) * 0.4,
+          h: FRONT_WALL_HEIGHT,
+        });
+      }
     }
   return out.sort((a, b) => a.y + a.dy - (b.y + b.dy) || a.x + a.dx - (b.x + b.dx));
 }
