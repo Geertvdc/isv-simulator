@@ -154,7 +154,7 @@ export const FLOOR_COLORS: Readonly<Record<FloorTheme, readonly [number, number]
   // The boardroom floor mid-reorg: 4-2's slate broadloom a day later, dustier and greyer; the second another dye lot.
   reorgFloors: [0x6a6d7c, 0x666978],
   // The campus's first floor: pale oak in YOTTA's wing; the second MONOLITH's grey carpet in the other.
-  campusFloors: [0xb08a5e, 0x6f747c],
+  campusFloors: [0xab9e8a, 0x6f747c],
 };
 
 /** Wall colors per theme: face and top. Caps stay darker than stations, so the eye goes to the stations. */
