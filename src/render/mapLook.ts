@@ -13,8 +13,9 @@ import type { BlockTile } from '../sim/level';
  * mid-move-in, with a lift, a stairwell and a loading bay (Hypergrowth), `upperFloors` three
  * floors of it shown as a cutaway round one lift, full of lockers (Hot Desking), `tower` a high
  * floor of YOTTA Tower, the HQ: glass offices and meeting rooms off a corridor in a
- * heatwave (Back to Back). A theme's room dressing, if it has one, is
- * in `src/render/three/rooms/`.
+ * heatwave (Back to Back), `campus` MONOLITH's old campus that YOTTA has just
+ * bought: board-formed concrete and timber round a glass atrium (The Atrium).
+ * A theme's room dressing, if it has one, is in `src/render/three/rooms/`.
  */
 export const WALL_THEMES = [
   'plaster',
@@ -32,6 +33,7 @@ export const WALL_THEMES = [
   'tower',
   'boardroom',
   'reorg',
+  'campus',
 ] as const;
 export type WallTheme = (typeof WALL_THEMES)[number];
 
@@ -48,7 +50,8 @@ export type WallTheme = (typeof WALL_THEMES)[number];
  * hard corridor between them, `boardroomFloors` the same tower's boardroom
  * floor: the boardroom's carpet, the dev and ops sides' and the corridors',
  * `reorgFloors` the same floor mid-reorg: stripped carpet, the boardroom's
- * own carpet and the shipping lobby.
+ * own carpet and the shipping lobby, `campusFloors` the campus's first floor:
+ * YOTTA's moved-in wing and MONOLITH's leftover one either side of the atrium.
  */
 export const FLOOR_THEMES = [
   'concrete',
@@ -66,6 +69,7 @@ export const FLOOR_THEMES = [
   'towerFloors',
   'boardroomFloors',
   'reorgFloors',
+  'campusFloors',
 ] as const;
 export type FloorTheme = (typeof FLOOR_THEMES)[number];
 
@@ -110,7 +114,8 @@ export const LEVEL_LOOKS: Readonly<Record<string, MapLook>> = {
   // The Reorg: the same floor, reorganised twice before lunch; the logo goes lowercase.
   'the-reorg': { walls: 'reorg', floor: 'reorgFloors', scene: 'the-reorg' },
   // Big Tech: a bright campus, wood and glass.
-  'the-atrium': { walls: 'glass', floor: 'parquet' },
+  // The Atrium: MONOLITH's old campus, now YOTTA's, autumn morning; two wings across a glass atrium.
+  'the-atrium': { walls: 'campus', floor: 'campusFloors', scene: 'the-atrium' },
   'design-sprint': { walls: 'wood', floor: 'concrete' },
   monorepo: { walls: 'glass', floor: 'concrete' },
   hackathon: { walls: 'plaster', floor: 'parquet' },

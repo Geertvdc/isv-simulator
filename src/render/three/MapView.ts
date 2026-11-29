@@ -206,16 +206,8 @@ export function buildMap(map: LevelMap, look: MapLook): MapView {
       const tile = getTile(map, x, y);
       if (!tile || tile === 'void') continue;
       if (tile === 'gap') {
-        // A drop: a lower floor seen through it, shaft walls and a railing where it meets the office.
-        place('pit', pitFloorModel, { at: gridToWorld(x, y, -PIT_DEPTH), yaw: 0 });
-        for (const side of SIDES) {
-          const next = getTile(map, x + side.dx, y + side.dy);
-          if (next === 'gap') continue;
-          // Wall pieces face into the pit: turned from the neighbour toward this tile.
-          place('pitWall', pitWallModel, { at: gridToWorld(x, y), yaw: side.yaw + Math.PI });
-          if (next === 'floor')
-            place('railing', railingModel, { at: gridToWorld(x, y), yaw: side.yaw });
-        }
+        // The room builds its drops its own way, all at once (below), or a plain shaft per tile.
+        if (!dressing?.drops) placeDrop(map, x, y, place);
         continue;
       }
       const hash = tileHash(x, y);
@@ -290,10 +282,12 @@ export function buildMap(map: LevelMap, look: MapLook): MapView {
       }
       if (tile === 'conveyor') {
         const belt = conveyorAt(map, x, y);
-        place('conveyor', conveyorModel, {
-          at: gridToWorld(x, y),
-          yaw: belt ? facingYaw(belt.dir) : 0,
-        });
+        const yaw = belt ? facingYaw(belt.dir) : 0;
+        const body = dressing?.conveyor;
+        if (body) {
+          const kind = body.kind(map, x, y);
+          place(`conveyor:${kind}`, () => body.model(kind), { at: gridToWorld(x, y), yaw });
+        } else place('conveyor', conveyorModel, { at: gridToWorld(x, y), yaw });
         continue;
       }
       const buildCounter = dressing?.counter;
@@ -326,6 +320,7 @@ export function buildMap(map: LevelMap, look: MapLook): MapView {
     }
   }
 
+  dressing?.drops?.(map, place);
   for (const [key, { model, at }] of placements) {
     const flat =
       NO_SHADOW.has(key) ||
@@ -407,6 +402,18 @@ function slabModel(): Model {
   return new ModelBuilder()
     .box(1.002, SLAB_DEPTH, 1.002, PALETTE.slab, { at: [0, -SLAB_DEPTH / 2 - 0.013, 0] }, 0)
     .build();
+}
+
+/** A plain drop at gap (x, y): a lower floor seen through it, shaft walls and a railing where it meets the office. */
+function placeDrop(map: LevelMap, x: number, y: number, place: Place): void {
+  place('pit', pitFloorModel, { at: gridToWorld(x, y, -PIT_DEPTH), yaw: 0 });
+  for (const side of SIDES) {
+    const next = getTile(map, x + side.dx, y + side.dy);
+    if (next === 'gap') continue;
+    // Wall pieces face into the pit: turned from the neighbour toward this tile.
+    place('pitWall', pitWallModel, { at: gridToWorld(x, y), yaw: side.yaw + Math.PI });
+    if (next === 'floor') place('railing', railingModel, { at: gridToWorld(x, y), yaw: side.yaw });
+  }
 }
 
 /** The floor below a gap: the office downstairs, darker. */

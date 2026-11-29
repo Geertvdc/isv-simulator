@@ -26,7 +26,7 @@ import { gridToWorld } from '../projection';
 import type { RoundView } from '../roundView';
 import { STATION_HEIGHT, blockHeight } from './layout';
 import { LiftCars } from './liftCars';
-import type { GatesLook, MovingTilesLook, RoomDressing } from './rooms/types';
+import type { CampusLook, GatesLook, MovingTilesLook, RoomDressing } from './rooms/types';
 import { disposeTree } from './stage';
 
 const WET_COLOR = 0x3d8bff;
@@ -91,6 +91,8 @@ export class Mechanics {
   private readonly movingLook: MovingTilesLook | undefined;
   /** The room's own look for turnstiles and meeting doors, if its dressing has one (see `RoomDressing.gates`). */
   private readonly gatesLook: GatesLook | undefined;
+  /** The room's own look for travelators, if its dressing has one (see `RoomDressing.campus`). */
+  private readonly campusLook: CampusLook | undefined;
 
   constructor(
     private readonly world: THREE.Scene,
@@ -101,6 +103,7 @@ export class Mechanics {
     this.cars = new LiftCars(this.root, map);
     this.movingLook = dressing?.movingTiles?.(this.root, map);
     this.gatesLook = dressing?.gates?.(this.root, map);
+    this.campusLook = dressing?.campus?.(this.root, map);
     for (const mark of map.marks) {
       if (!WET_KINDS.has(mark.kind)) continue;
       const mesh = new THREE.Mesh(this.puddle, this.zoneMaterial);
@@ -128,6 +131,7 @@ export class Mechanics {
       this.syncDoors(state);
     }
     this.syncCampus(state, timeMs);
+    this.campusLook?.sync(state, timeMs);
   }
 
   private syncPuddles(state: GameState): void {
@@ -395,6 +399,8 @@ export class Mechanics {
       for (const mark of this.map.marks) {
         const at = gridToWorld(mark.x, mark.y, PUDDLE_LIFT * 2);
         if (mark.kind === 'travelator') {
+          // The room's own travelators, if it has them.
+          if (this.campusLook) continue;
           const strip = new THREE.Mesh(this.puddle, this.stripMaterial);
           strip.position.set(at.x, at.y, at.z);
           this.root.add(strip);
@@ -467,6 +473,7 @@ export class Mechanics {
   destroy(): void {
     this.movingLook?.destroy();
     this.gatesLook?.destroy();
+    this.campusLook?.destroy();
     this.world.remove(this.root);
     disposeTree(this.root);
     this.puddle.dispose();
