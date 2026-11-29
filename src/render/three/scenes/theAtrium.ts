@@ -11,6 +11,7 @@ import {
   A_SLOT,
   AUTUMN,
   autumnTree,
+  beanie,
   BLOCK,
   boathouse,
   campusBench,
@@ -28,8 +29,11 @@ import {
   foreman,
   glassPavilion,
   groundCrew,
+  hardHat,
+  hiVis,
   JIB_HOOK,
   jetty,
+  laidLetters,
   LEAF_VAC_HANDLE_X,
   leafBot,
   leafPile,
@@ -110,7 +114,7 @@ export const LAWN = CAMPUS_GROUND_Y - GROUND;
  * every bit of ground the camera sees outside the atrium's strip.
  */
 export const HORIZON_Y = LAWN - 1.6;
-const HORIZON = 0x6f7e48;
+const HORIZON = 0x6f7756;
 const VIEW = { width: 1440, height: 810 };
 /** Screen rectangles the HUD covers at 1440×810: story props stay out of them. */
 export const HUD: readonly (readonly [number, number, number, number])[] = [
@@ -121,14 +125,17 @@ export const HUD: readonly (readonly [number, number, number, number])[] = [
   [1370, 0, 1440, 60],
   [600, 765, 840, 810],
 ];
-/** How far the campus people fade toward grey. */
+/** How far the campus people fade toward grey; the ones nearest the room fade further. */
 const PERSON_GREY = 0.35;
+const NEAR_GREY = 0.5;
 /** Someone carrying something holds it this far out and this high. */
 const CARRY = { reach: 0.34, lift: 0.53 } as const;
 /** How far a pushing groundskeeper stands behind the handle he holds (the `mowing` pose's grip). */
 const PUSH_REACH = 0.27;
 /** The lake's near shore (its left edge, on the right of the east wing), its back and front. */
 export const LAKE = { gap: 2.35, back: -7.2, front: 8.6 } as const;
+/** How far behind the east wing's back the cherry pickers' bases stand. */
+const PICKER_BACK = 3.6;
 /** The main block: how far behind the east wing's back it stands, and the gap from the atrium (clear of the sunbeams). */
 export const BLOCK_AT = { back: 4.6, gap: 1.75 } as const;
 /**
@@ -347,8 +354,19 @@ export function theAtriumScene(map: LevelMap): Scene {
   const patch = (kind: string, x0: number, x1: number, z0: number, z1: number) => {
     if (x1 - x0 > 0.01 && z1 - z0 > 0.01) ground.push({ kind, x0, x1, z0, z1, y: LAWN });
   };
-  const person = (x: number, z: number, yaw: number, p: ScenePerson['pose'], lift = LAWN) =>
-    people.push({ at: gridToWorld(x, z, GROUND + lift), yaw, pose: p, grey: PERSON_GREY });
+  const person = (
+    x: number,
+    z: number,
+    yaw: number,
+    p: ScenePerson['pose'],
+    lift = LAWN,
+    grey = PERSON_GREY,
+  ) => people.push({ at: gridToWorld(x, z, GROUND + lift), yaw, pose: p, grey });
+  /** Headgear over a person at (x, z): a hard hat or a beanie, so nobody's hair reads as a player's from above. */
+  const wear = (piece: SetPiece, x: number, z: number, yaw: number, lift = LAWN, variant = 0) => {
+    const k = 0.04;
+    put(piece, x + Math.sin(yaw) * k, z + Math.cos(yaw) * k, yaw, variant, 'near', lift);
+  };
   /** A thing carried in front of someone at (x, z) facing `yaw`. */
   const held = (piece: SetPiece, x: number, z: number, yaw: number, lift = LAWN) => {
     put(
@@ -418,38 +436,42 @@ export function theAtriumScene(map: LevelMap): Scene {
   put(crownRack, cx, zb, 0, 0, 'near', roof);
   put(yottSign, cx, zb + 0.02, 0, 0, 'near', roof);
   hot();
-  // Picker 1: the a. on its way up to its slot, a little under and in front of it.
+  // Picker 1: the a. on its way up to its slot, a little under and in front of it. The pickers'
+  // bases stand well back from the wing, so on screen they clear its back wall's caps.
   const b1 = { x: cx + slotX(A_SLOT) - 0.2, y: roof - 0.18, z: zb + 0.55 };
-  const p1 = { x: b1.x + 0.35, z: east.back - 2.6 };
+  const p1 = { x: b1.x + 0.35, z: east.back - PICKER_BACK };
   put(pickerBoom(b1.x - p1.x, b1.y - LAWN, b1.z - p1.z), p1.x, p1.z, 0, 0, 'near');
   put(pickerBasket, b1.x, b1.z, 0, 0, 'near', b1.y);
   hot();
   // Picker 2 at the right end, its jib holding an old O on a strap over the lawn.
   const b2 = { x: cx + slotX(6) - 0.15, y: roof - 0.72, z: zb + 0.6 };
-  const p2 = { x: b2.x + 0.9, z: east.back - 2.75 };
+  const p2 = { x: b2.x + 0.9, z: east.back - PICKER_BACK - 0.15 };
   put(pickerBoom(b2.x - p2.x, b2.y - LAWN, b2.z - p2.z), p2.x, p2.z, 0, 0, 'near');
   put(pickerBasket, b2.x, b2.z, 0, 1, 'near', b2.y);
   put(dangleO, b2.x + JIB_HOOK[0], b2.z + JIB_HOOK[2], 0, 0, 'near', b2.y + JIB_HOOK[1]);
   // The work zone on the lawn: the fence along the block's foot, the L in the grass with cones
-  // round it, the crate of M and N, the other O on a pallet, the foreman, the ground crew.
+  // round it, the crate and the M and N laid out beside it, the other O on a pallet, the
+  // foreman, the ground crew under the O.
   put(siteFence(BLOCK.w - 0.4), cx, zb + 0.25, 0, 0, 'near');
   const siteZ = east.back - 3.3;
-  put(fallenL, strip.x1 + 1.55, siteZ + 0.2, 0.35, 0, 'near');
-  put(siteCones, strip.x1 + 2.15, siteZ + 0.55, -0.2, 0, 'near');
-  put(letterCrate, cx - 0.85, siteZ + 0.1, -0.15, 0, 'near');
-  put(palletO, p2.x + 0.55, siteZ + 0.5, 0.2, 0, 'near');
-  put(foreman, cx - 0.1, siteZ + 0.45, 0.15, 0, 'near');
-  put(groundCrew, b2.x + JIB_HOOK[0] - 0.05, siteZ + 0.1, -0.1, 0, 'near');
+  put(fallenL, strip.x1 + 1.5, siteZ - 0.15, 0.35, 0, 'near', LAWN, 1.45);
+  put(siteCones, strip.x1 + 2.25, siteZ + 0.3, -0.2, 0, 'near');
+  put(siteCones, strip.x1 + 0.85, siteZ - 0.55, 2.4, 0, 'near');
+  put(letterCrate, cx - 0.75, siteZ + 0.1, -0.15, 0, 'near');
+  put(laidLetters, cx - 0.95, siteZ - 0.62, 0.05, 0, 'near');
+  put(palletO, p2.x + 0.75, siteZ + 0.5, 0.2, 0, 'near');
+  put(foreman, cx - 0.25, siteZ + 0.5, 0.15, 0, 'near');
+  put(groundCrew, b2.x + 0.05, siteZ - 0.75, -0.1, 0, 'near');
   put(pickerTrailer, R - 0.4, east.back - 3.55, 0.05, 0, 'near');
   // Leaves blown against the fence (nothing tall here: the sunbeams rise out of the atrium).
-  put(leafPile, cx + 1.2, siteZ + 0.75, 0.3, 1, 'near');
+  put(leafPile, cx + 1.2, siteZ + 0.4, 0.3, 1, 'near');
   put(leafPile, strip.x1 + 0.9, siteZ + 0.9, -0.5, 2, 'near');
   // Campus trees round the block's right flank, between it and the lake.
   put(autumnTree, cx + BLOCK.w / 2 + 0.7, zb - 0.9, 0.3, 0, 'far', LAWN, 1.15);
   put(autumnTree, cx + BLOCK.w / 2 + 1.5, zb - 2.2, 1.1, 1, 'far', LAWN, 1.1);
   put(autumnTree, cx + BLOCK.w / 2 + 0.4, zb - 3.4, 2.0, 4, 'far', LAWN, 1.2);
   put(campusBench, pathX - 0.55, zb + 0.8, Math.PI / 2, 0, 'near');
-  put(campusLamp, pathX - 0.5, zb + 2.0, 0, 0, 'near');
+  put(campusLamp, pathX - 0.5, zb + 1.45, 0, 0, 'near');
 
   // ---- Behind the west wing: the mail room and its belt up into the inbox ----
   {
@@ -484,9 +506,12 @@ export function theAtriumScene(map: LevelMap): Scene {
     put(releaseChute(run, rise), L - 0.06 - run, ship.z + 0.12, 0, 0, 'near');
     put(yottaVan, L - 2.05, ship.z - 0.3, Math.PI / 2, 0, 'near');
     // Someone carrying a parcel from the chute's table to the van's open door.
+    // A dock hand: hard hat and hi-vis, so nobody takes him for a player.
     const cy = -2.3;
-    person(L - 1.45, ship.z + 0.8, cy, 'carrying');
+    person(L - 1.45, ship.z + 0.8, cy, 'carrying', LAWN, NEAR_GREY);
     held(carriedBox, L - 1.45, ship.z + 0.8, cy);
+    wear(hardHat, L - 1.45, ship.z + 0.8, cy);
+    put(hiVis, L - 1.45, ship.z + 0.8, cy);
     put(dockBeacon, L - 1.2, dock.z0 + 0.25, 0, 0, 'near');
     hot();
     // The skip under the bin, the debris chute from the bin's wall into it.
@@ -498,7 +523,7 @@ export function theAtriumScene(map: LevelMap): Scene {
     put(campusBikes, L - 1.3, ship.z - 2.8, Math.PI / 2, 0, 'near');
     person(L - 2.25, ship.z - 3.0, 2.2, 'chatting');
     person(L - 2.75, ship.z - 2.5, -0.9, 'sipping');
-    put(autumnTree, L - 1.55, ship.z - 4.9, 0.4, 0, 'near');
+    put(autumnTree, L - 2.0, ship.z - 5.4, 0.4, 0, 'near');
     live('sway');
     put(leafPile, L - 1.2, ship.z - 4.0, 0.4, 0, 'near');
     put(leafBot, L - 1.75, ship.z - 1.45, 0.6, 0, 'near');
@@ -536,12 +561,14 @@ export function theAtriumScene(map: LevelMap): Scene {
     put(shuttleBlink, pathX, sz, 0, 0, 'near');
     hot();
     put(shuttleStop, lakeX - 0.25, sz - 1.4, 0, 0, 'near');
-    person(lakeX - 0.25, sz - 0.55, -1.4, 'phoning');
+    person(lakeX - 0.2, sz - 0.55, -1.4, 'phoning', LAWN, NEAR_GREY);
+    wear(beanie, lakeX - 0.2, sz - 0.55, -1.4, LAWN, 1);
     // The jetty out over the water, a rowing boat tied to it, someone with a coffee at its end.
     const jz = east.back - 0.6;
     put(jetty(1.9), lakeX, jz, 0, 0, 'near', LAWN - 0.1);
     put(rowBoat, lakeX + 1.2, jz + 0.55, 0.15, 0, 'near', LAWN - 0.08);
-    person(lakeX + 1.25, jz - 0.05, -0.6, 'sipping', LAWN + 0.04);
+    person(lakeX + 1.25, jz - 0.05, -0.6, 'sipping', LAWN + 0.04, NEAR_GREY);
+    wear(beanie, lakeX + 1.25, jz - 0.05, -0.6, LAWN + 0.04, 0);
     // Ducks, reeds along the shore.
     const ducks: [number, number, number][] = [
       [lakeX + 0.9, east.back + 1.4, 0.6],
@@ -563,8 +590,9 @@ export function theAtriumScene(map: LevelMap): Scene {
     putClear(autumnTree, pathX + 0.75, LAKE.front + 0.9, 0.5, 1.9, 0, 1);
     live('sway');
     putClear(leafPile, pathX + 0.4, LAKE.front + 2.0, 0.35, 0.15, 0, 0);
-    put(autumnTree, R + 0.45, east.back - 1.1, 0, 0, 'near');
-    put(leafPile, R + 0.6, east.back + 0.3, 1.1, 2, 'near');
+    // The tree at the wing's back-right corner stands well back from the pipeline, turning green.
+    put(autumnTree, R + 0.25, east.back - 2.3, 0, 3, 'near');
+    put(leafPile, R + 0.9, east.back - 1.75, 1.1, 2, 'near');
     // The far shore at the top right: the boathouse and trees along the water.
     put(boathouse, lakeX + 0.4, LAKE.back - 0.75, 0, 0, 'far');
     for (let k = 0; k < 8; k++) {
@@ -625,7 +653,8 @@ function fill(b: Builder, g: GroundPatch, top: number, color: number) {
 
 /** Where the lawn's fallen leaves are scattered: round the level, where the camera looks. */
 const LEAF_WINDOW = { x0: -8, x1: 31, z0: -11, z1: 14 } as const;
-const LAWN_GREEN = 0x83904f;
+/** The autumn lawn: a greyed green, so the stations stay the most saturated things on screen. */
+const LAWN_GREEN = 0x7e8762;
 
 /** The autumn lawn: mown stripes and fallen leaves scattered thickest near the trees' side. */
 const lawn: GroundPainter = (b, g, salt) => {
