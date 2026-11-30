@@ -4,7 +4,7 @@ The campaign tells one story: **YOTTA**, a startup founded by two people in Mom'
 
 This page is canon for level design and environment passes. A level's map, its world, its props and its light should all tell this level's beat. The players never read this page, so **the story has to show in the world**: in the backdrop, the props, the people outside and the signs on the walls.
 
-Where a level already has an environment brief, that brief is the detailed version and wins on details: [garage](../plan/garage-environment.md), [open plan](../plan/open-plan-environment.md), [down the hall](../plan/down-the-hall-environment.md), [seed round](../plan/seed-round-environment.md), [demo day](../plan/demo-day-environment.md), [on call](../plan/on-call-environment.md), [middle management](../plan/middle-management-environment.md), [hypergrowth](../plan/hypergrowth-environment.md), [hot desking](../plan/hot-desking-environment.md), [back to back](../plan/back-to-back-environment.md), [synergy](../plan/synergy-environment.md), [the reorg](../plan/the-reorg-environment.md). Everything else here is a starting point: change it when a pass finds something funnier, and update this page when you do.
+Where a level already has an environment brief, that brief is the detailed version and wins on details: [garage](../plan/garage-environment.md), [open plan](../plan/open-plan-environment.md), [down the hall](../plan/down-the-hall-environment.md), [seed round](../plan/seed-round-environment.md), [demo day](../plan/demo-day-environment.md), [on call](../plan/on-call-environment.md), [middle management](../plan/middle-management-environment.md), [hypergrowth](../plan/hypergrowth-environment.md), [hot desking](../plan/hot-desking-environment.md), [back to back](../plan/back-to-back-environment.md), [synergy](../plan/synergy-environment.md), [the reorg](../plan/the-reorg-environment.md), [the atrium](../plan/the-atrium-environment.md). Everything else here is a starting point: change it when a pass finds something funnier, and update this page when you do.
 
 ## The arc in one table
 
@@ -218,8 +218,8 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **The joke:** the David that ate Goliath moves into Goliath's house. Workers on cherry pickers are swapping the MONOLITH logo for `yotta.`, and the old internal mail belts still run.
 - **Mechanic in the story:** the atrium is a gap (drop a ticket in and its work is gone: `git reset --hard`); MONOLITH's old mail belts and a travelator cross it.
 - **Inbox and ship:** the inbox is the campus mail room's belt (MONOLITH's own, still running); the ship hatch is the west wing's release dock, where an electric shuttle waits a storey down.
-- **Outside:** the campus: lawns, glass, a lake, the cherry pickers, electric shuttles, a fleet of Moppy's cousins.
-- **Running gags:** the logo swap, **Prod as a full tree in the middle of the atrium**, Mom's station wagon on a plinth in the lobby ("Where it all began"), Segfault on the skybridge rail, the plan as a framed print in the lobby.
+- **Outside:** the campus a storey down: lawns in autumn, the wings' concrete and oak ground floors, the mail room annexe, the release chute to YOTTA's van, a skip of MONOLITH merch, the lake with a jetty and ducks, the shuttle stop, leaf-collecting robots. Inside, YOTTA's oak wing faces MONOLITH's leftover one (THINK MONOLITHIC, the trophy cabinet, M logos under `yotta.` stickers); the atrium is a real drop with MONOLITH's lobby at the bottom.
+- **Running gags:** the logo swap on MONOLITH's black main block (`yott` lit violet over the last of MONOLITH, the `a.` coming up in a cherry picker's basket, the O on a strap, the L in the grass); **Prod as a full fig tree** growing out of the atrium's marble lobby, the only tree on campus not losing its leaves; Mom's station wagon on a plinth in the lobby ("WHERE IT ALL BEGAN"), seen through the front gap; Segfault on the skybridge rail; the plan in a gilt frame in the lobby; Derek's "Employee of the Quarter" cut-out; Moppy's cousins polishing the lobby and collecting leaves on the lawns.
 - **Level design hooks:** two buildings, a gap, a 1-wide skybridge, belt bridges; solo can walk round the front.
 - **How it ends:** the design team asks for a two-week sprint to "rethink everything".
 
@@ -274,7 +274,7 @@ A quick lookup for set dressing. "—" means it's not in that level.
 | 4-1   | steel letters in the lobby | terrace planter, a tree | cool lobby floor     | meeting room; visitor bay   | across the river, level  | they're inside it |
 | 4-2   | side by side with MONOLITH | sticky-note parking     | flip chart           | board portrait, name card   | executives visiting      | —                 |
 | 4-3   | rebrand to `yotta.`        | on a removal dolly      | box marked "MATRIX"  | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
-| 5-1   | cherry-picker logo swap    | tree in the atrium      | skybridge rail       | wagon on a plinth           | its old belts and logo   | —                 |
+| 5-1   | cherry-picker logo swap    | fig tree in the atrium  | skybridge rail       | wagon on a plinth, lobby    | its old belts and logo   | —                 |
 | 5-2   | cardboard, framed          | cutting on a desk       | swatch basket        | —                           | —                        | —                 |
 | 5-3   | two fonts, two towers      | tree through glass      | on the carpet line   | —                           | —                        | —                 |
 | 5-4   | every logo on the booths   | tree through glass      | on the trophy        | judging                     | —                        | —                 |

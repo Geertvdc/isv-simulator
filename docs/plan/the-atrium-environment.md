@@ -1,10 +1,11 @@
 # The Atrium environment pass
 
-**Status:** brief, round 1 next. Level 5-1 (`the-atrium`, "The Atrium"), the first level of Big Tech, gets a hand-built world after [The Reorg](the-reorg-environment.md) (4-3). **The bar:** 4-3 The Reorg as shipped (6.5/10 before its round 2), plus the user's Overcooked 2 references for **style and creativity**: the mine over water with rope bridges (closest to this level: two halves over a drop, joined by bridges), two ships with a steak flying between them, the snowy castle under siege, the Negi Sushi neon street. The user asked for **extra effort on the decor around the level**: this is the chapter opener, and later Big Tech levels reuse its campus.
+**Status:** two rounds done (build, critic review at 6.5/10, fixes); round 2 not re-scored. Level 5-1 (`the-atrium`, "The Atrium"), the first level of Big Tech, gets a hand-built world after [The Reorg](the-reorg-environment.md) (4-3). **The bar:** 4-3 The Reorg as shipped (6.5/10 before its round 2), plus the user's Overcooked 2 references for **style and creativity**: the mine over water with rope bridges (closest to this level: two halves over a drop, joined by bridges), two ships with a steak flying between them, the snowy castle under siege, the Negi Sushi neon street. The user asked for **extra effort on the decor around the level**: this is the chapter opener, and later Big Tech levels reuse its campus.
 
-|        | The Atrium                                     |
-| ------ | ---------------------------------------------- |
-| Before | ![](images/the-atrium-environment/before.webp) |
+|        | High                                           | Low                                                |
+| ------ | ---------------------------------------------- | -------------------------------------------------- |
+| Before | ![](images/the-atrium-environment/before.webp) | ![](images/the-atrium-environment/before-low.webp) |
+| After  | ![](images/the-atrium-environment/after.webp)  | ![](images/the-atrium-environment/after-low.webp)  |
 
 **Goal:** the world around the level tells one story, the way Overcooked 2 levels do. Render-only (`src/render/`); the sim, the map and balance don't change.
 
@@ -153,12 +154,32 @@ The World track keeps the atrium strip (`atriumSpan`, the whole depth of the fra
 
 ## Done when
 
-- [ ] The shot reads as "a startup moving into a tech giant's campus" without explanation, and nothing in it reads as food or a kitchen.
-- [ ] The storyline beat reads with no explanation: the logo swap, MONOLITH's leftovers and old belts, YOTTA's wing moved in, the atrium a storey deep with the lobby below.
-- [ ] The gap reads as a drop at a glance, on high and low; the skybridge, belts and travelator read as bridges and their direction reads.
-- [ ] The outside connects to the play: the mail room's belt (inbox), the release dock and its shuttle (ship).
-- [ ] The running gags are in place: the logo swap, Prod's tree, Segfault on the skybridge rail, Mom's wagon on its plinth, the plan in the lobby, Derek's cut-out, Moppy's cousins.
-- [ ] The detail budget is met and the critic scores density.
-- [ ] Mean luminance about 105+; stations the most saturated things on screen.
-- [ ] Other levels unchanged (5-3 Monorepo and one more checked).
-- [ ] `npm run check` passes.
+- [x] The shot reads as "a startup moving into a tech giant's campus" without explanation, and nothing in it reads as food or a kitchen.
+- [x] The storyline beat reads with no explanation: the logo swap, MONOLITH's leftovers and old belts, YOTTA's wing moved in, the atrium a storey deep with the lobby below.
+- [x] The gap reads as a drop at a glance, on high and low; the skybridge, belts and travelator read as bridges and their direction reads.
+- [x] The outside connects to the play: the mail room's belt (inbox), the release dock and its shuttle (ship).
+- [x] The running gags are in place: the logo swap, Prod's tree, Segfault on the skybridge rail, Mom's wagon on its plinth, the plan in the lobby, Derek's cut-out, Moppy's cousins.
+- [x] The detail budget is met and the critic scores density.
+- [x] Mean luminance about 105+; stations the most saturated things on screen.
+- [x] Other levels unchanged (5-3 Monorepo and one more checked).
+- [x] `npm run check` passes.
+
+## How it went
+
+**Round 1** (four tracks in parallel, one commit each, plus the plumbing: the `drops`, `conveyor` and `campus` hooks in `rooms/types.ts` so a room builds its own drops, belt bodies and travelators). **Atrium** built `atrium/`: one continuous drop a storey deep (`ATRIUM_FLOOR_Y` −2.4) over the whole `atriumSpan`, MONOLITH's marble lobby with Prod's fig crowning past the back, Mom's wagon on its plinth, the plan in a gilt frame, Derek's cut-out, the reception desk with `yotta.` over MONOLITH, the compass rose under a `yotta.` rug, dropped tickets; slim trusses under the skybridge and the old mail belts, the MONOLITH INTERNAL MAIL plate, a real travelator, Moppy's cousins, tiny visitors and Segfault on the skybridge rail. **Room** built the two wings: board-formed concrete with oak fins, YOTTA's oak wing and MONOLITH's lacquer-and-carpet one, the mail room hatch, the release dock, the OLD BRAND chute, mail sorting tables for counters, wall-top kit per wing; the east back wall is full height in render only (`campusPiece`). **World** built the campus a storey down: the logo swap on MONOLITH's black block (`yott` lit, the `a.` in a cherry picker's basket, the O on a strap, the L in the grass), the mail room, the release chute to YOTTA's van, the merch skip, the wings' ground floors, the lake, the shuttle, leaf robots and people. **Light** made `AUTUMN_MORNING`: sun from the front right, sunbeams (`Atmosphere.beams`, reusable, never over a walkable tile), a cool drop shade, museum spots on the wagon and the plan, falling leaves.
+
+**Critic:** 6.5/10 (before 3/10; the Reorg's bar 6.5). The story read more clearly than the Reorg's (the logo swap was the best read in the frame); against it: the drop as bright as the floor (display cases, not a storey), the wagon as bright as the test benches, the west oak brighter than the stations, the outside more saturated than every station, the east wing one grey slab, bare front caps and piers, sunbeams washing the lawn, a glitchy glass staircase on MONOLITH, near people reading as players, the frame too hot (122.5).
+
+**Round 2** (three chunks, no shared files): **the drop:** darker marble, smoked railing glass, fins darkening toward the bottom, extra shade over the sunlit back end, the wagon's spot and paint calmer with low ropes on its front only, beams kept inside the atrium, the doormat out from under the pause hint, the travelator rail below its chevrons, dropped tickets darker and tipped. **The wings:** oak 0x94866f in visible boards, MONOLITH's carpet 0x565c67 with a lacquer-and-gilt inlay, a worn path through the middle to the tests, YOTTA's first violet tiles, two clusters on each front wall, MONOLITH's trophy cabinet on the east pier and the garage photo in a case on the west pier (the freed back face got a SPRINT 1 board). **The outside:** a greyer lawn (0x7e8762), a calmer autumn palette, faded cherry pickers set back clear of the back row, two slanted sky reflections on the glass, a varied hoarding, a hard hat and hi-vis on the dock worker and beanies on the near people, the skip's banner the right way up, the M and N laid by the crate.
+
+**Measured** (1440×810, SwiftShader, not checked on a real GPU): mean luminance 114.7 high, 117.4 low (before 93). Lobby floor through the gaps 62–85 against the east carpet's 103; west oak 152; wagon roof 134; outside saturation ≤130 (HSV 0–255). 5-3 Monorepo and 4-3 The Reorg differ from their docs shots by a mean of about 1 grey level (render noise).
+
+## Leftovers
+
+- The one-row gaps either side of the skybridge (rows 4 and 6) show only thin slits of the lobby; the bridges and railings fill most of them.
+- The wagon gap's floor is at about 62, a little under the 70 the critic asked for (the east façade's shadow).
+- The east carpet's tile checker reads a bit strong at this size.
+- The trophy cabinet sits on the pier's side face, a narrow strip from the camera; small back-face text only reads on low.
+- The shuttle and one leaf pile still overlap a test bench or pipeline tile on screen; the mail room is mostly under the order cards.
+- Prod's fig is chunky spheres (a lush tree, not obviously a fig); the robots in the lobby are small.
+- The campus foundation (0.24) runs under the bridges too: the `foundation` hook has no tile position (`isBridgeTile` in `atrium/plan.ts` is ready if it gets one).
