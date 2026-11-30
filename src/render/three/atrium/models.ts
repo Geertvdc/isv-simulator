@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { type Model, ModelBuilder, tint } from '../kit';
-import { WALL_HEIGHT } from '../layout';
+import { CARD_SIZE, WALL_HEIGHT } from '../layout';
 import { COLOR } from '../palette';
 import { framed, text } from '../roomModels/basement';
 import { lower } from '../roomModels/reorg';
 import { YOTTA_VIOLET } from '../roomModels/tower';
 import { hash01 } from '../setDressing/midRise';
+import { ticketModel } from '../ticketModels';
 import { CAMPUS_GROUND_Y } from './levels';
 import { type AtriumPlan, type AtriumSide, BRIDGE_DEPTH } from './plan';
 
@@ -22,11 +23,11 @@ type V3 = [number, number, number];
 
 // ---- Colours ----
 
-/** MONOLITH's lobby marble: cool, a little darker than the play floor, with lighter joints and grey veins. */
-export const MARBLE = 0x6c757f;
-const MARBLE_ALT = 0x656e78;
-const MARBLE_JOINT = 0x808a93;
-const MARBLE_VEIN = 0x545c65;
+/** MONOLITH's lobby marble: cool, well darker than the play floor (it lies a storey down in its shade), lighter joints, grey veins. */
+export const MARBLE = 0x5a626c;
+const MARBLE_ALT = 0x545b65;
+const MARBLE_JOINT = 0x6c757f;
+const MARBLE_VEIN = 0x484f58;
 /** MONOLITH's black: granite, lacquer, the old belts' frames. */
 export const MONO_BLACK = 0x26292f;
 const BASALT = 0x3c4148;
@@ -36,8 +37,8 @@ const OAK = 0xb39570;
 const OAK_DARK = 0x8a7052;
 const CONCRETE = 0xa9a59c;
 const GLASS = COLOR.glassClear;
-/** The railings' glass, smoked a little so the drop behind it stays dark. */
-const RAIL_GLASS = 0x7f97a3;
+/** The railings' glass, smoked so the drop behind it stays dark instead of reading as a display case. */
+const RAIL_GLASS = 0x56666f;
 const OFFICE_DARK = 0x2a3038;
 const STEEL_DARK = 0x4b525b;
 const STEEL_MID = 0x6b737c;
@@ -48,7 +49,8 @@ const BELT_LIP = 0x56606c;
 const RUBBER = 0x22252b;
 const CREAM = 0xe8e2d0;
 const VELVET = 0x8a2430;
-const BEIGE = 0xcbb994;
+/** Mom's wagon: a muted beige, so the exhibit far below never outshines the stations. */
+const BEIGE = 0xa89878;
 const LEAF_DEEP = 0x24532e;
 const LEAF_MID = 0x2f6a38;
 const LEAF_TOP = 0x41813f;
@@ -142,7 +144,7 @@ export function compassRoseModel(r = 0.82): Model {
   b.add(new THREE.RingGeometry(r * 0.6, r * 0.63, 40).rotateX(-Math.PI / 2), BRASS, {
     at: [0, 0.005, 0],
   });
-  b.add(new THREE.CircleGeometry(r * 0.92, 48).rotateX(-Math.PI / 2), 0xc9cdd0, {
+  b.add(new THREE.CircleGeometry(r * 0.92, 48).rotateX(-Math.PI / 2), 0x8f959b, {
     at: [0, 0.002, 0],
   });
   // The star: long points north, south, east and west, short ones between.
@@ -157,7 +159,7 @@ export function compassRoseModel(r = 0.82): Model {
       shape.lineTo(0, len);
       shape.lineTo(0, 0);
       const g = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).rotateY(-a);
-      b.add(g, side < 0 ? MONO_BLACK : 0xe6e6e2, { at: [0, 0.006, 0] });
+      b.add(g, side < 0 ? MONO_BLACK : 0xb4b6b4, { at: [0, 0.006, 0] });
     }
   }
   b.add(new THREE.CircleGeometry(r * 0.16, 24).rotateX(-Math.PI / 2), MONO_BLACK, {
@@ -255,9 +257,28 @@ function side(b: ModelBuilder, plan: AtriumPlan, s: AtriumSide): void {
     flat(b, 0.06, 0.1, len, MONO_BLACK, [x + inward, y0 + 0.05, cz]);
   }
   b.pane(0.03, h, len, GLASS, { at: [x, y0 + h / 2, cz] });
-  for (let z = s.z0; z <= s.z1 + 0.01; z += 1)
-    b.box(0.1, h, 0.05, OAK, { at: [x + inward, y0 + h / 2, z] }, 0.01);
+  // The oak fins sink darker toward the lobby floor, so the drop reads as deep.
+  for (let z = s.z0; z <= s.z1 + 0.01; z += 1) fin(b, x + inward, y0, h, z, 0.1, 0.05);
   if (s.kind === 'glass') flat(b, 0.24, 0.08, len + 0.1, CONCRETE, [x, top + 0.04, cz]);
+}
+
+/**
+ * A fin up a façade of the drop, `h` high from `y0`: dark oak in the bottom
+ * storey's shade, lighter oak up toward the play floor.
+ */
+function fin(b: ModelBuilder, x: number, y0: number, h: number, z: number, w: number, d: number) {
+  const steps = [
+    { to: 0.4, color: tint(OAK_DARK, -0.35) },
+    { to: 0.7, color: tint(OAK_DARK, -0.12) },
+    { to: 1, color: OAK },
+  ];
+  let from = 0;
+  for (const { to, color } of steps) {
+    const lo = y0 + h * from;
+    const hi = Math.min(y0 + h * to, y0 + h);
+    b.box(w, hi - lo, d, color, { at: [x, (lo + hi) / 2, z] }, 0.01);
+    from = to;
+  }
 }
 
 /**
@@ -275,7 +296,7 @@ export function frontWallModel(plan: AtriumPlan): Model {
   const h = top - y0;
   b.pane(w, h, 0.03, GLASS, { at: [cx, y0 + h / 2, z] });
   for (let x = plan.x0; x <= plan.x1 + 0.01; x += 0.5)
-    b.box(0.07, h, 0.1, OAK_DARK, { at: [x, y0 + h / 2, z + 0.03] }, 0.01);
+    b.box(0.07, h, 0.1, tint(OAK_DARK, -0.2), { at: [x, y0 + h / 2, z + 0.03] }, 0.01);
   // A transom at the lawn's height, the coping on top.
   flat(b, w, 0.06, 0.08, STEEL_DARK, [cx, CAMPUS_GROUND_Y + 1.0, z + 0.04]);
   flat(b, w + 0.08, 0.1, 0.22, CONCRETE, [cx, top + 0.05, z]);
@@ -290,9 +311,10 @@ export function frontWallModel(plan: AtriumPlan): Model {
 /**
  * The strip of campus in front of and behind the atrium, at the lawn's level
  * (the World keeps out of the atrium's strip): pale paving with joints, a
- * granite kerb along the glass, a `yotta.` doormat at the front doors.
+ * granite kerb along the glass. No doormat: the front doors sit under the
+ * pause hint.
  */
-export function pavingModel(plan: AtriumPlan, z0: number, z1: number, mat: boolean): Model {
+export function pavingModel(plan: AtriumPlan, z0: number, z1: number): Model {
   const b = new ModelBuilder();
   const y = CAMPUS_GROUND_Y;
   const w = plan.x1 - plan.x0;
@@ -306,17 +328,11 @@ export function pavingModel(plan: AtriumPlan, z0: number, z1: number, mat: boole
       const c = tint(PAVING, (hash01(x * 4, z * 4, 13) - 0.5) * 0.08);
       flat(b, sw - 0.02, 0.02, sd - 0.02, c, [x + sw / 2, y + 0.005, z + sd / 2]);
     }
-  if (mat) {
-    const zc = z0 + 0.32;
-    flat(b, 0.9, 0.02, 0.4, 0x3a3d44, [cx, y + 0.02, zc]);
-    const fb = framed(b, [cx, y + 0.032, zc], [-Math.PI / 2, 0, 0]);
-    lower(fb, 0, 0, 0, 0.03, 0xb8a6e8);
-  }
   return b.build();
 }
 
 /** The World's autumn lawn, so the strip behind the atrium meets it without a seam. */
-const LAWN_GREEN = 0x7d8e50;
+const LAWN_GREEN = 0x7e8762;
 const LEAVES = [0xc8742e, 0xd89a3a, 0xa8552a, 0xe0b04a];
 
 /**
@@ -466,25 +482,32 @@ export function railingModel(): Model {
   return b.build();
 }
 
+/** How far the balustrade's glass and handrail stand out past its skirt. */
+const BALUSTRADE_OUT = 0.08;
+/** The balustrade's handrail: dark grey rubber, not black, so it doesn't cut a line across the frame. */
+const HANDRAIL = 0x3a3d44;
+
 /** The travelator's low glass balustrade on its outer side, one tile (no higher than 0.6), facing +z. */
 export function balustradeModel(): Model {
   const b = new ModelBuilder();
   const z = 0.46;
-  // The steel skirt, the glass, the black rubber handrail on its brushed carrier.
+  // The steel skirt, the glass, the dark rubber handrail on its brushed carrier, set out past the
+  // skirt and low, so on screen it runs below the tread's chevrons instead of across their tips.
+  const rail = z + BALUSTRADE_OUT;
   b.box(1.0, 0.07, 0.08, STEEL_MID, { at: [0, 0.035, z] }, 0.01);
-  b.pane(1.0, 0.28, 0.025, RAIL_GLASS, { at: [0, 0.21, z] });
-  flat(b, 1.0, 0.015, 0.04, STEEL_LIGHT, [0, 0.355, z]);
-  b.box(1.0, 0.05, 0.07, 0x18191c, { at: [0, 0.385, z] }, 0.02);
+  b.pane(1.0, 0.19, 0.025, RAIL_GLASS, { at: [0, 0.165, rail - 0.02] });
+  flat(b, 1.0, 0.015, 0.04, STEEL_LIGHT, [0, 0.265, rail]);
+  b.box(1.0, 0.04, 0.06, HANDRAIL, { at: [0, 0.29, rail] }, 0.015);
   return b.build();
 }
 
 /** A newel at a balustrade's end: the handrail turning down round a brushed post, facing +z. */
 export function newelModel(): Model {
   const b = new ModelBuilder();
-  const z = 0.46;
-  b.box(0.1, 0.38, 0.1, STEEL_LIGHT, { at: [0, 0.19, z] }, 0.02);
-  b.add(new THREE.TorusGeometry(0.08, 0.025, 8, 16, Math.PI), 0x18191c, {
-    at: [0, 0.33, z],
+  const z = 0.46 + BALUSTRADE_OUT;
+  b.box(0.1, 0.29, 0.1, STEEL_LIGHT, { at: [0, 0.145, z] }, 0.02);
+  b.add(new THREE.TorusGeometry(0.07, 0.02, 8, 16, Math.PI), HANDRAIL, {
+    at: [0, 0.24, z],
     rot: [0, Math.PI / 2, 0],
   });
   return b.build();
@@ -729,8 +752,9 @@ export function planPrintModel(): Model {
  * the fake-wood side panels, chrome bumpers, dark glass with a glint, its
  * nose +z, on its plinth (dark stone, a brass edge, the `WHERE IT ALL
  * BEGAN` plaque on its −x long side: the side the camera sees once the
- * exhibit is turned nose east). Velvet ropes on brass stanchions round
- * the plinth, open at the back.
+ * exhibit is turned nose east). Velvet ropes on short brass stanchions
+ * along the plinth's front only: ropes running toward the camera would
+ * stand up on screen as red strokes beside the car.
  */
 export function wagonExhibitModel(grow = 0.72): Model {
   const b = new ModelBuilder();
@@ -747,26 +771,26 @@ export function wagonExhibitModel(grow = 0.72): Model {
   // The wagon, a bit under life size so it reads far below.
   const car = framed(b, [0, ph, 0], [0, 0, 0], s);
   wagon(car);
-  // Stanchions and velvet ropes round it, open at the back (+x, away from the camera once turned).
+  // Stanchions and velvet ropes along its front (−x, which faces the camera once turned).
   const posts: [number, number][] = [
-    [0.95, -1.5],
     [-0.95, -1.5],
     [-0.95, 0],
     [-0.95, 1.5],
-    [0.95, 1.5],
   ];
+  // Short posts and thin ropes: from the camera, tall ones stand up as red strokes beside the car.
+  const post = 0.3;
   for (const [x, z] of posts) {
-    b.cylinder(0.12, 0.12, 0.02, BRASS, { at: [x, 0.01, z] }, 14);
-    b.cylinder(0.022, 0.022, 0.4, BRASS, { at: [x, 0.2, z] }, 8);
-    b.sphere(0.04, BRASS, { at: [x, 0.42, z] });
+    b.cylinder(0.1, 0.1, 0.02, BRASS, { at: [x, 0.01, z] }, 14);
+    b.cylinder(0.02, 0.02, post, BRASS, { at: [x, post / 2, z] }, 8);
+    b.sphere(0.035, BRASS, { at: [x, post + 0.02, z] });
   }
   for (let k = 0; k + 1 < posts.length; k++) {
     const a = posts[k];
     const c = posts[k + 1];
     if (!a || !c) continue;
-    const mid: V3 = [(a[0] + c[0]) / 2, 0.27, (a[1] + c[1]) / 2];
-    bar(b, [a[0], 0.38, a[1]], mid, 0.03, VELVET);
-    bar(b, mid, [c[0], 0.38, c[1]], 0.03, VELVET);
+    const mid: V3 = [(a[0] + c[0]) / 2, post - 0.1, (a[1] + c[1]) / 2];
+    bar(b, [a[0], post - 0.02, a[1]], mid, 0.02, VELVET);
+    bar(b, mid, [c[0], post - 0.02, c[1]], 0.02, VELVET);
   }
   return scaled(b.build(), grow);
 }
@@ -780,7 +804,7 @@ function wagon(b: ModelBuilder): void {
   b.box(1.36, 0.4, 2.9, paint, { at: [0, 0.44, 0] }, 0.12);
   // The long cabin, flat to the tailgate: the station wagon's roof.
   b.box(1.22, 0.4, 1.9, paint, { at: [0, 0.8, -0.38] }, 0.08);
-  b.box(1.18, 0.05, 1.86, tint(paint, 0.12), { at: [0, 1.0, -0.38] }, 0.02);
+  b.box(1.18, 0.05, 1.86, tint(paint, 0.04), { at: [0, 1.0, -0.38] }, 0.02);
   for (const x of [-0.42, 0.42]) flat(b, 0.04, 0.04, 1.7, chrome, [x, 1.05, -0.38]);
   for (const z of [-1.0, 0.25]) flat(b, 0.9, 0.03, 0.04, chrome, [0, 1.06, z]);
   // The windscreen raked to the bonnet, windows down both sides, the tailgate glass.
@@ -894,6 +918,29 @@ export function lobbyPlantModel(): Model {
   return b.build();
 }
 
+/**
+ * A ticket someone dropped over the rail a storey up: a feature folder
+ * landed askew, propped on one edge, and dimmed 30% so from above it never
+ * passes for a live ticket on the play floor.
+ */
+export function droppedTicketModel(): Model {
+  const model = ticketModel('feature');
+  const tilt = 0.32;
+  const lift = Math.sin(tilt) * (CARD_SIZE.width / 2);
+  const turn = new THREE.Matrix4()
+    .makeRotationFromEuler(new THREE.Euler(0.14, 0, tilt))
+    .setPosition(0, lift, 0);
+  for (const g of [model.body, model.glow, model.glass]) {
+    if (!g) continue;
+    g.applyMatrix4(turn);
+    if (!g.hasAttribute('color')) continue;
+    const color = g.getAttribute('color');
+    for (let i = 0; i < color.count; i++)
+      color.setXYZ(i, color.getX(i) * 0.7, color.getY(i) * 0.7, color.getZ(i) * 0.7);
+  }
+  return model;
+}
+
 /** Papers spilled from a dropped ticket, lying flat round its origin. */
 export function spilledPapersModel(): Model {
   const b = new ModelBuilder();
@@ -902,7 +949,7 @@ export function spilledPapersModel(): Model {
     [0.42, -0.12, -0.3],
     [-0.28, 0.18, 1.1],
   ] as const)
-    flat(b, 0.2, 0.006, 0.27, COLOR.paper, [x, 0.004, z], [0, r, 0]);
+    flat(b, 0.2, 0.006, 0.27, tint(COLOR.paper, -0.3), [x, 0.004, z], [0, r, 0]);
   return b.build();
 }
 

@@ -2,7 +2,6 @@ import { type LevelMap, conveyorAt, getTile, markAt } from '../../../sim/level';
 import { gridToWorld } from '../../projection';
 import { facingYaw } from '../layout';
 import type { ConveyorDressing, Place } from '../rooms/types';
-import { ticketModel } from '../ticketModels';
 import {
   backWallModel,
   backLawnModel,
@@ -13,6 +12,7 @@ import {
   combPlateModel,
   compassRoseModel,
   derekCutoutModel,
+  droppedTicketModel,
   frontWallModel,
   lobbyFloorModel,
   lobbyPlantModel,
@@ -59,7 +59,7 @@ export function atriumDrops(map: LevelMap, place: Place): void {
   world('back', () => backWallModel(plan));
   world('sides', () => sidesModel(plan));
   world('front', () => frontWallModel(plan));
-  world('pavingFront', () => pavingModel(plan, plan.front, plan.front + 3.5, true));
+  world('pavingFront', () => pavingModel(plan, plan.front, plan.front + 3.5));
   world('lawnBack', () => backLawnModel(plan, plan.back - 9, plan.back - 0.12));
 
   // The story down in the lobby.
@@ -73,7 +73,7 @@ export function atriumDrops(map: LevelMap, place: Place): void {
   place('atrium:bench', benchModel, { at: at(s.bench.x, s.bench.z), yaw: s.bench.yaw });
   place('atrium:prod', prodTrunkModel, { at: at(s.tree.x, s.tree.z), yaw: 0 });
   for (const t of s.tickets) {
-    place('atrium:ticket', () => ticketModel('feature'), { at: at(t.x, t.z), yaw: t.yaw });
+    place('atrium:ticket', droppedTicketModel, { at: at(t.x, t.z), yaw: t.yaw });
     place('atrium:papers', spilledPapersModel, { at: at(t.x, t.z), yaw: t.yaw });
   }
   // MONOLITH's sad palms against the back wall's corners.

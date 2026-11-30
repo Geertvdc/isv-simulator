@@ -469,9 +469,11 @@ export interface Atmosphere {
    * the lobby floor, filling the atrium from its back end to its front.
    * What stands deeper sinks cooler and dimmer; the play floor hides them
    * everywhere but through the gaps. Drawn under the sunbeams, which stay
-   * bright through it. On every quality.
+   * bright through it. On every quality. `back` more sheets shade only the
+   * atrium's open back end behind the map, where the sun falls in through
+   * the open top, so it sinks as deep as the gaps under the floor.
    */
-  drop?: { color: number; opacity: number; layers: number; top: number };
+  drop?: { color: number; opacity: number; layers: number; top: number; back?: number };
 }
 
 /**
@@ -1389,11 +1391,11 @@ const SUMMER_DAY: Atmosphere = {
  * back row; a cool, only slightly blue fill and a clear pale-blue sky, so the
  * shaded fronts of the east wing's test benches stay yellow; a pale morning
  * haze over the far campus. The light does the composition: soft sunbeams
- * slant down into the atrium from the back right, with dust turning in them,
- * and land as warm patches on the lobby's marble a storey down, which is
- * otherwise in the floor's shade, cooler and dimmer than the play floor;
- * warm museum spots on Mom's wagon on its plinth and the plan's framed
- * print. Leaves drift down beside the building. No pendants: there is no
+ * slant down into the atrium's open back end from the back right, with dust
+ * turning in them, and land as faint warm patches on the lobby's marble a
+ * storey down, which is otherwise deep in the floor's shade, well darker
+ * than the play floor; the only warm accents down there are the museum
+ * spots on Mom's wagon on its plinth and the plan's framed print. Leaves drift down beside the building. No pendants: there is no
  * ceiling, the atrium is the light.
  */
 const AUTUMN_MORNING: Atmosphere = {
@@ -1444,9 +1446,10 @@ const AUTUMN_MORNING: Atmosphere = {
       anchor: 'lobby',
       piece: 'wagon',
       color: 0xffc78a,
-      intensity: 7,
-      distance: 2.4,
-      height: 1.4,
+      // Low enough that the wagon stays an exhibit far below, never brighter than the stations.
+      intensity: 2.4,
+      distance: 2.8,
+      height: 2.1,
       out: 0.35,
     },
     {
@@ -1462,24 +1465,23 @@ const AUTUMN_MORNING: Atmosphere = {
   // Morning sun through the atrium's tall east glazing, slanting down from the back right.
   beams: {
     color: 0xffe6b8,
-    opacity: 0.45,
-    low: 0.6,
+    opacity: 0.16,
+    low: 0.45,
     bottom: ATRIUM_FLOOR_Y,
-    top: 3,
+    // Their tops stay in the atrium on screen, so they never wash the lawn behind it.
+    top: 1,
     run: { x: 0.45, z: -0.85 },
     shafts: [
-      // Out of the open back end, past Prod's tree, onto the reception.
-      { across: 0.25, along: -0.23, width: 1.1 },
-      { across: 0.52, along: -0.1, width: 0.6 },
-      { across: 0.82, along: -0.02, width: 0.45 },
-      // Down past the mail belt, landing in front of Mom's wagon.
-      { across: 0.38, along: 0.8, width: 0.7 },
+      // Out of the open back end, past Prod's tree, onto the reception; none lands in the front gaps.
+      { across: 0.22, along: -0.14, width: 0.9 },
+      { across: 0.5, along: -0.08, width: 0.6 },
+      { across: 0.64, along: -0.02, width: 0.45 },
     ],
-    pool: { opacity: 0.28, size: 1.1 },
+    pool: { opacity: 0.12, size: 1.1 },
     motes: { color: 0xfff0cc, opacity: 0.6, perShaft: 14, size: 0.04 },
   },
-  // The lobby a storey down sinks cooler and dimmer: a cool shade deepening toward its floor.
-  drop: { color: 0x31405e, opacity: 0.09, layers: 4, top: -0.5 },
+  // The lobby a storey down sinks well under the play floor's value: a cool shade deepening toward its floor.
+  drop: { color: 0x343a4a, opacity: 0.09, layers: 4, top: -0.5, back: 3 },
   // Autumn leaves drifting down beside the building, never over it.
   petals: {
     color: 0xd88a3a,
@@ -2627,7 +2629,8 @@ const BODY_REACH = 0.35;
 /**
  * The sunbeams into the map's atrium (`Atmosphere.beams`), from the gaps'
  * box (`gapBounds`): each from its foot back up toward the light until it
- * reaches `top`, or until, over the play floor, it would stand over or in
+ * reaches `top`, or until it would leave the atrium (the gaps' span, the
+ * atrium's back end), or until, over the play floor, it would stand over or in
  * front of anyone (from the fixed camera, a point `y` up covers the floor
  * from its own spot back to `y / tan(pitch)` behind it): there every tile
  * under that stretch, and a body's reach round it, must be open (`gap`,
@@ -2637,6 +2640,7 @@ export function beamSpots(atmosphere: Atmosphere, map: LevelMap): Beam[] {
   const spec = atmosphere.beams;
   const bounds = spec ? gapBounds(map) : null;
   if (!spec || !bounds) return [];
+  const plan = atriumPlan(map);
   const open = (x: number, z: number) => {
     const tile = getTile(map, Math.round(x), Math.round(z));
     return tile === null || tile === 'void' || tile === 'gap';
@@ -2662,9 +2666,15 @@ export function beamSpots(atmosphere: Atmosphere, map: LevelMap): Beam[] {
         for (const x of [p.x - half, p.x, p.x + half]) if (!open(x, z)) return false;
       return true;
     };
+    // Inside the atrium: within the gaps' span and in front of its back end, so on screen it
+    // never leaves the atrium for the lawn or the roofs beside it.
+    const inside = (p: Vec3) =>
+      p.x - width / 2 >= bounds.x0 - 1e-9 &&
+      p.x + width / 2 <= bounds.x1 + 1e-9 &&
+      (!plan || p.z >= plan.back);
     let y = Math.min(spec.top, BEAM_FLOOR);
     for (let next = y + step; next <= spec.top + 1e-9; next += step) {
-      if (!clear(at(next))) break;
+      if (!clear(at(next)) || !inside(at(next))) break;
       y = next;
     }
     return { foot, top: at(y), width };
@@ -2710,18 +2720,29 @@ export interface DropSheet {
  * The atrium's shade sheets (`Atmosphere.drop`): `layers` of them evenly
  * from `top` down toward the lobby floor (the last a little over it), each
  * over the whole atrium (`atriumPlan`: its span, from its back end to the
- * map's front). None without an atrium.
+ * map's front); then `back` more, evenly between the same heights, over its
+ * open back end only (from its back end to the map's back edge). None
+ * without an atrium.
  */
 export function dropSheets(atmosphere: Atmosphere, map: LevelMap): DropSheet[] {
   const drop = atmosphere.drop;
   const plan = drop ? atriumPlan(map) : null;
   if (!drop || !plan || drop.layers <= 0) return [];
   const floor = plan.floorY + 0.06;
-  return Array.from({ length: drop.layers }, (_, i) => ({
+  const whole = Array.from({ length: drop.layers }, (_, i) => ({
     y: drop.top + ((floor - drop.top) * i) / Math.max(1, drop.layers - 1),
     x0: plan.x0,
     x1: plan.x1,
     z0: plan.back,
     z1: plan.front,
   }));
+  const back = drop.back ?? 0;
+  const end = Array.from({ length: back }, (_, i) => ({
+    y: drop.top + ((floor - drop.top) * (i + 0.5)) / back,
+    x0: plan.x0,
+    x1: plan.x1,
+    z0: plan.back,
+    z1: -0.5,
+  }));
+  return [...whole, ...end];
 }
