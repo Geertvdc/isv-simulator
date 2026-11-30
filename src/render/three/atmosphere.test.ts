@@ -37,6 +37,7 @@ import {
   accentSpots,
   beamMoteSeeds,
   beamSpots,
+  dropSheets,
   gapBounds,
   pagerTile,
   atmosphereFor,
@@ -1777,8 +1778,45 @@ describe('the autumn morning (the-atrium)', () => {
       expect(top.x).toBeGreaterThan(foot.x);
       expect(top.z).toBeLessThan(foot.z);
     }
-    // The ones at the back rise out of the open end of the atrium, the rest stay under the floor.
-    expect(beams.some((b) => b.top.y > 1)).toBe(true);
+    // The ones at the back rise out of the open end of the atrium, but no higher than a little over
+    // the floor, so their tops stay in the atrium on screen and never wash the lawn behind it.
+    expect(beams.some((b) => b.top.y > 0)).toBe(true);
+    const back = atriumPlan(map)?.back ?? 0;
+    for (const { top, width } of beams) {
+      expect(top.y).toBeLessThan(1.001);
+      // The top stays inside the atrium: in its span, in front of its back end.
+      expect(top.x + width / 2).toBeLessThanOrEqual((bounds?.x1 ?? 0) + 1e-6);
+      expect(top.z).toBeGreaterThanOrEqual(back - 1e-6);
+    }
+    // None lands in the gaps between the bridges: the lobby there stays in the shade.
+    for (const { foot } of beams) expect(foot.z).toBeLessThan((bounds?.z0 ?? 0) + 0.5);
+  });
+
+  it('sinks the lobby a storey down into a cool shade deepening toward its floor, deepest in the open back end', () => {
+    const plan = atriumPlan(map);
+    const sheets = dropSheets(a, map);
+    const whole = sheets.filter((s) => s.z1 === plan?.front);
+    const end = sheets.filter((s) => s.z1 !== plan?.front);
+    expect(whole.length).toBe(a.drop?.layers);
+    expect(end.length).toBeGreaterThan(0);
+    const [r, g, b] = rgb(a.drop?.color ?? 0);
+    expect(b).toBeGreaterThan(r);
+    expect(Math.max(r, g, b)).toBeLessThan(100);
+    // Under the floor the sheets take the lobby down by about a third; the sunlit back end further.
+    const through = (n: number) => (1 - (a.drop?.opacity ?? 0)) ** n;
+    expect(through(whole.length)).toBeLessThan(0.7);
+    expect(through(sheets.length)).toBeLessThan(0.6);
+    for (const s of sheets) {
+      expect(s.y).toBeLessThan(0);
+      expect(s.y).toBeGreaterThan(plan?.floorY ?? 0);
+      expect(s.z0).toBe(plan?.back);
+    }
+    // The back end's sheets stop at the map's back edge, behind every gap.
+    for (const s of end) expect(s.z1).toBe(-0.5);
+    for (let k = 1; k < whole.length; k++)
+      expect(whole[k]?.y ?? 0).toBeLessThan(whole[k - 1]?.y ?? 0);
+    // Without an atrium, none.
+    expect(dropSheets(a, GARAGE.map)).toEqual([]);
   });
 
   it('never runs a beam over, or in front of, anyone on the play floor', () => {
