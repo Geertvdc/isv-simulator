@@ -11,6 +11,7 @@ import { type LevelMap, type Tile, getTile } from '../../sim/level';
 import { withoutReorgTiles } from '../../sim/reorgs';
 import { ATRIUM_FLOOR_Y } from './atrium/levels';
 import { atriumPlan } from './atrium/plan';
+import { TOWERS_GROUND_Y, towerSpans } from './towers/levels';
 import { type CameraPose, VIEW3D_PITCH, type Vec3, gridToWorld, projectPoint } from '../projection';
 
 /**
@@ -474,6 +475,35 @@ export interface Atmosphere {
    * the open top, so it sinks as deep as the gaps under the floor.
    */
   drop?: { color: number; opacity: number; layers: number; top: number; back?: number };
+  /**
+   * Soft floodlights per part of a map with two towers round a courtyard
+   * (`towerSpans`, see `floodPlacements`): a warm one over the front end, a
+   * cool one over the back end, the yard's own down in the drop. Spot lights
+   * with no shadows, on every quality, so `low` keeps the two halves. None
+   * on a map without a courtyard.
+   */
+  floods?: Flood[];
+}
+
+/**
+ * One floodlight (`Atmosphere.floods`): over the middle of its `part` (the
+ * front end's tower, the back end's, the yard between them, the campus
+ * `CAMPUS_OUT` grid units west or east of the map, or the foot of the front
+ * end's facade under the map's front edge), aimed at a
+ * point `shift` grid units off it and wide enough for a circle `radius` grid
+ * units round that, standing `from` grid units off the point it is aimed at.
+ * `height` is world units over the play floor for the towers and over the
+ * campus ground for the rest, whose floods hang under the play floor and
+ * never light it.
+ */
+export interface Flood {
+  part: 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
+  color: number;
+  intensity: number;
+  radius: number;
+  height: number;
+  from: { x: number; y: number };
+  shift?: { x: number; y: number };
 }
 
 /**
@@ -487,14 +517,15 @@ export interface Atmosphere {
  * middle of the interior walls (`core`, none without them); in each
  * light well (`wells`, see `lightWellSpots`); or over the ship tiles,
  * pulled `out` toward the room and `shift` along x like `inbox` (`ship`:
- * a lobby's wall brackets either side of the goods lift); or down in the
+ * a lobby's wall brackets either side of the goods lift) or the merge
+ * station, the same way (`merge`); or down in the
  * atrium's lobby over one of its story pieces (`lobby`, see `atriumPlan`):
  * the `piece`, pulled `out` toward the camera and `shift` along x,
  * `height` world units over the lobby floor (a museum spot on Mom's wagon),
  * none without an atrium.
  */
 export type AccentAnchor =
-  'inbox' | 'pager' | 'left' | 'right' | 'back' | 'core' | 'wells' | 'ship' | 'lobby';
+  'inbox' | 'pager' | 'left' | 'right' | 'back' | 'core' | 'wells' | 'ship' | 'merge' | 'lobby';
 
 export interface Accent {
   anchor: AccentAnchor;
@@ -1499,6 +1530,80 @@ const AUTUMN_MORNING: Atmosphere = {
   },
 };
 
+/**
+ * Autumn dusk between two towers (`monorepo`): a low peach sun from the left,
+ * behind the front end, so light mode glows warm white; the back end stands in
+ * the dusk's shade under its own cool blue-violet flood, a hint of violet where the
+ * branches merge and at the release gate, and the yard two storeys down
+ * floodlit like a pitch for its tug of war. The campus outside sinks into
+ * blue-violet haze. No leaves in the air: the picture is the two halves.
+ */
+const AUTUMN_DUSK: Atmosphere = {
+  sun: {
+    color: 0xffbf88,
+    intensity: 1.85,
+    // About 41° up, from the left and a little in front: hypot(6.4, 1.8) × tan 41° ≈ 5.8.
+    from: { x: -6.4, y: 1.8, height: 5.8, perMapSize: false },
+    reach: 0.8,
+    softness: 4,
+  },
+  sky: { sky: 0xc8c2cc, ground: 0x6c5e66, intensity: 0.6 },
+  // Low hides the accents and the ambient occlusion: a touch less sky keeps dark mode dark there.
+  lowSky: 0.62,
+  fill: { color: 0xc6c4e6, intensity: 0.45 },
+  environment: 0.18,
+  backdrop: { inner: 0x6d6796, outer: 0x2c3058 },
+  fog: { color: 0x5a5a8c, start: 3, span: 24 },
+  vignette: {
+    color: 0x1c1b3a,
+    opacity: 0.35,
+    inner: 0.7,
+    saturate: 1.15,
+    contrast: 1.05,
+    exposure: 1.2,
+    // The last of the sunset, low on the left behind the front end.
+    glow: { color: 0xffb27a, opacity: 0.2, x: 0, y: 0.3, reach: 0.35 },
+  },
+  floods: [
+    { part: 'fe', color: 0xffd9b0, intensity: 0.35, radius: 5, height: 9, from: { x: -2, y: 4 } },
+    {
+      part: 'be',
+      color: 0xa6b8ff,
+      intensity: 2.3,
+      radius: 8.5,
+      height: 9,
+      from: { x: 1.5, y: 5 },
+      shift: { x: -0.3, y: 1 },
+    },
+    {
+      part: 'yard',
+      color: 0xfff1d6,
+      intensity: 2,
+      radius: 5,
+      height: 2.7,
+      from: { x: 0, y: 0.6 },
+      shift: { x: 0, y: -0.6 },
+    },
+    // Up against the front end's facade and its logo, in shade of their own: never a ray above the floor.
+    {
+      part: 'facade',
+      color: 0xffe2c4,
+      intensity: 2.6,
+      radius: 3.2,
+      height: 2.7,
+      from: { x: 0, y: 4 },
+    },
+    // The lamplit campus two storeys down: warmer on the sunset's side.
+    { part: 'west', color: 0xffc79a, intensity: 4, radius: 9, height: 2.7, from: { x: 0, y: 0 } },
+    { part: 'east', color: 0xa9b4ff, intensity: 6, radius: 9, height: 2.7, from: { x: 0, y: 0 } },
+  ],
+  accents: [
+    // Over the station and just outside the gate, never over the floor players stand on.
+    { anchor: 'merge', color: 0xa98bff, intensity: 1.2, distance: 2.2, height: 1.25, out: 0.1 },
+    { anchor: 'ship', color: 0xa98bff, intensity: 2, distance: 2.6, height: 0.7, out: -0.9 },
+  ],
+};
+
 /** Presets per `MapLook.scene` id. */
 export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   garage: GOLDEN_HOUR,
@@ -1514,6 +1619,7 @@ export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   synergy: SUMMER_AFTERNOON,
   'the-reorg': SUMMER_DAY,
   'the-atrium': AUTUMN_MORNING,
+  monorepo: AUTUMN_DUSK,
 };
 
 /** The light and air for a scene id; the default for none or an unknown one. */
@@ -1608,6 +1714,36 @@ export function poolPlacements(
     );
     const radius = Math.max(pools.radius, (run.x1 - run.x0 + 1) / 2);
     return [{ position, target, angle: Math.atan2(radius, distance), intensity }];
+  });
+}
+
+/** How far outside the map's left and right edge the campus floods are aimed, in grid units. */
+const CAMPUS_OUT = 5;
+
+/** The two towers' floodlights (`Atmosphere.floods`): each spot's position, target and half-angle. */
+export function floodPlacements(
+  atmosphere: Atmosphere,
+  map: Pick<LevelMap, 'width' | 'height'> & Partial<Pick<LevelMap, 'tiles'>>,
+): { position: Vec3; target: Vec3; angle: number; flood: Flood }[] {
+  const spans = atmosphere.floods && map.tiles ? towerSpans(map as LevelMap) : null;
+  if (!spans) return [];
+  const { yard } = spans;
+  const middle = {
+    fe: { x: (yard.x0 - 0.5) / 2, y: (map.height - 1) / 2, ground: 0 },
+    be: { x: (yard.x1 + map.width - 0.5) / 2, y: (map.height - 1) / 2, ground: 0 },
+    yard: { x: (yard.x0 + yard.x1) / 2, y: (yard.y0 + yard.y1) / 2, ground: TOWERS_GROUND_Y },
+    west: { x: -0.5 - CAMPUS_OUT, y: (map.height - 1) / 2, ground: TOWERS_GROUND_Y },
+    facade: { x: (yard.x0 - 0.5) / 2, y: map.height - 0.5, ground: TOWERS_GROUND_Y },
+    east: { x: map.width - 0.5 + CAMPUS_OUT, y: (map.height - 1) / 2, ground: TOWERS_GROUND_Y },
+  };
+  return (atmosphere.floods ?? []).map((flood) => {
+    const at = middle[flood.part];
+    const x = at.x + (flood.shift?.x ?? 0);
+    const y = at.y + (flood.shift?.y ?? 0);
+    const target = gridToWorld(x, y, at.ground);
+    const position = gridToWorld(x + flood.from.x, y + flood.from.y, at.ground + flood.height);
+    const distance = Math.hypot(flood.from.x, flood.from.y, flood.height);
+    return { position, target, angle: Math.atan2(flood.radius, distance), flood };
   });
 }
 
@@ -2254,7 +2390,8 @@ function accentPoints(
     case 'wells':
       return wells.map((w) => ({ ...w.at, y: w.at.y + accent.height }));
     case 'inbox':
-    case 'ship': {
+    case 'ship':
+    case 'merge': {
       if (!map.tiles) return [];
       const full = map as LevelMap;
       const tiles = tilesOf(full, (t) => t === accent.anchor);
