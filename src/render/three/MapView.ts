@@ -328,7 +328,7 @@ export function buildMap(map: LevelMap, look: MapLook): MapView {
       key.startsWith('floor') ||
       key.startsWith('slab:') ||
       isWire(key);
-    root.add(...instances(model(), at, materials, !flat));
+    for (const mesh of instances(model(), at, materials, !flat)) root.add(mesh);
   }
   const belts = beltTops(map, dressing?.conveyor?.chevron);
   if (belts) root.add(belts.mesh);
