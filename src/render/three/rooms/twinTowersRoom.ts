@@ -6,8 +6,8 @@
  * outline per run, not a block per tile), the floor's dissolve as an ordered
  * dither, and the git graph as polylines over open floor: a blue branch from
  * the front end's inbox and a green one from the back end's, both into the
- * front of the merge station, and the violet line from there round the peace
- * table to the ship hatches. Placed from the map's own tiles, never at fixed
+ * front of the merge station, and the violet line from there under the peace
+ * table and down the seam to the ship hatches. Placed from the map's own tiles, never at fixed
  * coordinates. No three.js here, so it can be tested.
  */
 
@@ -84,17 +84,7 @@ export interface TwinTop {
 }
 
 /** Something on the camera side (+z face) of the wall on tile (x, y), centred at x. */
-export type TwinArt =
-  | 'pixels'
-  | 'matter'
-  | 'worksOn'
-  | 'theApi'
-  | 'makeItPop'
-  | 'makeItScale'
-  | 'trash'
-  | 'devNull'
-  | 'plan'
-  | 'rack';
+export type TwinArt = 'pixels' | 'matter' | 'worksOn' | 'theApi' | 'trash' | 'devNull' | 'rack';
 
 export interface TwinArtSpot {
   art: TwinArt;
@@ -133,6 +123,10 @@ export interface TwinRoom extends RoomPlan {
   gate: { x0: number; x1: number; y: number } | null;
   tops: TwinTop[];
   art: TwinArtSpot[];
+  /** The plan, inlaid in the integration room's front wall on the light side: the stretch of cap it has. */
+  planCap: { x0: number; x1: number; y: number } | null;
+  /** The dusk sun through the front end's windows: a parallelogram each, from the outer wall in. */
+  sun: Pt[][];
   /** The long graphics on the towers' front walls: their middle and length. */
   inlays: { tribe: Tribe; x: number; y: number; length: number }[];
   cat: { x: number; y: number } | null;
@@ -144,7 +138,7 @@ export const DITHER_PER_TILE = 4;
 export const DITHER_REACH = 2.5;
 /** How wide the branches are, and the line they merge into. */
 export const BRANCH_WIDTH = 0.14;
-export const MERGED_WIDTH = 0.2;
+export const MERGED_WIDTH = BRANCH_WIDTH * 1.3;
 
 /** The classic 4 × 4 ordered-dither thresholds. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
@@ -167,6 +161,8 @@ const EMPTY: TwinRoom = {
   gate: null,
   tops: [],
   art: [],
+  planCap: null,
+  sun: [],
   inlays: [],
   cat: null,
 };
@@ -326,19 +322,15 @@ function gitGraph(
   doors: readonly TwinDoor[],
 ): Branch[] {
   const merge = tilesOf(map, 'merge')[0];
-  const ships = tilesOf(map, 'ship');
   const table = tilesOf(map, 'counter');
   const inboxes = tilesOf(map, 'inbox');
   const fe = inboxes.find((t) => tribeAt(spans, t.x) === 'fe');
   const be = inboxes.find((t) => tribeAt(spans, t.x) === 'be');
   const feDoor = doors.find((d) => d.tribe === 'fe');
   const beDoor = doors.find((d) => d.tribe === 'be');
-  const ship = ships[0];
+  const ship = tilesOf(map, 'ship')[0];
   if (!merge || !ship || !fe || !be || !feDoor || !beDoor) return [];
   const front = merge.y + HALF;
-  const shipX = ships.reduce((s, t) => s + t.x, 0) / ships.length;
-  const shipY = ship.y - HALF;
-  const tableLeft = Math.min(merge.x, ...table.map((t) => t.x)) - HALF;
 
   // The keyboards on the tower's own floor (not in its back wall).
   const desks = (t: Tribe) =>
@@ -350,8 +342,6 @@ function gitGraph(
   const feRow = Math.max(...feDesks.map((k) => k.y)) + 1.2;
   const feLane = (feDoor.y0 + feDoor.y1) / 2 - 0.1;
   const feTurn = feDoor.x + 0.2 - (feLane - feRow);
-  const violetCol = tableLeft - 0.3;
-  const blueCol = violetCol - 0.5;
   const blueIn = merge.x - 0.3;
   const blue: Pt[] = [
     [fe.x + HALF, fe.y],
@@ -361,9 +351,7 @@ function gitGraph(
     [feCol + 0.6, feRow],
     [feTurn, feRow],
     [feDoor.x + 0.2, feLane],
-    [blueCol - 0.7, feLane],
-    [blueCol, feLane - 0.7],
-    [blueCol, front + 0.15 + (blueIn - blueCol)],
+    [blueIn - (feLane - front - 0.15), feLane],
     [blueIn, front + 0.15],
     [blueIn, front],
   ];
@@ -382,14 +370,15 @@ function gitGraph(
     [greenIn, front + 0.15],
     [greenIn, front],
   ];
-  // The merge: down between the branches, round the table's light end, out through the hatches.
+  // The merge: out of the merge station, over to the seam under the peace table (the bend is hidden
+  // there), and down the line between light and dark into the middle of the gate.
+  const seam = spans.seam;
+  const tableFront = Math.max(merge.y + 1, ...table.map((t) => t.y)) + HALF - 0.1;
   const violet: Pt[] = [
     [merge.x, front],
-    [merge.x, front + 0.3],
-    [violetCol, front + 0.3 + (merge.x - violetCol)],
-    [violetCol, shipY - 0.2 - (shipX - violetCol)],
-    [shipX, shipY - 0.2],
-    [shipX, shipY],
+    [merge.x, tableFront - (seam - merge.x)],
+    [seam, tableFront],
+    [seam, ship.y - HALF],
   ];
   const spawns = map.spawns;
   const clear = (p: Pt) =>
@@ -403,7 +392,7 @@ function gitGraph(
   return [
     branch('fe', blue, 0.55, 1.55),
     branch('be', green, 0.55, 1.55),
-    branch('merged', violet, 1.75, 1.3),
+    branch('merged', violet, 2.9, 2),
   ];
 }
 
@@ -440,6 +429,46 @@ function face(
     x: (lo + hi) / 2 + (a < middle ? -cut / 2 : cut / 2),
     half: (hi - lo + 1 - cut) / 2 - 0.04,
   };
+}
+
+/** A window's light on the floor: how wide along the wall, and how far it rakes in and down the map. */
+export const SUN = { width: 0.9, dx: 2.1, dy: 1.5 } as const;
+
+/**
+ * Three windows' light across the front end's floor, spread down the room
+ * from its outer wall; each slides along the wall until it is clear of the
+ * commits, the desks and the spawns.
+ */
+function sunPatches(map: LevelMap, room: Rect, graph: readonly Branch[]): Pt[][] {
+  const x0 = room.x0 - HALF;
+  const dots = graph.flatMap((b) => b.dots);
+  /** How far p is outside the patch starting at y, along the map's y (0 or less: inside). */
+  const outside = ([x, y]: Pt, top: number) => {
+    const lean = ((x - x0) / SUN.dx) * SUN.dy;
+    return Math.max(top + lean - y, y - (top + lean + SUN.width), x - (x0 + SUN.dx));
+  };
+  const solids = tilesOf(map, 'keyboard').flatMap(({ x, y }) =>
+    [-HALF, 0, HALF].flatMap((dx) => [-HALF, 0, HALF].map((dy): Pt => [x + dx, y + dy])),
+  );
+  const clear = (top: number) =>
+    dots.every((d) => outside(d, top) > 0.19) &&
+    solids.every((d) => outside(d, top) > 0) &&
+    map.spawns.every((s) => outside([s.x, s.y], top) > 0.4);
+  const span = room.y1 - room.y0 + 1 - SUN.width - SUN.dy;
+  return [0.21, 0.58, 0.92].flatMap((share) => {
+    const want = room.y0 - HALF + share * span;
+    const top = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7]
+      .map((k) => want + k * 0.1)
+      .find(clear);
+    if (top === undefined) return [];
+    const patch: Pt[] = [
+      [x0, top],
+      [x0 + SUN.dx, top + SUN.dy],
+      [x0 + SUN.dx, top + SUN.dy + SUN.width],
+      [x0, top + SUN.width],
+    ];
+    return [patch];
+  });
 }
 
 /** The plan of 5-3's room; a bare one for a map without a courtyard. */
@@ -538,15 +567,7 @@ export function twinTowersRoom(map: LevelMap): TwinRoom {
     y,
     out: x === 0 ? -1 : 1,
   }));
-  // The request in two languages, on the wall right behind each inbox on screen; the bins' labels.
-  for (const k of kiosks)
-    if (isWall(map, k.x, k.y - 1))
-      art.push({
-        art: k.tribe === 'fe' ? 'makeItPop' : 'makeItScale',
-        x: k.x,
-        y: k.y - 1,
-        half: 0.48,
-      });
+  // The bins' labels.
   for (const b of tilesOf(map, 'bin'))
     if (isWall(map, b.x, b.y - 1))
       art.push({
@@ -555,13 +576,14 @@ export function twinTowersRoom(map: LevelMap): TwinRoom {
         y: b.y - 1,
         half: 0.48,
       });
-  // The plan on the full wall end at the front end's door; a rack in the one at the back end's side.
+  // A rack in the full wall end at the back end's door.
   for (const d of doors) {
+    if (d.tribe === 'fe') continue;
     const ends = walls
       .filter((w) => w.x === d.x && w.y > 1 && wallKind(map, w.x, w.y) === 'high')
       .filter((w) => !isWall(map, w.x, w.y + 1) || wallKind(map, w.x, w.y + 1) !== 'high');
     const end = ends[ends.length - 1];
-    if (end) art.push({ art: d.tribe === 'fe' ? 'plan' : 'rack', x: end.x, y: end.y, half: 0.48 });
+    if (end) art.push({ art: 'rack', x: end.x, y: end.y, half: 0.48 });
   }
 
   const ships = tilesOf(map, 'ship');
@@ -574,6 +596,15 @@ export function twinTowersRoom(map: LevelMap): TwinRoom {
         }
       : null;
 
+  // The low wall left of the gate, less the gate's own post.
+  let planCap: TwinRoom['planCap'] = null;
+  if (gate) {
+    let x = gate.x0;
+    while (isWall(map, x - 1, gate.y)) x--;
+    if (gate.x0 - x >= 3) planCap = { x0: x - HALF, x1: gate.x0 - HALF - 0.34, y: gate.y };
+  }
+
+  const graph = gitGraph(map, spans, rooms, doors);
   const merge = tilesOf(map, 'merge')[0];
   const deskRow = (t: Tribe) =>
     Math.max(
@@ -594,7 +625,9 @@ export function twinTowersRoom(map: LevelMap): TwinRoom {
     rooms,
     doors,
     dither: ditherPixels(map, spans),
-    graph: gitGraph(map, spans, rooms, doors),
+    graph,
+    sun: sunPatches(map, rooms.fe, graph),
+    planCap,
     card: {
       x0: rooms.fe.x0 - 0.15,
       x1: rooms.fe.x0 + 3.25,

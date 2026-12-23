@@ -158,7 +158,7 @@ export const FLOOR_COLORS: Readonly<Record<FloorTheme, readonly [number, number]
   campusFloors: [0x94866f, 0x565c67],
   // The two towers: light mode's pale blue-grey tiles; the second dark mode's rubber,
   // lighter than it looks: it lies on the shadow side at dusk and must not turn into a hole.
-  monorepoFloors: [0x9fb0bf, 0x4a545f],
+  monorepoFloors: [0xa4b5c4, 0x4a545f],
 };
 
 /** Wall colors per theme: face and top. Caps stay darker than stations, so the eye goes to the stations. */
@@ -193,7 +193,7 @@ export const WALL_COLORS: Readonly<Record<WallTheme, { face: number; top: number
   // MONOLITH's campus: board-formed concrete and oak battens, capped with cool precast coping.
   campus: { face: 0xb9b5ad, top: 0x7a8088 },
   // The front-end tower's glossy white panels; the back-end tower brings its own charcoal steel.
-  twinTowers: { face: 0xdde5ec, top: 0x6383a2 },
+  twinTowers: { face: 0xdde5ec, top: 0x83a0bd },
 };
 
 /** Marks the room's warm lamps, which only `medium` and `high` quality light (see `Stage`). */
