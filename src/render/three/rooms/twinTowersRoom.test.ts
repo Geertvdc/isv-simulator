@@ -18,6 +18,7 @@ import {
   contour,
   frontInlayModel,
   gateModel,
+  planCapModel,
   spellable,
   triangles,
   twinFloorModel,
@@ -156,7 +157,22 @@ describe('the git graph', () => {
     expect(beside(ends(violet)[1], 'ship')).toBe(true);
   });
 
-  it('stays on open floor, its full width', () => {
+  it('leaves on the seam, between the ship hatches', () => {
+    const seam = plan.spans?.seam;
+    for (const [x, y] of violet?.points.slice(-2) ?? []) {
+      expect(x).toBe(seam);
+      expect(y).toBeGreaterThan(7);
+    }
+    const shipsAt = [-0.5, 0.5].map((d) =>
+      getTile(map, (seam ?? 0) + d, Math.round((violet?.points.at(-1)?.[1] ?? 0) + 0.1)),
+    );
+    expect(shipsAt).toEqual(['ship', 'ship']);
+    // Blue and green come in the same distance either side of the merge's middle.
+    const x = violet?.points[0]?.[0] ?? 0;
+    expect(x - (blue?.points.at(-1)?.[0] ?? 0)).toBeCloseTo((green?.points.at(-1)?.[0] ?? 0) - x);
+  });
+
+  it('stays on open floor, its full width, but where it passes under the peace table', () => {
     for (const b of plan.graph) {
       const w = (b.id === 'merged' ? MERGED_WIDTH : BRANCH_WIDTH) / 2 - 0.01;
       const points = walk(b.points);
@@ -176,6 +192,7 @@ describe('the git graph', () => {
           const near = [px - inset, px + inset].flatMap((qx) =>
             [py - inset, py + inset].map((qy) => getTile(map, Math.round(qx), Math.round(qy))),
           );
+          if (b.id === 'merged' && near.includes('counter')) continue;
           expect(near, `${b.id} at ${px.toFixed(2)},${py.toFixed(2)}`).toContain('floor');
         }
       });
@@ -201,9 +218,17 @@ describe('the git graph', () => {
     }
   });
 
+  it('keeps its commits apart', () => {
+    const dots = plan.graph.flatMap((b) => b.dots);
+    dots.forEach((a, i) => {
+      for (const c of dots.slice(i + 1))
+        expect(Math.hypot(a[0] - c[0], a[1] - c[1])).toBeGreaterThan(0.6);
+    });
+  });
+
   it('puts no commit under a spawn', () => {
     for (const b of plan.graph) {
-      expect(b.dots.length, b.id).toBeGreaterThan(1);
+      expect(b.dots.length, b.id).toBeGreaterThan(0);
       for (const [x, y] of b.dots)
         for (const s of map.spawns) expect(Math.hypot(x - s.x, y - s.y)).toBeGreaterThan(0.6);
     }
@@ -243,8 +268,58 @@ describe('the twin towers dressing', () => {
     }
   });
 
+  it('lets the sun in on the front end only, clear of the spawns', () => {
+    expect(plan.sun).toHaveLength(3);
+    for (const patch of plan.sun)
+      for (const [x, y] of patch) {
+        expect(x).toBeGreaterThanOrEqual(0.5);
+        expect(x).toBeLessThan(5.5);
+        expect(y).toBeGreaterThan(0.5);
+        expect(y).toBeLessThanOrEqual(10.5);
+      }
+  });
+
+  it('inlays the plan on the low wall left of the gate, inside its cap', () => {
+    const cap = plan.planCap;
+    if (!cap) throw new Error('no plan');
+    for (let x = Math.round(cap.x0 + 0.5); x < cap.x1; x++)
+      expect(wallKind(map, x, cap.y)).toBe('low');
+    const box = bounds(planCapModel(cap.x1 - cap.x0));
+    expect(box.min.x).toBeGreaterThanOrEqual(0);
+    expect(box.max.x).toBeLessThanOrEqual(cap.x1 - cap.x0 + 0.001);
+    expect(Math.max(-box.min.z, box.max.z)).toBeLessThan(0.5);
+    expect(box.max.y).toBeLessThan(0.02);
+  });
+
+  it('hangs both kiosk signs below the ticket card that floats over an inbox', () => {
+    const view = { width: 1440, height: 810 };
+    const pose = fitCamera3d(levelBox(map), view, roundInsets(view));
+    const signs = placed.filter((p) => p.key.startsWith('kioskSign'));
+    expect(signs).toHaveLength(2);
+    const tops = signs.map(
+      (p) => projectPoint(pose, { ...p.at, y: p.at.y + bounds(p.model()).max.y }).y,
+    );
+    for (const y of tops) expect(y).toBeGreaterThan(260);
+    expect(tops[0]).toBeCloseTo(tops[1] ?? 0, 0);
+  });
+
   it('can spell all its words', () => {
-    for (const t of ['PIXELS', 'MATTER', 'WORKS ON', 'THE API', 'MAKE IT', 'POP', 'SCALE', 'TRASH'])
+    for (const t of [
+      'PIXELS',
+      'MATTER',
+      'WORKS ON',
+      'THE API',
+      'MAKE IT',
+      'POP',
+      'SCALE',
+      'TRASH',
+      'BUILD',
+      'IT',
+      'PROFIT',
+      '???',
+      '>',
+      '123',
+    ])
       expect(spellable(t), t).toBe(true);
     expect(spellable('/dev/null')).toBe(true);
   });

@@ -7,6 +7,7 @@ import { AMBIENT_KEY } from '../atmosphere';
 import { type KitMaterials, type Model, kitMaterials } from '../kit';
 import { FRONT_WALL_HEIGHT, WALL_HEIGHT } from '../layout';
 import {
+  KIOSK_SIGN,
   TWIN_ART_MODELS,
   cardRugModel,
   ditherModel,
@@ -15,6 +16,9 @@ import {
   gateModel,
   gitGraphModel,
   kioskModel,
+  kioskSignModel,
+  planCapModel,
+  sunModel,
   noModel,
   slabEdgeModel,
   terminalFloorModel,
@@ -109,9 +113,22 @@ export const TWIN_TOWERS_ROOM: RoomDressing<TwinRoom> = {
         at: gridToWorld(t.x, t.y, WALL_HEIGHT + TOP_LIFT),
         yaw: 0,
       });
+    if (plan.sun.length > 0) ground('sun', () => sunModel(plan.sun));
+    if (plan.planCap) {
+      const { x0, x1, y } = plan.planCap;
+      place('inlay:plan', () => planCapModel(x1 - x0), {
+        at: gridToWorld(x0, y, FRONT_WALL_HEIGHT + TOP_LIFT),
+        yaw: 0,
+      });
+    }
     for (const i of plan.inlays)
       place(`inlay:${i.tribe}`, () => frontInlayModel(i.tribe, i.length), {
         at: gridToWorld(i.x, i.y, FRONT_WALL_HEIGHT + TOP_LIFT),
+        yaw: 0,
+      });
+    for (const k of plan.kiosks)
+      place(`kioskSign:${k.tribe}`, () => kioskSignModel(k.tribe), {
+        at: gridToWorld(k.x + k.out * KIOSK_SIGN.x, k.y + KIOSK_SIGN.z, KIOSK_SIGN.y),
         yaw: 0,
       });
     for (const k of plan.kiosks)

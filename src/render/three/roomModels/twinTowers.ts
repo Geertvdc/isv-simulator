@@ -48,7 +48,7 @@ const VIOLET_GLOW = tint(TRIBE.merged, -0.45);
 /** The branches in the floor: deep enough to read on the pale tiles, the same paint on both sides. */
 export const BRANCH_COLOR: Readonly<Record<Branch['id'], number>> = {
   fe: 0x3f8fe0,
-  be: 0x55b069,
+  be: 0x3f8f58,
   merged: TRIBE.merged,
 };
 /** The peace table's tops, one per tribe: darker than every station top. */
@@ -184,7 +184,7 @@ export const spellable = (text: string) => Array.from(text).every((ch) => ch in 
 /** How wide `text` runs, in pixels. */
 export const textWidth = (text: string) => text.length * 4 - 1;
 
-/** `text` on a face at depth `z` facing +z, centred on (x, y), a pixel `px` big; `glow` lights it. */
+/** `text` on a face at depth `z` facing +z, centred on (x, y), a pixel `px` wide and `py` high; `glow` lights it. */
 function letters(
   b: ModelBuilder,
   text: string,
@@ -194,6 +194,7 @@ function letters(
   px: number,
   color: number,
   glow = false,
+  py = px,
 ): void {
   const cols = textWidth(text);
   Array.from(text).forEach((ch, k) => {
@@ -205,12 +206,12 @@ function letters(
         while (e < 2 && glyph[r * 3 + e + 1] === '1') e++;
         const at: [number, number, number] = [
           x + (k * 4 + (c + e + 1) / 2 - cols / 2) * px,
-          y + (2 - r) * px,
+          y + (2 - r) * py,
           z,
         ];
         const w = (e - c + 1) * px;
-        if (glow) b.screen(w, px, color, { at });
-        else b.box(w, px, 0.012, color, { at }, 0);
+        if (glow) b.screen(w, py, color, { at });
+        else b.box(w, py, 0.012, color, { at }, 0);
         c = e;
       }
   });
@@ -368,6 +369,34 @@ export function ditherModel(pixels: readonly DitherPixel[]): Model {
         : mix(DARK_FLOOR, LIGHT_FLOOR, DITHER_SOFTEN + (0.5 - p.t) * 0.3);
     const g = new THREE.PlaneGeometry(s, s).applyMatrix4(FLAT);
     b.add(g, color, { at: [p.x, 0.007, p.y] });
+  }
+  return b.build();
+}
+
+const SUN_COLOR = 0xffd2a0;
+
+/** The dusk sun through the windows: each patch in two panes, laid see-through over floor and rug alike. */
+export function sunModel(patches: readonly (readonly Pt[])[]): Model {
+  const b = new ModelBuilder();
+  for (const [a, c, d, e] of patches) {
+    if (!a || !c || !d || !e) continue;
+    const at = (p: Pt, q: Pt, t: number): Pt => [
+      p[0] + (q[0] - p[0]) * t,
+      p[1] + (q[1] - p[1]) * t,
+    ];
+    // The mullion runs with the light, between two panes.
+    for (const [t0, t1] of [
+      [0, 0.46],
+      [0.54, 1],
+    ] as const) {
+      const pane = shapeOf([at(a, e, t0), at(c, d, t0), at(c, d, t1), at(a, e, t1)]);
+      b.add(
+        new THREE.ShapeGeometry(pane).applyMatrix4(FLAT),
+        SUN_COLOR,
+        { at: [0, 0.009, 0] },
+        'glass',
+      );
+    }
   }
   return b.build();
 }
@@ -633,6 +662,63 @@ export function frontInlayModel(tribe: Tribe, l: number): Model {
   return b.build();
 }
 
+/** The width of a word gap in the plan, in pixels. */
+const PLAN_GAP = 2.5;
+
+/**
+ * The plan inlaid in a cap `l` long, its left end at the origin, read from
+ * above: 1 BUILD IT > 2 ??? > 3 PROFIT in white, and the red arrow that
+ * takes 3 straight back to 1.
+ */
+export function planCapModel(l: number): Model {
+  const b = new ModelBuilder();
+  const flat = framed(b, [0, 0.002, 0], [-Math.PI / 2, 0, 0]);
+  const rows = [
+    ['1', 'BUILD', 'IT', '>', '2', '???'],
+    ['>', '3', 'PROFIT'],
+  ];
+  const width = (row: readonly string[]) =>
+    row.reduce((n, word) => n + textWidth(word), 0) + (row.length - 1) * PLAN_GAP;
+  const left = 0.42;
+  const px = (l - left - 0.06) / Math.max(...rows.map(width));
+  const py = 0.064;
+  const rowY = [0.24, -0.15] as const;
+  let end = left;
+  rows.forEach((row, k) => {
+    let x = left;
+    for (const word of row) {
+      const w = textWidth(word) * px;
+      letters(flat, word, x + w / 2, rowY[k] ?? 0, 0, px, 0xf4f8fb, false, py);
+      x += w + PLAN_GAP * px;
+    }
+    end = x;
+  });
+  // A darker bed under the words, so they read off the pale cap.
+  patch(b, { x0: 0.04, x1: l, y0: -0.46, y1: 0.47 }, 0.0012, 0x465c73, 0.12);
+  // Out behind PROFIT, back under it and up to the 1.
+  const red = 0xe0503f;
+  const back: Pt[] = [
+    [end, 0.15],
+    [end + 0.12, 0.15],
+    [end + 0.12, 0.4],
+    [0.17, 0.4],
+    [0.17, -0.24],
+    [0.26, -0.24],
+  ];
+  stroke(b, back, 0.055, 0.008, red);
+  lay(
+    b,
+    shapeOf([
+      [0.25, -0.36],
+      [0.39, -0.24],
+      [0.25, -0.12],
+    ]),
+    0.009,
+    red,
+  );
+  return b.build();
+}
+
 // ---- The doors of the story ----
 
 /**
@@ -652,6 +738,32 @@ export function kioskModel(tribe: Tribe): Model {
   b.screen(0.7, 0.035, glow, { at: [0, 0.86, -0.512] });
   b.screen(0.46, 0.035, glow, { at: [-0.12, 0.78, -0.512] });
   b.screen(0.58, 0.035, glow, { at: [-0.06, 0.7, -0.512] });
+  return b.build();
+}
+
+/** The kiosk signs' size, and how far out from the inbox's middle they hang. */
+export const KIOSK_SIGN = { w: 1.2, h: 0.74, x: 1.48, y: 0.6, z: 0.56 } as const;
+
+/**
+ * The kiosk's sign, facing the camera: a deep light box on the kiosk's
+ * outer side, below where the queue's ticket card floats, on an
+ * arm. The same request in two languages, the same size.
+ */
+export function kioskSignModel(tribe: Tribe): Model {
+  const b = new ModelBuilder();
+  const fe = tribe === 'fe';
+  const { w, h } = KIOSK_SIGN;
+  b.box(w, h, 0.16, fe ? WHITE : DARK_LIP, { at: [0, 0, -0.08] }, fe ? 0.07 : 0.01);
+  b.box(w - 0.07, h - 0.07, 0.02, fe ? BLUE : SCREEN_DARK, { at: [0, 0, 0.004] }, 0);
+  b.box(w * 0.7, 0.07, 0.08, fe ? 0x6f7f8e : SLOT, { at: [0, -h / 2 - 0.035, -0.08] }, 0);
+  // The arm that holds it, back to the kiosk.
+  b.box(0.7, 0.08, 0.06, fe ? 0x6f7f8e : DARK_LIP, {
+    at: [(fe ? 1 : -1) * (w / 2 + 0.2), -0.1, -0.12],
+  });
+  const color = fe ? 0xf4f8fb : tint(TRIBE.be, -0.3);
+  const word = fe ? 'POP' : 'SCALE';
+  letters(b, 'MAKE IT', 0, 0.19, 0.022, 0.037, color, !fe);
+  letters(b, word, 0, -0.13, 0.022, 0.056, color, !fe, 0.066);
   return b.build();
 }
 
@@ -683,8 +795,6 @@ export function gateModel(span: number): Model {
 
 const FACE = 0.5;
 const H = WALL_HEIGHT;
-/** The middle of the kiosks' signs. */
-const SIGN_Y = 1.22;
 
 /** The framed pieces' own plates; `half` is how far each may reach either side. */
 export const TWIN_ART_MODELS: Readonly<Record<TwinArt, (half: number) => Model>> = {
@@ -706,23 +816,6 @@ export const TWIN_ART_MODELS: Readonly<Record<TwinArt, (half: number) => Model>>
   },
   worksOn: (half) => darkSlogan('WORKS ON', half),
   theApi: (half) => darkSlogan('THE API', half),
-  // The kiosks' signs stand over the wall behind the inbox, clear of its mailbox.
-  makeItPop: (half) => {
-    const b = new ModelBuilder();
-    b.box(half * 2 + 0.2, 0.6, 0.07, BLUE, { at: [0, SIGN_Y, FACE + 0.03] }, 0.034);
-    letters(b, 'MAKE IT', 0, SIGN_Y + 0.17, FACE + 0.068, 0.033, WHITE);
-    letters(b, 'POP', 0, SIGN_Y - 0.09, FACE + 0.068, 0.062, WHITE);
-    return b.build();
-  },
-  makeItScale: (half) => {
-    const b = new ModelBuilder();
-    b.box(half * 2 + 0.2, 0.6, 0.07, DARK_LIP, { at: [0, SIGN_Y, FACE + 0.02] }, 0.006);
-    b.box(half * 2 + 0.14, 0.54, 0.07, SCREEN_DARK, { at: [0, SIGN_Y, FACE + 0.03] }, 0.006);
-    const c = tint(TRIBE.be, -0.4);
-    letters(b, 'MAKE IT', 0, SIGN_Y + 0.16, FACE + 0.07, 0.033, c, true);
-    letters(b, 'SCALE', 0, SIGN_Y - 0.09, FACE + 0.07, 0.05, c, true);
-    return b.build();
-  },
   trash: (half) => {
     const b = new ModelBuilder();
     b.box(half * 1.7, 0.26, 0.03, WHITE, { at: [0, 0.86, FACE + 0.02] }, 0);
@@ -735,7 +828,6 @@ export const TWIN_ART_MODELS: Readonly<Record<TwinArt, (half: number) => Model>>
     letters(b, '/dev/null', 0, 0.86, FACE + 0.038, 0.0245, tint(TRIBE.be, -0.5), true);
     return b.build();
   },
-  plan: planGraph,
   rack: rackFace,
 };
 
@@ -745,42 +837,6 @@ function darkSlogan(text: string, half: number): Model {
   // A blank steel plate, so the slots don't run through the letters.
   b.box(half * 2, px * 5 + 0.16, 0.02, 0x262b32, { at: [0, 0.64, FACE + 0.01] }, 0);
   letters(b, text, 0, 0.64, FACE + 0.024, px, tint(TRIBE.be, -0.45), true);
-  return b.build();
-}
-
-/** The plan, as a dependency graph: 1 needs 2 needs 3 needs 1. The cycle is drawn in red. */
-function planGraph(half: number): Model {
-  const b = new ModelBuilder();
-  b.box(half * 2, 0.86, 0.03, INK, { at: [0, 0.6, FACE + 0.02] }, 0);
-  const z = FACE + 0.04;
-  const nodes: [number, number, string, number][] = [
-    [0, 0.86, '1', TRIBE.fe],
-    [0.28, 0.4, '2', 0xd9b04a],
-    [-0.28, 0.4, '3', TRIBE.be],
-  ];
-  nodes.forEach(([x, y], i) => {
-    const [tx, ty] = nodes[(i + 1) % 3] ?? [0, 0];
-    const [dx, dy] = [tx - x, ty - y];
-    const len = Math.hypot(dx, dy);
-    const turn = Math.atan2(dy, dx);
-    b.box(
-      len - 0.24,
-      0.028,
-      0.008,
-      0xe06a5a,
-      { at: [x + dx / 2, y + dy / 2, z], rot: [0, 0, turn] },
-      0,
-    );
-    // The arrow head, just short of the next node.
-    const g = new THREE.CylinderGeometry(0.065, 0.065, 0.01, 3).rotateX(Math.PI / 2);
-    g.rotateZ(turn - Math.PI / 2);
-    const k = (len - 0.21) / len;
-    b.add(g, 0xe06a5a, { at: [x + dx * k, y + dy * k, z + 0.004] });
-  });
-  for (const [x, y, n, c] of nodes) {
-    b.cylinder(0.155, 0.155, 0.02, c, { at: [x, y, z + 0.004], rot: [Math.PI / 2, 0, 0] }, 24);
-    letters(b, n, x, y, z + 0.02, 0.042, INK);
-  }
   return b.build();
 }
 
@@ -804,4 +860,7 @@ function rackFace(half: number): Model {
 
 /** How many triangles a model has, for the tests. */
 export const triangles = (m: Model): number =>
-  [m.body, m.glow, m.glass].reduce((n, g) => n + (g ? g.getAttribute('position').count / 3 : 0), 0);
+  [m.body, m.glow, m.glass].reduce(
+    (n, g) => n + (g?.hasAttribute('position') ? g.getAttribute('position').count / 3 : 0),
+    0,
+  );
