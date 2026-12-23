@@ -11,6 +11,7 @@ import { REORG_ROOM } from './reorg';
 import { STAGE_SET_ROOM } from './stageSet';
 import { TOWER_ROOM } from './tower';
 import { UPPER_FLOORS_ROOM } from './upperFloors';
+import { TWIN_TOWERS_ROOM } from './twinTowers';
 import type { FloorDressing, RoomDressing } from './types';
 import { WAREHOUSE_ROOM } from './warehouse';
 
@@ -32,6 +33,7 @@ export const ROOMS: Partial<Record<WallTheme, RoomDressing>> = {
   boardroom: BOARDROOM_ROOM,
   reorg: REORG_ROOM,
   campus: CAMPUS_ROOM,
+  twinTowers: TWIN_TOWERS_ROOM,
 };
 
 /**

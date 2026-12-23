@@ -135,7 +135,7 @@ describe('the atrium', () => {
       if (t !== null && t !== 'void') expect(v.y).toBeLessThan(-0.7);
     }
     // It crowns over the floor's level, behind the map.
-    expect(Math.max(...points.map((v) => v.y))).toBeGreaterThan(1.2);
+    expect(points.reduce((top, v) => Math.max(top, v.y), -Infinity)).toBeGreaterThan(1.2);
   });
 
   it("keeps Prod's crown out from under the order cards", () => {
@@ -195,13 +195,13 @@ describe('the atrium', () => {
     }
   });
 
-  it('leaves Monorepo its default drops, belts and travelators', () => {
+  it('keeps its drops, belts and travelators off Monorepo, the other level with gaps', () => {
     const look = LEVEL_LOOKS['monorepo'];
     expect(look).toBeDefined();
     const dressing = look ? ROOMS[look.walls] : undefined;
-    expect(dressing && 'drops' in dressing).toBeFalsy();
-    expect(dressing && 'conveyor' in dressing).toBeFalsy();
-    expect(dressing && 'campus' in dressing).toBeFalsy();
+    expect(dressing).toBeDefined();
+    expect(dressing).not.toBe(ROOMS.campus);
+    expect(dressing?.conveyor).not.toBe(ATRIUM_CONVEYOR);
     expect(ROOMS.campus?.conveyor).toBe(ATRIUM_CONVEYOR);
   });
 });

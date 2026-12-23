@@ -113,6 +113,8 @@ export interface CampusLook {
 export interface ConveyorDressing {
   kind(map: LevelMap, x: number, y: number): string;
   model(kind: string): Model;
+  /** The color of the running chevrons on the belt at (x, y); left out, they are yellow. */
+  chevron?: (map: LevelMap, x: number, y: number) => number;
 }
 
 /** A room's dressing, for one wall theme. `P` is its own plan, with whatever its story needs. */
@@ -177,4 +179,12 @@ export interface RoomDressing<P extends RoomPlan = RoomPlan> {
    * an atrium); left out, `Mechanics` draws grey strips with arrows.
    */
   campus?(root: THREE.Group, map: LevelMap): CampusLook;
+  /**
+   * Builds the campus shuttle's own look under `root` (the cart, its track,
+   * its stops' lights and countdown), from the `shuttle` lift in
+   * `state.lifts`; left out, `Mechanics` draws a lit plate per stop. Same
+   * rules as `CampusLook`; which stop it stands at and when it is about to
+   * leave must read at a glance.
+   */
+  shuttle?(root: THREE.Group, map: LevelMap): CampusLook;
 }

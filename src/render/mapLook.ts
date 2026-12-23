@@ -15,6 +15,8 @@ import type { BlockTile } from '../sim/level';
  * floor of YOTTA Tower, the HQ: glass offices and meeting rooms off a corridor in a
  * heatwave (Back to Back), `campus` MONOLITH's old campus that YOTTA has just
  * bought: board-formed concrete and timber round a glass atrium (The Atrium).
+ * `twinTowers` the campus's front-end and back-end towers, one in light mode
+ * and one in dark mode, with the integration room between them (Monorepo).
  * A theme's room dressing, if it has one, is in `src/render/three/rooms/`.
  */
 export const WALL_THEMES = [
@@ -34,6 +36,7 @@ export const WALL_THEMES = [
   'boardroom',
   'reorg',
   'campus',
+  'twinTowers',
 ] as const;
 export type WallTheme = (typeof WALL_THEMES)[number];
 
@@ -51,7 +54,8 @@ export type WallTheme = (typeof WALL_THEMES)[number];
  * floor: the boardroom's carpet, the dev and ops sides' and the corridors',
  * `reorgFloors` the same floor mid-reorg: stripped carpet, the boardroom's
  * own carpet and the shipping lobby, `campusFloors` the campus's first floor:
- * YOTTA's moved-in wing and MONOLITH's leftover one either side of the atrium.
+ * YOTTA's moved-in wing and MONOLITH's leftover one either side of the atrium,
+ * `monorepoFloors` light mode dissolving into dark mode across the integration room.
  */
 export const FLOOR_THEMES = [
   'concrete',
@@ -70,6 +74,7 @@ export const FLOOR_THEMES = [
   'boardroomFloors',
   'reorgFloors',
   'campusFloors',
+  'monorepoFloors',
 ] as const;
 export type FloorTheme = (typeof FLOOR_THEMES)[number];
 
@@ -117,7 +122,8 @@ export const LEVEL_LOOKS: Readonly<Record<string, MapLook>> = {
   // The Atrium: MONOLITH's old campus, now YOTTA's, autumn morning; two wings across a glass atrium.
   'the-atrium': { walls: 'campus', floor: 'campusFloors', scene: 'the-atrium' },
   'design-sprint': { walls: 'wood', floor: 'concrete' },
-  monorepo: { walls: 'glass', floor: 'concrete' },
+  // Monorepo: the front-end tower in light mode, the back-end tower in dark mode, autumn dusk; one room to merge in.
+  monorepo: { walls: 'twinTowers', floor: 'monorepoFloors', scene: 'monorepo' },
   hackathon: { walls: 'plaster', floor: 'parquet' },
   // Lab levels have no chapter: they borrow a world.
   'lab-shapes': { walls: 'glass', floor: 'carpet', setting: 'scale-up' },

@@ -93,6 +93,8 @@ export class Mechanics {
   private readonly gatesLook: GatesLook | undefined;
   /** The room's own look for travelators, if its dressing has one (see `RoomDressing.campus`). */
   private readonly campusLook: CampusLook | undefined;
+  /** The room's own look for the campus shuttle, if its dressing has one (see `RoomDressing.shuttle`). */
+  private readonly shuttleLook: CampusLook | undefined;
 
   constructor(
     private readonly world: THREE.Scene,
@@ -104,6 +106,7 @@ export class Mechanics {
     this.movingLook = dressing?.movingTiles?.(this.root, map);
     this.gatesLook = dressing?.gates?.(this.root, map);
     this.campusLook = dressing?.campus?.(this.root, map);
+    this.shuttleLook = dressing?.shuttle?.(this.root, map);
     for (const mark of map.marks) {
       if (!WET_KINDS.has(mark.kind)) continue;
       const mesh = new THREE.Mesh(this.puddle, this.zoneMaterial);
@@ -132,6 +135,7 @@ export class Mechanics {
     }
     this.syncCampus(state, timeMs);
     this.campusLook?.sync(state, timeMs);
+    this.shuttleLook?.sync(state, timeMs);
   }
 
   private syncPuddles(state: GameState): void {
@@ -210,6 +214,7 @@ export class Mechanics {
   private syncLifts(state: GameState, timeMs: number): void {
     state.lifts.forEach((lift, li) => {
       if (hasDoors(lift)) return;
+      if (lift.kind === 'shuttle' && this.shuttleLook) return;
       const blink = Math.floor(timeMs / 200) % 2 === 0;
       lift.stops.forEach((cabin, floor) => {
         const key = `${li}:${floor}`;
@@ -474,6 +479,7 @@ export class Mechanics {
     this.movingLook?.destroy();
     this.gatesLook?.destroy();
     this.campusLook?.destroy();
+    this.shuttleLook?.destroy();
     this.world.remove(this.root);
     disposeTree(this.root);
     this.puddle.dispose();

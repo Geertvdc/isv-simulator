@@ -6,6 +6,7 @@ import { garageScene } from './garage';
 import { hotDeskingScene } from './hotDesking';
 import { hypergrowthScene } from './hypergrowth';
 import { middleManagementScene } from './middleManagement';
+import { monorepoScene } from './monorepo';
 import { onCallScene } from './onCall';
 import { openPlanScene } from './openPlan';
 import { seedRoundScene } from './seedRound';
@@ -34,4 +35,5 @@ export const SCENES: Readonly<Record<string, (map: LevelMap) => Scene>> = {
   synergy: synergyScene,
   'the-reorg': theReorgScene,
   'the-atrium': theAtriumScene,
+  monorepo: monorepoScene,
 };

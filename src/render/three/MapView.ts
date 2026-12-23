@@ -330,7 +330,7 @@ export function buildMap(map: LevelMap, look: MapLook): MapView {
       isWire(key);
     root.add(...instances(model(), at, materials, !flat));
   }
-  const belts = beltTops(map);
+  const belts = beltTops(map, dressing?.conveyor?.chevron);
   if (belts) root.add(belts.mesh);
   return {
     root,
@@ -442,9 +442,12 @@ function railingModel(): Model {
 }
 
 /** The belts' running surfaces: one instanced plane with a shared scrolling stripe texture. */
-function beltTops(map: LevelMap): { mesh: THREE.InstancedMesh; texture: THREE.Texture } | null {
+function beltTops(
+  map: LevelMap,
+  chevron?: (map: LevelMap, x: number, y: number) => number,
+): { mesh: THREE.InstancedMesh; texture: THREE.Texture } | null {
   if (map.conveyors.length === 0) return null;
-  const texture = beltTexture();
+  const texture = beltTexture(chevron ? '#ffffff' : undefined);
   const mesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(0.62, 1).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 }),
@@ -457,6 +460,7 @@ function beltTops(map: LevelMap): { mesh: THREE.InstancedMesh; texture: THREE.Te
   map.conveyors.forEach((c, i) => {
     const at = gridToWorld(c.x, c.y, STATION_HEIGHT + 0.004);
     q.setFromAxisAngle(up, facingYaw(c.dir));
+    if (chevron) mesh.setColorAt(i, new THREE.Color(chevron(map, c.x, c.y)));
     mesh.setMatrixAt(i, m.compose(new THREE.Vector3(at.x, at.y, at.z), q, one));
   });
   mesh.receiveShadow = true;
@@ -464,7 +468,7 @@ function beltTops(map: LevelMap): { mesh: THREE.InstancedMesh; texture: THREE.Te
 }
 
 /** Dark rubber with yellow chevrons pointing along +z (the belt's way), one per repeat. */
-function beltTexture(): THREE.Texture {
+function beltTexture(chevron = '#ffd166'): THREE.Texture {
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -473,7 +477,7 @@ function beltTexture(): THREE.Texture {
   if (ctx) {
     ctx.fillStyle = '#2b2f38';
     ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#ffd166';
+    ctx.strokeStyle = chevron;
     ctx.lineWidth = 7;
     ctx.beginPath();
     // Canvas y runs down; texture v runs up, and the plane's +v points along −z, so draw the chevron pointing down.
