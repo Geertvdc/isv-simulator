@@ -125,11 +125,19 @@ export function queueAnchor(map: LevelMap, queue: QueueKind): Vec3 | null {
   return anchor;
 }
 
+/** The middle of the queue's first group of touching tiles: a queue at both ends of the map has no useful middle. */
 function findQueueAnchor(map: LevelMap, queue: QueueKind): Vec3 | null {
   const tiles = tilesOf(map, QUEUE_TILE[queue]);
-  if (tiles.length === 0) return null;
-  const x = tiles.reduce((sum, t) => sum + t.x, 0) / tiles.length;
-  const y = tiles.reduce((sum, t) => sum + t.y, 0) / tiles.length;
+  const [first, ...rest] = tiles;
+  if (!first) return null;
+  // Tiles come in reading order, so one pass per tile grows the whole group.
+  const group = [first];
+  for (let pass = 0; pass < rest.length; pass++)
+    for (const t of rest)
+      if (!group.includes(t) && group.some((g) => Math.abs(g.x - t.x) + Math.abs(g.y - t.y) === 1))
+        group.push(t);
+  const x = group.reduce((sum, t) => sum + t.x, 0) / group.length;
+  const y = group.reduce((sum, t) => sum + t.y, 0) / group.length;
   return gridToWorld(x, y, STATION_HEIGHT);
 }
 

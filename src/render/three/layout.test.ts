@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseLevelMap } from '../../sim/level';
-import { GARAGE } from '../../sim/levels';
+import { GARAGE, MONOREPO, OPEN_PLAN } from '../../sim/levels';
 import { type GameState, createGame } from '../../sim/state';
 import type { Ticket } from '../../sim/tickets';
 import { fitCamera3d, projectPoint, screenToGround } from '../projection';
@@ -116,6 +116,14 @@ describe('3D layout', () => {
     if (!first || !second) throw new Error('not placed');
     expect(first.pos.y).toBeGreaterThan(second.pos.y);
     expect(placed.map((p) => p?.visible)).toEqual([true, true, true, true, false, false]);
+  });
+
+  it('stacks the queue on the first inbox when they stand apart, between them when they touch', () => {
+    // Monorepo: one inbox per tower, the courtyard between them.
+    expect(queueAnchor(MONOREPO.map, 'feature')).toMatchObject({ x: 0, z: 2 });
+    const [a, b] = tilesOf(OPEN_PLAN.map, 'inbox');
+    if (!a || !b) throw new Error('no inboxes');
+    expect(queueAnchor(OPEN_PLAN.map, 'feature')?.x).toBe((a.x + b.x) / 2);
   });
 
   it('picks a wall from a point high on its front face, seen through the real camera', () => {
