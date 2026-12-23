@@ -63,15 +63,19 @@ export function shuttlePose(state: GameState, lift: Lift): ShuttlePose {
   };
 }
 
-const SIGNAL_COLOR: Readonly<Record<StopSignal, number>> = {
+/** The bar across a stop's signal head. */
+const BAR_COLOR: Readonly<Record<StopSignal, number>> = {
   board: 0x35c95c,
   leaving: 0xff9a1f,
-  away: 0x4a535e,
-  broken: 0xe0402c,
+  away: 0xd63a2a,
+  broken: 0xd63a2a,
 };
+/** The floor frame round a stop where the cart isn't. */
+const FRAME_AWAY = 0x6a7683;
 
 interface StopLook {
-  light: THREE.MeshBasicMaterial;
+  bar: THREE.MeshBasicMaterial;
+  frame: THREE.MeshBasicMaterial;
   digits: Map<string, THREE.Object3D>;
 }
 
@@ -95,30 +99,30 @@ class ShuttleLook implements CampusLook {
     if (!plan?.track) return;
     const { z, stops } = plan.track;
     for (const x of stops) {
-      const light = new THREE.MeshBasicMaterial({ toneMapped: false });
-      const frame = new THREE.Mesh(stopFrameGeometry(), light);
+      const bar = new THREE.MeshBasicMaterial({ toneMapped: false });
+      const frameLight = new THREE.MeshBasicMaterial({ toneMapped: false });
+      const frame = new THREE.Mesh(stopFrameGeometry(), frameLight);
       frame.position.set(x, 0.022, z);
       const head = new THREE.Group();
       const at = signalAt(plan, x, z);
       head.position.set(at.x, SIGNAL_Y, at.z);
       head.rotation.x = SIGNAL_TILT;
-      const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20), light);
-      lamp.position.set(0, 0.29, 0.075);
+      const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.07), bar);
+      lamp.position.set(0, 0.32, 0.075);
       head.add(lamp);
       const digits = new Map<string, THREE.Object3D>();
       for (const [ch, color] of [
         ['3', 0x35c95c],
         ['2', 0x35c95c],
         ['1', 0xd97a14],
-        ['-', 0x39414a],
       ] as const) {
-        const digit = meshOf(digitModel(ch, 0.1, color), this.materials);
-        digit.position.set(0, -0.11, 0.075);
+        const digit = meshOf(digitModel(ch, 0.085, color), this.materials);
+        digit.position.set(0, -0.08, 0.075);
         head.add(digit);
         digits.set(ch, digit);
       }
       this.group.add(frame, head);
-      this.stops.push({ light, digits });
+      this.stops.push({ bar, frame: frameLight, digits });
     }
   }
 
@@ -130,11 +134,13 @@ class ShuttleLook implements CampusLook {
     this.cart.position.set(pose.x, 0, pose.y);
     this.stops.forEach((stop, i) => {
       const signal = pose.signals[i] ?? 'away';
-      stop.light.color.setHex(SIGNAL_COLOR[signal]);
+      stop.bar.color.setHex(BAR_COLOR[signal]);
+      stop.frame.color.setHex(signal === 'away' ? FRAME_AWAY : BAR_COLOR[signal]);
       // The last second blinks: four times, off for a third of each.
-      if (signal === 'leaving' && state.tick % 15 >= 10) stop.light.color.multiplyScalar(0.45);
+      if (signal === 'leaving' && state.tick % 15 >= 10)
+        for (const light of [stop.bar, stop.frame]) light.color.multiplyScalar(0.45);
       const here = signal === 'board' || signal === 'leaving';
-      const shown = here && pose.seconds !== null ? String(Math.min(3, pose.seconds)) : '-';
+      const shown = here && pose.seconds !== null ? String(Math.min(3, pose.seconds)) : '';
       for (const [ch, digit] of stop.digits) digit.visible = ch === shown;
     });
   }

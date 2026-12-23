@@ -14,7 +14,16 @@ import { TOWERS_CONVEYOR, towersDrops } from './drops';
 import { TOWERS_GROUND_Y } from './levels';
 import { towersLife } from './life';
 import { GRIP_Z, cableModel, cartModel, pullerModel } from './models';
-import { TUG_GOAL, conflictDays, mailAt, tugLean, tugSway, yardPlan } from './plan';
+import {
+  HANDS,
+  TUG_GOAL,
+  conflictDays,
+  mailAt,
+  TUG_LEAN,
+  tugStance,
+  tugSway,
+  yardPlan,
+} from './plan';
 import { LOADED_DASH_TICKS, shuttlePose, towersShuttle } from './shuttle';
 
 const map = MONOREPO.map;
@@ -52,10 +61,11 @@ function tug(t: number): { people: THREE.Vector3[][]; cable: THREE.Vector3[] } {
   const sway = tugSway(t);
   return {
     people: plan.tug.people.map((who) => {
-      const turn = new THREE.Euler(0, who.out < 0 ? 0 : Math.PI, tugLean(sway * who.out), 'YXZ');
+      const { lean, step } = tugStance(sway * who.out);
+      const turn = new THREE.Euler(0, who.out < 0 ? 0 : Math.PI, lean, 'YXZ');
       const at = new THREE.Matrix4()
         .makeRotationFromEuler(turn)
-        .setPosition(who.x, TOWERS_GROUND_Y, plan.tug.z);
+        .setPosition(who.x + who.out * step, TOWERS_GROUND_Y, plan.tug.z);
       return points(pullerModel(who.tribe, who.look), at);
     }),
     cable: points(
@@ -134,9 +144,16 @@ describe('the courtyard', () => {
   });
 
   it('leans the winning side back and pulls the losing side up', () => {
-    expect(tugLean(0.3)).toBeGreaterThan(tugLean(0));
-    expect(tugLean(-0.3)).toBeLessThan(tugLean(0));
-    expect(tugLean(-0.34)).toBeGreaterThan(-0.1);
+    expect(tugStance(0.3).lean).toBeGreaterThan(tugStance(0).lean);
+    expect(tugStance(-0.3).lean).toBeLessThan(tugStance(0).lean);
+    for (const t of SECONDS) {
+      const { lean, step } = tugStance(tugSway(t));
+      expect(lean).toBeGreaterThanOrEqual(TUG_LEAN.min);
+      expect(lean).toBeLessThanOrEqual(TUG_LEAN.max);
+      // Hands on the cable: the feet make up for what the lean doesn't.
+      const hands = HANDS.height * Math.sin(lean) - HANDS.reach * Math.cos(lean);
+      expect(step + hands).toBeCloseTo(tugSway(t));
+    }
   });
 
   it('counts to 1 now and then and always falls back to 0', () => {
@@ -199,7 +216,8 @@ describe('the belts', () => {
   it('never stand up in front of a ticket', () => {
     for (const kind of ['fe:mid', 'fe:tail', 'be:mid', 'be:tail', 'merge'])
       for (const v of points(TOWERS_CONVEYOR.model(kind), new THREE.Matrix4()))
-        expect(v.y).toBeLessThanOrEqual(STATION_HEIGHT + 0.06);
+        // The merge arrow stands at the back, behind the belt itself.
+        if (kind !== 'merge' || v.z > -0.31) expect(v.y).toBeLessThanOrEqual(STATION_HEIGHT + 0.06);
   });
 });
 
