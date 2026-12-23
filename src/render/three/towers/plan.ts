@@ -74,7 +74,7 @@ export function yardPlan(map: LevelMap): YardPlan | null {
     back: YARD_BACK,
     front: y1,
     seam,
-    tug: { z: y0 - 2.2, grip: 0.81, people },
+    tug: { z: y0 - 2.25, grip: 0.68, people },
     board: {
       at: { x: x1 - 0.15 - width / 2, y: TOWERS_GROUND_Y + 0.12, z: YARD_BACK + 1.45 },
       width,
@@ -82,9 +82,9 @@ export function yardPlan(map: LevelMap): YardPlan | null {
       lean: 0.6,
     },
     phone: {
-      from: { x: x0 + 0.08, y: 1.8, z: y0 - 0.95 },
-      to: { x: x1 - 0.08, y: 2.65, z: y0 - 0.95 },
-      sag: 0.14,
+      from: { x: x0 + 0.08, y: 1.16, z: y0 - 0.95 },
+      to: { x: x1 - 0.08, y: 3.0, z: y0 - 0.95 },
+      sag: 0.05,
     },
     plane: {
       from: { x: x0 + 0.2, y: -0.7, z: y0 - 2.6 },
@@ -103,18 +103,24 @@ export function tugSway(t: number): number {
 }
 
 /** Where a puller's hands are in their own space: this far in front of the feet, this high. */
-export const HANDS = { reach: 0.32, height: 0.74 } as const;
+export const HANDS = { reach: 0.18, height: 0.66 } as const;
+const ARM = Math.hypot(HANDS.reach, HANDS.height);
+
+/** The least and the most anyone leans back, radians: more reads as lying down from the high camera. */
+export const TUG_LEAN = { min: (8 * Math.PI) / 180, max: (26 * Math.PI) / 180 } as const;
+/** The pull at which they lean the most (a bit over the most the cable sways). */
+const FULL_PULL = 0.34;
 
 /**
- * How far someone leans back (radians) with the cable `pulled` toward their
- * own side: their feet stay put and their hands stay on the cable, so the
- * winning side lies back and the losing side is dragged upright.
+ * How someone stands with the cable `pulled` toward their own side: how far
+ * they lean back, and how far their feet are dragged along (toward their own
+ * side) so that their hands stay on the cable.
  */
-export function tugLean(pulled: number): number {
-  const r = Math.hypot(HANDS.reach, HANDS.height);
-  const rest = Math.atan2(HANDS.reach, HANDS.height);
-  // With no pull the hands are right over their feet.
-  return rest + Math.asin(Math.max(-1, Math.min(1, pulled / r)));
+export function tugStance(pulled: number): { lean: number; step: number } {
+  const f = Math.max(-1, Math.min(1, pulled / FULL_PULL));
+  const lean = (TUG_LEAN.min + TUG_LEAN.max) / 2 + (f * (TUG_LEAN.max - TUG_LEAN.min)) / 2;
+  const hands = ARM * Math.sin(lean - Math.atan2(HANDS.reach, HANDS.height));
+  return { lean, step: pulled - hands };
 }
 
 /** The days on the board at `t` seconds: a 1 for a moment now and then, then back to 0. */

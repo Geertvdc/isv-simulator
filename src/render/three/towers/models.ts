@@ -161,7 +161,6 @@ const DIGITS: Readonly<Record<string, string>> = {
   '1': '010110010010111',
   '2': '111001111100111',
   '3': '111001111001111',
-  '-': '000000111000000',
 };
 
 /** Digit `ch` in lit pixels of `px`, centred on the origin, facing +z. */
@@ -199,7 +198,7 @@ const HAIRS = [0x3a2a22, 0x1d1a1c, 0xb8683a];
 export function pullerModel(tribe: 'fe' | 'be', look: number): Model {
   const b = new ModelBuilder();
   const hoodie = tribe === 'fe' ? 0x2566c8 : 0x2f9d4e;
-  const legs = tribe === 'fe' ? 0x2c3a55 : 0x8b96a3;
+  const legs = tribe === 'fe' ? 0x2c3a55 : 0x4a5563;
   const skin = SKINS[(look + (tribe === 'be' ? 1 : 0)) % SKINS.length] ?? 0xf0c39c;
   const hair = HAIRS[(look * 2 + (tribe === 'be' ? 1 : 0)) % HAIRS.length] ?? 0x3a2a22;
   // One leg braced forward, one under them.
@@ -221,11 +220,11 @@ export function pullerModel(tribe: 'fe' | 'be', look: number): Model {
   // Both arms out to the cable, which runs past their front.
   const reach = HANDS.reach;
   for (const [z, x] of [
-    [0.2, reach + 0.08],
-    [-0.2, reach - 0.08],
+    [0.2, reach + 0.13],
+    [-0.2, reach - 0.1],
   ] as const) {
-    const from = new THREE.Vector3(0.04, 0.8, z);
-    const to = new THREE.Vector3(x, HANDS.height, tribe === 'fe' ? GRIP_Z : -GRIP_Z);
+    const from = new THREE.Vector3(0.04, 0.82, z);
+    const to = new THREE.Vector3(x, HANDS.height, (tribe === 'fe' ? 1 : -1) * (GRIP_Z + 0.03));
     const at = from.clone().lerp(to, 0.5);
     const turn = new THREE.Euler().setFromQuaternion(
       new THREE.Quaternion().setFromUnitVectors(
@@ -237,13 +236,13 @@ export function pullerModel(tribe: 'fe' | 'be', look: number): Model {
       at: [at.x, at.y, at.z],
       rot: [turn.x, turn.y, turn.z],
     });
-    b.sphere(0.085, skin, { at: [to.x, to.y, to.z] });
+    b.sphere(0.09, skin, { at: [to.x, to.y, to.z] });
   }
   return b.build();
 }
 
 /** The cable runs this far in front (+z) of the pullers' middles. */
-export const GRIP_Z = 0.1;
+export const GRIP_Z = 0.26;
 
 /** The fat network cable, blue to the left and green to the right, a plug-like knot in the middle; the knot at the origin. */
 export function cableModel(plan: YardPlan): Model {
@@ -252,30 +251,32 @@ export function cableModel(plan: YardPlan): Model {
   const last = Math.max(...plan.tug.people.map((p) => Math.abs(p.x - plan.seam)));
   for (const side of [-1, 1] as const) {
     const color = side < 0 ? 0x6db4f7 : 0x86e89a;
-    // Taut to the last pair of hands, then down to the ground behind them.
-    const end = last + 0.22;
+    // Taut to the last pair of hands, then down behind them and round on the ground.
+    const end = last + 0.3;
+    const ground = -grip + 0.08;
     const curve = new THREE.CatmullRomCurve3(
       (
         [
-          [0.2, 0],
-          [end * 0.5, -0.02],
-          [end, 0],
-          [end + 0.3, -grip * 0.55],
-          [end + 0.5, -grip + 0.09],
-          [plan.x1 - plan.seam - 0.35, -grip + 0.08],
+          [0.2, 0, 0],
+          [end * 0.5, -0.01, 0],
+          [end, 0, 0],
+          [end + 0.22, -0.2, 0],
+          [end + 0.34, ground, 0.02],
+          [end + 0.16, ground, 0.12],
+          [end - 0.3, ground, 0.1],
         ] as const
-      ).map(([x, y]) => new THREE.Vector3(side * x, y, 0)),
+      ).map(([x, y, z]) => new THREE.Vector3(side * x, y, z)),
       false,
       'catmullrom',
-      0.2,
+      0.35,
     );
-    b.add(new THREE.TubeGeometry(curve, 40, 0.1, 10), color, {});
+    b.add(new THREE.TubeGeometry(curve, 60, 0.07, 10), color, {});
     // A pale strand winding round it.
     const strand = Array.from({ length: 120 }, (_, k) => {
       const u = (k / 119) * 0.62;
       const p = curve.getPoint(u);
       const a = u * 60;
-      return new THREE.Vector3(p.x, p.y + Math.sin(a) * 0.094, Math.cos(a) * 0.094);
+      return new THREE.Vector3(p.x, p.y + Math.sin(a) * 0.062, Math.cos(a) * 0.062);
     });
     b.add(
       new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strand), 160, 0.022, 5),
@@ -310,16 +311,40 @@ export function telephoneModel(plan: YardPlan): Model {
     [from, 1],
     [to, -1],
   ] as const) {
-    b.cylinder(
-      0.12,
-      0.12,
-      0.28,
-      0xb9c2ca,
-      { at: [end.x + dir * 0.1, end.y, end.z], rot: [0, 0, Math.PI / 2] },
-      14,
+    // The mouth points out at its tower, turned up and round to the camera so the opening shows.
+    const mouth = new THREE.Vector3(-dir * 0.62, 0.35, 0.7).normalize();
+    const turn = new THREE.Euler().setFromQuaternion(
+      new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), mouth),
     );
-    flat(b, 0.1, 0.12, 0.25, dir > 0 ? 0x2f6fc4 : TRIBE.be, [end.x + dir * 0.1, end.y, end.z]);
-    flat(b, 0.05, end.y + 0.1, 0.05, STEEL, [end.x, (end.y - 0.1) / 2, end.z]);
+    const rot: V3 = [turn.x, turn.y, turn.z];
+    const along = (d: number): V3 => [
+      end.x + dir * CAN.inset + mouth.x * d,
+      end.y + mouth.y * d,
+      end.z + mouth.z * d,
+    ];
+    b.cylinder(CAN.r, CAN.r, CAN.length, 0xb9c2ca, { at: along(0), rot }, 18);
+    b.cylinder(
+      CAN.r + 0.008,
+      CAN.r + 0.008,
+      CAN.length * 0.5,
+      dir > 0 ? 0x2f7fe0 : 0x4cc468,
+      { at: along(-0.02), rot },
+      18,
+    );
+    b.cylinder(CAN.r + 0.02, CAN.r + 0.02, 0.03, 0xe4e9ee, { at: along(CAN.length / 2), rot }, 18);
+    b.cylinder(
+      CAN.r - 0.025,
+      CAN.r - 0.025,
+      0.012,
+      0x15191f,
+      { at: along(CAN.length / 2 + 0.014), rot },
+      18,
+    );
+    flat(b, 0.05, end.y + 0.1, 0.05, STEEL, [
+      end.x + dir * CAN.inset,
+      (end.y - 0.1) / 2,
+      end.z - 0.1,
+    ]);
   }
   // The tag, over light mode, clear of the board.
   const at = point(API_TAG);
@@ -329,7 +354,9 @@ export function telephoneModel(plan: YardPlan): Model {
   return b.build();
 }
 
-const API_TAG = 0.27;
+const API_TAG = 0.29;
+/** The tin cans: their radius, length, and how far their middle hangs inside the yard. */
+const CAN = { r: 0.2, length: 0.42, inset: 0.2 };
 const apiPixels = (px: number) => pixelText('API', px);
 
 /** The paper plane, nose along +x. */
@@ -398,7 +425,7 @@ export function beltBody(kind: string): Model {
   return b.build();
 }
 
-/** Where both belts end over the merge station: open to both sides, a violet stop at the back, a chute lip at the front. */
+/** Where both belts end over the merge station: open to both sides, a violet stop with a big arrow at the back, a chute lip at the front. */
 function mergeEnd(b: ModelBuilder): Model {
   flat(b, 1, 0.1, 1, 0x3b3f4c, [0, 0, 0]);
   flat(b, 1, BELT_TOP - 0.09, 1, 0x20242b, [0, (BELT_TOP - 0.02) / 2 + 0.02, 0]);
@@ -414,6 +441,22 @@ function mergeEnd(b: ModelBuilder): Model {
     );
   b.box(1, 0.5, 0.17, 0x5a5570, { at: [0, 0.33, -0.4] }, 0);
   lit(b, 1, 0.012, 0.04, 0x6f50cc, [0, BELT_TOP + 0.037, -0.4]);
+  // One big arrow standing behind the belts' end, down into the merge station.
+  const arrow = new THREE.Shape()
+    .moveTo(0, -0.24)
+    .lineTo(0.25, 0.03)
+    .lineTo(0.1, 0.03)
+    .lineTo(0.1, 0.24)
+    .lineTo(-0.1, 0.24)
+    .lineTo(-0.1, 0.03)
+    .lineTo(-0.25, 0.03)
+    .lineTo(0, -0.24);
+  b.add(
+    new THREE.ShapeGeometry(arrow),
+    0x5f2fd0,
+    { at: [0, BELT_TOP + 0.27, -0.5], rot: [-0.7, 0, 0] },
+    'glow',
+  );
   for (const side of [-1, 1] as const)
     flat(b, 0.17, 0.05, 0.17, side < 0 ? 0xc3ccd5 : 0x3b434d, [side * 0.4, BELT_TOP + 0.01, 0.4]);
   return b.build();
@@ -438,7 +481,11 @@ export function trackModel(plan: YardPlan, z: number): Model {
 /** The cart's deck lies this high: riders stand on it with their feet at 0. */
 export const DECK_TOP = 0.03;
 
-/** The shuttle: a low open cart, its left half light mode and its right half dark mode, open at both ends. */
+/** How high the cart's sides and its grab hoops are. */
+const CART_SIDE = 0.34;
+export const HOOP = 0.55;
+
+/** The shuttle: an open cart, its left half light mode and its right half dark mode, open at both ends. */
 export function cartModel(): Model {
   const b = new ModelBuilder();
   for (const side of [-1, 1] as const) {
@@ -450,8 +497,12 @@ export function cartModel(): Model {
     // The tribe's stripe across the deck's outer end.
     flat(b, 0.06, 0.006, 0.7, line, [side * 0.36, DECK_TOP + 0.003, 0]);
     for (const z of [-0.41, 0.41]) {
-      b.box(0.43, 0.2, 0.07, shell, { at: [x, 0.13, z] }, 0);
-      flat(b, 0.43, 0.035, 0.09, line, [x, 0.245, z]);
+      b.box(0.43, CART_SIDE, 0.07, shell, { at: [x, CART_SIDE / 2 + 0.02, z] }, 0);
+      flat(b, 0.43, 0.04, 0.09, line, [x, CART_SIDE + 0.03, z]);
+      // The hoop, along the side so nobody walks through it.
+      for (const post of [0.05, 0.38])
+        flat(b, 0.05, HOOP - CART_SIDE, 0.05, line, [side * post, (HOOP + CART_SIDE) / 2, z]);
+      flat(b, 0.38, 0.05, 0.05, line, [x, HOOP - 0.025, z]);
     }
     // Under the deck: the running gear on the rails.
     flat(b, 0.12, 0.1, 0.7, 0x20242b, [side * 0.26, -0.05, 0]);

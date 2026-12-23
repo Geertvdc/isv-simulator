@@ -23,7 +23,7 @@ import {
   type YardPlan,
   conflictDays,
   mailAt,
-  tugLean,
+  tugStance,
   tugSway,
   yardPlan,
 } from './plan';
@@ -43,7 +43,7 @@ class YardLife implements CampusLook {
   private readonly probe = new THREE.Object3D();
   private readonly materials: KitMaterials = kitMaterials();
   private readonly plan: YardPlan | null;
-  private readonly pullers: { who: TugPerson; body: THREE.Group }[] = [];
+  private readonly pullers: { who: TugPerson; body: THREE.Group; shade: THREE.Mesh }[] = [];
   private readonly cable: THREE.Group | null = null;
   private readonly days: THREE.Group[] = [];
   private readonly mail: { plane: THREE.Group; ball: THREE.Group } | null = null;
@@ -57,12 +57,25 @@ class YardLife implements CampusLook {
     this.plan = plan;
     if (!plan) return;
 
+    // A patch of shade under each pair of feet, so they stand on the ground.
+    const foot = new THREE.CircleGeometry(0.25, 24).rotateX(-Math.PI / 2).scale(1, 1, 0.56);
+    const dark = new THREE.MeshBasicMaterial({
+      color: 0x05070c,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    });
     for (const who of plan.tug.people) {
       const body = this.add(pullerModel(who.tribe, who.look));
       body.position.set(who.x, TOWERS_GROUND_Y, plan.tug.z);
       // Everyone faces the line; the model faces +x.
       body.rotation.order = 'YXZ';
-      this.pullers.push({ who, body });
+      body.rotation.y = who.out < 0 ? 0 : Math.PI;
+      const shade = new THREE.Mesh(foot, dark);
+      // Over the paving and its tape, under their shoes.
+      shade.position.set(who.x, TOWERS_GROUND_Y + 0.02, plan.tug.z + 0.1);
+      this.group.add(shade);
+      this.pullers.push({ who, body, shade });
     }
     this.cable = this.add(cableModel(plan));
 
@@ -99,9 +112,11 @@ class YardLife implements CampusLook {
       TOWERS_GROUND_Y + plan.tug.grip,
       plan.tug.z + GRIP_Z,
     );
-    for (const { who, body } of this.pullers) {
-      body.rotation.y = who.out < 0 ? 0 : Math.PI;
-      body.rotation.z = tugLean(sway * who.out);
+    for (const { who, body, shade } of this.pullers) {
+      const { lean, step } = tugStance(sway * who.out);
+      body.position.x = who.x + who.out * step;
+      body.rotation.z = lean;
+      shade.position.x = body.position.x - who.out * 0.1;
     }
 
     const days = conflictDays(t);
