@@ -158,8 +158,8 @@ function mono(text: string, cell: (u: number, v: number, w: number) => void): vo
  * boosted glow (`GLOW_BOOST`) brings it back to just under white, bright
  * but below the bloom threshold.
  */
-function lit(color: number): number {
-  return new THREE.Color(color).multiplyScalar(0.33).getHex();
+function lit(color: number, k = 0.33): number {
+  return new THREE.Color(color).multiplyScalar(k).getHex();
 }
 
 // ---- The front end's façade and logo ----
@@ -186,7 +186,7 @@ export function lightFacade(len: number, h: number, quiet: readonly [number, num
           const n = noise(i, r, 11);
           if (n < (inQuiet ? 0.1 : 0.06)) continue;
           const color = inQuiet
-            ? nth([0xf2f6ff, 0xdce9fb, 0xffeedd, 0xf2f6ff], Math.floor(noise(i, r, 23) * 4))
+            ? nth([0xf2f6ff, 0xdce9fb, 0xe6effc, 0xf2f6ff], Math.floor(noise(i, r, 23) * 4))
             : nth(PIXELS, Math.floor(noise(i, r, 23) * 5));
           glowBox(b, cw - 0.06, ch - 0.09, 0.02, lit(color), [x, -0.14 - (r + 0.5) * ch, 0.03]);
         }
@@ -417,11 +417,15 @@ export function lightCore(w: number, h: number, d: number): SetPiece {
 /** The LED wall's grid: its cells along x and up, and their size. */
 export const LED_CELL = { w: 0.2, h: 0.2 } as const;
 
-/** Whether cell (i, r) of the moon's own grid is lit: a crescent, dark mode's icon. */
-function moon(i: number, r: number): boolean {
-  // The cells look flatter than they are wide from the high camera.
-  const y = r * 0.8;
-  return Math.hypot(i - 5, y - 4.4) < 4.6 && Math.hypot(i - 7.4, y - 5.6) > 4.1;
+/**
+ * Whether cell (i, r) is in the crescent, dark mode's icon. `lean` is how
+ * far the wall's verticals lean on screen (cells along x per cell up), which
+ * the cells are skewed against; rows look flatter than columns from up here.
+ */
+function moon(i: number, r: number, lean: number): boolean {
+  const y = r * 0.8 - 4.4;
+  const x = i - 5 + (r - 5.5) * lean;
+  return Math.hypot(x, y) < 4.6 && Math.hypot(x - 2.3, y - 0.3) > 3.7;
 }
 
 /** The lit cells of the LED wall `cols` × `rows`: indented lines of code, right of the moon. */
@@ -442,8 +446,8 @@ function codeCells(cols: number, rows: number): { i: number; r: number; k: numbe
 }
 
 /** The back end's LED wall, `w` × `h`, its foot's middle at the origin, facing +z: black, code in green, a crescent moon. */
-export function ledWall(w: number, h: number, d: number): SetPiece {
-  return once(`ledWall ${w} ${h} ${d}`, () =>
+export function ledWall(w: number, h: number, d: number, lean = 0): SetPiece {
+  return once(`ledWall ${w} ${h} ${d} ${lean}`, () =>
     looks([w, d], 1, (b) => {
       flat(b, w, h, d, BLACK, [0, h / 2, -d / 2]);
       flat(b, w + 0.08, 0.1, d + 0.08, BLACK_EDGE, [0, h + 0.05, -d / 2]);
@@ -455,7 +459,7 @@ export function ledWall(w: number, h: number, d: number): SetPiece {
       for (let i = 0; i < cols; i++)
         for (let r = 0; r < rows; r++) {
           const k = code.get(`${i} ${r}`);
-          const lune = moon(i - 1, r - my);
+          const lune = moon(i - 1, r - my, lean);
           const color = lune
             ? 0xe4ecff
             : k === undefined
@@ -534,24 +538,6 @@ export const fanBlades = looks([1.3, 1.3], 1, (b) => {
   b.cylinder(0.13, 0.15, 0.08, 0x4b5663, { at: [0, 0.02, 0] }, 16);
 });
 
-/** A steam stack: a fat black pipe with a steel lip. */
-export const steamPipe = looks([0.4, 0.4], 1, (b) => {
-  b.cylinder(0.15, 0.15, 0.5, 0x39434f, { at: [0, 0.25, 0] }, 16);
-  b.cylinder(0.19, 0.19, 0.07, STEEL, { at: [0, 0.5, 0] }, 16);
-  b.cylinder(0.12, 0.12, 0.01, 0x0c0f13, { at: [0, 0.54, 0] }, 16);
-});
-
-/** A curl of steam: soft pale puffs, wider as they rise. */
-export const steam = looks([0.5, 0.5], 1, (b) => {
-  // Three loose puffs, smaller as they rise.
-  for (const [x, y, r] of [
-    [0, 0.14, 0.2],
-    [0.13, 0.52, 0.16],
-    [0.32, 0.84, 0.1],
-  ] as const)
-    b.sphere(r, 0x7b8797, { at: [x, y, 0] }, [1.1, 0.8, 1]);
-});
-
 export const MAST_H = 2.1;
 
 /** A lattice mast with two dishes. */
@@ -596,6 +582,9 @@ export const mastLight = looks([0.1, 0.1], 1, (b) => {
 
 // ---- The link under the integration room, and the release gangway ----
 
+/** How far the link's panes are lit: dimmer than the façades, so the hatches above stand out. */
+const LINK_LIT = 0.36;
+
 /**
  * The glass link under the integration room, `len` along x and `h` down,
  * facing +z: light mode left of `seam`, dark mode right of it, dissolving
@@ -617,11 +606,20 @@ export function glassLink(len: number, h: number, seam: number): SetPiece {
           const dark = noise(i, r, 63) < (x - seam + 1.8) / 3.6;
           const y = -0.15 - (r + 0.5) * ch;
           if (!dark) {
-            const c = nth(PIXELS, Math.floor(noise(i, r, 65) * 5));
-            glowBox(b, cw - 0.05, ch - 0.07, 0.02, lit(c), [x, y, 0.03]);
+            // Quieter than the gate above it: two pale tones, a third of the panes dark.
+            if (noise(i, r, 65) < 0.35) flat(b, cw - 0.05, ch - 0.07, 0.02, 0x434e5c, [x, y, 0.03]);
+            else
+              glowBox(
+                b,
+                cw - 0.05,
+                ch - 0.07,
+                0.02,
+                lit((i + r) % 2 ? 0xf2f6ff : 0xdce9fb, LINK_LIT),
+                [x, y, 0.03],
+              );
           } else {
             flat(b, cw - 0.05, ch - 0.07, 0.02, BLACK_PANEL, [x, y, 0.03]);
-            if (noise(i, r, 67) > 0.55) glowBox(b, 0.07, 0.1, 0.01, lit(LED), [x, y, 0.045]);
+            if (noise(i, r, 67) > 0.55) glowBox(b, 0.07, 0.1, 0.01, LED, [x, y, 0.045]);
           }
         }
     }),
@@ -631,58 +629,57 @@ export function glassLink(len: number, h: number, seam: number): SetPiece {
 /** The gangway's deck height under the origin: its top, just under the slab's face. */
 export const DECK_TOP = -0.03;
 
+/** The gangway's width. */
+export const DECK_W = 2.3;
+
 /**
- * The release gangway: a dark deck out of the gate and off to the right,
- * the violet line on it bending the way a git client draws a branch. The
- * origin is on the slab's edge in front of the gate, `out` how far it comes
- * forward and `right` how far it runs along x.
+ * The release gangway: a dark deck straight out of the gate, `out` long,
+ * the violet line down its middle with one commit on it and a chevron
+ * pointing out. The origin is on the slab's edge in front of the gate.
  */
-export function gangway(out: number, right: number): SetPiece {
-  return once(`gangway ${out} ${right}`, () =>
-    looks([right, out], 1, (b) => {
-      const wide = 1.15;
-      const lane = out - 0.42;
-      const deck = 0x3a4150;
-      flat(b, wide * 2, 0.12, out, deck, [0, DECK_TOP - 0.06, out / 2]);
-      flat(b, right - wide, 0.12, 0.84, deck, [(right + wide) / 2, DECK_TOP - 0.06, lane]);
-      // A pale lip all along the front.
-      flat(b, right + wide, 0.05, 0.05, 0x9aa4b4, [(right - wide) / 2, DECK_TOP + 0.005, out]);
-      // Posts down to the ground.
-      for (const x of [-wide + 0.12, 1.4, right - 0.15])
-        flat(b, 0.09, 2.4, 0.09, 0x2a303b, [x, DECK_TOP - 1.25, out - 0.12]);
-      // The line: out of the gate, a 45° bend, off to the right.
+export function gangway(out: number): SetPiece {
+  return once(`gangway ${out}`, () =>
+    looks([DECK_W, out], 1, (b) => {
+      flat(b, DECK_W, 0.12, out, 0x2f3543, [0, DECK_TOP - 0.06, out / 2]);
+      for (const s of [-1, 1]) {
+        flat(b, 0.06, 0.06, out, 0x8791a3, [s * (DECK_W / 2 - 0.03), DECK_TOP + 0.01, out / 2]);
+        for (const z of [0.9, 2.4])
+          flat(b, 0.09, 2.4, 0.09, 0x2a303b, [s * (DECK_W / 2 - 0.12), DECK_TOP - 1.25, z]);
+      }
+      // The arm that holds the `main` board, off to the right.
+      flat(b, MAIN_SIGN.w + 0.5, 0.07, 0.07, 0x8791a3, [
+        DECK_W / 2 + (MAIN_SIGN.w + 0.5) / 2,
+        DECK_TOP - 0.02,
+        SIGN_AT.z - 0.09,
+      ]);
       const y = DECK_TOP + 0.012;
-      const bend = 0.36;
-      const lw = 0.15;
-      glowBox(b, lw, 0.012, lane - bend, MERGED, [0, y, (lane - bend) / 2]);
-      const g = new THREE.BoxGeometry(bend * Math.SQRT2 + lw * 0.4, 0.012, lw);
-      g.rotateY(-Math.PI / 4);
-      b.add(g, MERGED, { at: [bend / 2, y + 0.001, lane - bend / 2] }, 'glow');
-      glowBox(b, right - bend, 0.012, lw, MERGED, [(right + bend) / 2, y, lane]);
-      // Commits on it, white with a violet ring.
-      for (const x of [1.15, 2.05]) {
+      glowBox(b, 0.2, 0.012, out, MERGED, [0, y, out / 2]);
+      const disc = (rad: number, color: number, lift: number) =>
         b.add(
-          new THREE.CylinderGeometry(0.19, 0.19, 0.014, 20),
-          MERGED,
-          { at: [x, y + 0.002, lane] },
+          new THREE.CylinderGeometry(rad, rad, 0.014, 24),
+          color,
+          { at: [0, y + lift, 0.62] },
           'glow',
         );
-        b.add(
-          new THREE.CylinderGeometry(0.1, 0.1, 0.02, 16),
-          0xffffff,
-          { at: [x, y + 0.004, lane] },
-          'glow',
-        );
+      disc(0.27, MERGED, 0.004);
+      disc(0.15, 0xffffff, 0.008);
+      for (const s of [-1, 1]) {
+        const g = new THREE.BoxGeometry(0.52, 0.014, 0.15);
+        g.rotateY(s * (Math.PI / 4));
+        b.add(g, MERGED, { at: [s * 0.16, y + 0.006, 1.32] }, 'glow');
       }
     }),
   );
 }
 
+/** Where the `main` board hangs: its middle, from the gangway's origin. */
+export const SIGN_AT = { x: 2.6, z: 1.25 } as const;
+
 export const MAIN_PX = { w: 0.066, h: 0.115 } as const;
 /** The `main` sign's size. */
-export const MAIN_SIGN = { w: 2.3, h: 1.12 } as const;
+export const MAIN_SIGN = { w: 2.2, h: 1.12 } as const;
 
-/** The board where the violet line ends: `main`, hanging from the gangway's front, its top edge at the origin. */
+/** The board that says where the violet line goes: `main`, hanging beside the gangway, its top edge at the origin. */
 export const mainSign = looks([MAIN_SIGN.w, 0.12], 1, (b) => {
   const { w, h } = MAIN_SIGN;
   b.box(w, h, 0.1, 0x2b2350, { at: [0, -h / 2, 0] }, 0.03);
@@ -714,51 +711,92 @@ export const mainWord = looks([1.8, 0.05], 1, (b) => {
 
 // ---- The campus ----
 
-export const LANTERN = { w: 3.1, h: 1.9, d: 1.5 } as const;
+export const LANTERN = { w: 3.15, h: 1.4, d: 1.2, ridge: 0.55 } as const;
+
+/** The lantern's light, from the lobby floor up to the eaves. */
+const LANTERN_LIGHT = [0xffe9b8, 0xffd896, 0xf6bd6c, 0xe39a4a, 0xc9782f] as const;
 
 /**
- * 5-1's Atrium from far off, a lantern in the dusk: a glass hall on dark
- * fins, warm light inside, Prod's fig tree filling it, a low dark wing on
- * each side. Its foot's middle at the origin, facing +z.
+ * 5-1's Atrium from far off, a lantern in the dusk: a glass hall with a
+ * pitched glass roof on thin fins, its gable to us, Prod's crown a dark
+ * silhouette in the warm light, a low dark wing on each side. Its foot's
+ * middle at the origin, facing +z. A `hot` piece: it blooms on medium and
+ * high, and still glows on low.
  */
 export const atriumLantern = looks([5, 2], 1, (b) => {
-  const { w, h, d } = LANTERN;
-  const FIN = 0x4a3420;
-  glowBox(b, w, 0.04, d, lit(0xffb45c), [0, 0.03, 0]);
-  // The back wall, brightest low down, where the lobby's lamps are.
-  const bands = [0xffd890, 0xffc470, 0xf4a850, 0xd98a40];
-  bands.forEach((c, k) => {
-    glowBox(b, w, h / 4, 0.04, lit(c), [0, ((k + 0.5) * h) / 4, -d / 2]);
+  const { w, h, d, ridge } = LANTERN;
+  const FIN = 0x3a2a20;
+  const warm = (c: number) => lit(c, 0.6);
+  const roofAt = (x: number) => h + ridge * (1 - Math.abs(x) / (w / 2));
+  glowBox(b, w, 0.04, d, lit(LANTERN_LIGHT[0], 0.56), [0, 0.03, 0]);
+  const bands = LANTERN_LIGHT.length;
+  LANTERN_LIGHT.forEach((c, k) => {
+    const at = ((k + 0.5) * h) / bands;
+    glowBox(b, w, h / bands, 0.04, warm(c), [0, at, -d / 2]);
+    for (const s of [-1, 1]) glowBox(b, 0.04, h / bands, d, warm(c), [(s * w) / 2, at, 0]);
   });
-  for (const s of [-1, 1]) glowBox(b, 0.04, h * 0.98, d, lit(0xd98a40), [(s * w) / 2, h / 2, 0]);
-  // Prod, all grown up: a trunk and a round crown, dark against the light, lit from below.
-  b.cylinder(0.07, 0.11, 0.9, 0x4a2f1c, { at: [0, 0.45, 0.1] }, 8);
-  for (const [x, y, z, r, c] of [
-    [0, 1.25, 0.1, 0.5, 0x4d7a3c],
-    [0.42, 1.08, 0.15, 0.36, 0x5f8f48],
-    [-0.42, 1.1, 0.1, 0.38, 0x44703a],
-    [0.1, 1.55, 0, 0.36, 0x6a9a50],
-    [-0.18, 1.0, 0.45, 0.28, 0x6a9a50],
-  ] as const)
-    b.sphere(r, c, { at: [x, y, z] }, [1, 0.85, 1]);
-  // Fins up the front and over the roof, and the eaves.
-  const n = 5;
+  // The back gable, under the roof.
+  const gable = new THREE.Shape();
+  gable.moveTo(-w / 2, h);
+  gable.lineTo(w / 2, h);
+  gable.lineTo(0, h + ridge);
+  gable.closePath();
+  b.add(new THREE.ShapeGeometry(gable), warm(0xc9782f), { at: [0, 0, -d / 2] }, 'glow');
+  // Prod, all grown up: a silhouette, warm where the lobby lights it from below.
+  b.cylinder(0.06, 0.1, 0.8, 0x2c2018, { at: [0, 0.4, 0] }, 8);
+  for (const [x, y, z, r] of [
+    [0, 1.05, 0, 0.5],
+    [0.44, 0.88, 0.05, 0.35],
+    [-0.44, 0.9, 0, 0.37],
+    [0.06, 1.38, -0.04, 0.34],
+  ] as const) {
+    b.sphere(r, 0x2f5a34, { at: [x, y, z] }, [1, 0.8, 1]);
+    b.sphere(r * 0.9, 0x9a6a34, { at: [x, y - r * 0.18, z + r * 0.06] }, [1, 0.72, 1]);
+  }
+  // Thin fins up the front, rafters over the roof, the ridge and the eaves.
+  const n = Math.round(w / 0.45);
   for (let k = 0; k <= n; k++) {
     const x = (k / n - 0.5) * w;
-    flat(b, 0.04, h, 0.06, FIN, [x, h / 2, d / 2]);
-    flat(b, 0.035, 0.05, d, FIN, [x, h, 0]);
+    const top = roofAt(x);
+    flat(b, 0.03, top, 0.05, FIN, [x, top / 2, d / 2]);
+    flat(b, 0.025, 0.04, d, FIN, [x, top, 0]);
   }
-  for (const y of [0.05, h * 0.62]) flat(b, w, 0.035, 0.05, FIN, [0, y, d / 2]);
-  for (const z of [-d / 2, d / 2]) flat(b, w + 0.1, 0.08, 0.07, FIN, [0, h, z]);
+  for (const z of [-d / 2, d / 2])
+    for (const s of [-1, 1]) bar(b, [(s * w) / 2, h, z], [0, h + ridge, z], 0.075, 0x2a2024, 5);
+  flat(b, 0.07, 0.07, d + 0.1, 0x2a2024, [0, h + ridge, 0]);
+  for (const s of [-1, 1]) flat(b, 0.07, 0.07, d + 0.1, 0x2a2024, [(s * w) / 2, h, 0]);
+  // The sky on the roof's left slope.
+  b.pane(Math.hypot(w / 2, ridge), 0.01, d, 0xcfe0ff, {
+    at: [-w / 4, h + ridge / 2, 0],
+    rot: [0, 0, Math.atan2(ridge, w / 2)],
+  });
   // The old wings, dark, with a few windows still lit.
   for (const s of [-1, 1]) {
-    const x = s * (w / 2 + 0.75);
-    flat(b, 1.4, 1.1, d * 0.8, 0x3a3f4c, [x, 0.55, -0.1]);
-    flat(b, 1.46, 0.06, d * 0.84, 0x2b303b, [x, 1.12, -0.1]);
+    const x = s * (w / 2 + 0.72);
+    flat(b, 1.35, 0.9, d * 0.8, 0x3a3f4c, [x, 0.45, -0.1]);
+    flat(b, 1.4, 0.06, d * 0.84, 0x2b303b, [x, 0.92, -0.1]);
     for (let k = 0; k < 4; k++)
       if (k !== (s > 0 ? 2 : 1))
-        glowBox(b, 0.22, 0.34, 0.01, lit(0xd8935a), [x - 0.51 + k * 0.34, 0.62, d * 0.4 - 0.095]);
+        glowBox(b, 0.2, 0.3, 0.01, lit(0xd8935a), [x - 0.51 + k * 0.34, 0.5, d * 0.4 - 0.095]);
   }
+});
+
+/** The campus building behind the back end's tower: long and low, two rows of warm windows, some gone home. */
+export const HALL = { w: 4, h: 1.4, d: 1.5 } as const;
+export const campusHall = looks([HALL.w, HALL.d], 1, (b) => {
+  const { w, h, d } = HALL;
+  flat(b, w, h, d, 0x596070, [0, h / 2, -d / 2]);
+  flat(b, w + 0.12, 0.09, d + 0.12, 0x787f90, [0, h + 0.04, -d / 2]);
+  flat(b, w - 0.12, 0.02, d - 0.12, 0x474e5d, [0, h + 0.09, -d / 2]);
+  flat(b, 0.8, 0.22, 0.5, 0x596070, [0.9, h + 0.2, -d * 0.6]);
+  const cols = 8;
+  const cw = (w - 0.2) / cols;
+  for (let i = 0; i < cols; i++)
+    for (let r = 0; r < 2; r++) {
+      const at: V3 = [(i + 0.5) * cw - (w - 0.2) / 2, 0.38 + r * 0.62, 0.012];
+      if (noise(i, r, 29) < 0.2) flat(b, cw - 0.12, 0.42, 0.02, 0x343b49, at);
+      else glowBox(b, cw - 0.12, 0.42, 0.02, 0xffc98a, at);
+    }
 });
 
 /** A bank of dark trees along x, `len` long: big soft crowns, a silhouette. */
@@ -812,7 +850,7 @@ export const LAMP_H = 1.05;
 export const pathLamp = looks([0.3, 0.3], 1, (b) => {
   b.cylinder(0.025, 0.035, LAMP_H, 0x2a2f3a, { at: [0, LAMP_H / 2, 0] }, 8);
   b.cylinder(0.1, 0.1, 0.03, 0x2a2f3a, { at: [0, LAMP_H + 0.13, 0] }, 12);
-  b.led(0.095, 0xc98a48, { at: [0, LAMP_H + 0.05, 0] });
+  b.led(0.1, 0xd8a060, { at: [0, LAMP_H + 0.05, 0] });
 });
 
 /** A tribe's flagpole on a bracket, `h` high. */
