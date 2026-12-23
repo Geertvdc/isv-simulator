@@ -4,7 +4,7 @@ The campaign tells one story: **YOTTA**, a startup founded by two people in Mom'
 
 This page is canon for level design and environment passes. A level's map, its world, its props and its light should all tell this level's beat. The players never read this page, so **the story has to show in the world**: in the backdrop, the props, the people outside and the signs on the walls.
 
-Where a level already has an environment brief, that brief is the detailed version and wins on details: [garage](../plan/garage-environment.md), [open plan](../plan/open-plan-environment.md), [down the hall](../plan/down-the-hall-environment.md), [seed round](../plan/seed-round-environment.md), [demo day](../plan/demo-day-environment.md), [on call](../plan/on-call-environment.md), [middle management](../plan/middle-management-environment.md), [hypergrowth](../plan/hypergrowth-environment.md), [hot desking](../plan/hot-desking-environment.md), [back to back](../plan/back-to-back-environment.md), [synergy](../plan/synergy-environment.md), [the reorg](../plan/the-reorg-environment.md), [the atrium](../plan/the-atrium-environment.md). Everything else here is a starting point: change it when a pass finds something funnier, and update this page when you do.
+Where a level already has an environment brief, that brief is the detailed version and wins on details: [garage](../plan/garage-environment.md), [open plan](../plan/open-plan-environment.md), [down the hall](../plan/down-the-hall-environment.md), [seed round](../plan/seed-round-environment.md), [demo day](../plan/demo-day-environment.md), [on call](../plan/on-call-environment.md), [middle management](../plan/middle-management-environment.md), [hypergrowth](../plan/hypergrowth-environment.md), [hot desking](../plan/hot-desking-environment.md), [back to back](../plan/back-to-back-environment.md), [synergy](../plan/synergy-environment.md), [the reorg](../plan/the-reorg-environment.md), [the atrium](../plan/the-atrium-environment.md), [monorepo](../plan/monorepo-environment.md). Everything else here is a starting point: change it when a pass finds something funnier, and update this page when you do.
 
 ## The arc in one table
 
@@ -24,7 +24,7 @@ Where a level already has an environment brief, that brief is the detailed versi
 | 4-3 The Reorg         | the same floor, reorganised twice before lunch           | summer, all day             | consultants move every wall; the logo goes lowercase         | reorgs and turnstiles                                        |
 | 5-1 The Atrium        | MONOLITH's old campus, now theirs                        | autumn again, morning       | the David that ate Goliath moves into Goliath's house        | gaps, belts, a travelator                                    |
 | 5-2 Design Sprint     | the design studio and the pairing hall                   | autumn, afternoon           | eleven designers, one logo, and they want the cardboard back | design and pairing, a revolving door                         |
-| 5-3 Monorepo          | the front-end tower and the back-end tower               | autumn, evening             | two tribes, two buildings, one repo                          | merge, a shuttle over the courtyard                          |
+| 5-3 Monorepo          | the front-end tower and the back-end tower               | autumn, dusk                | one tower in light mode, one in dark mode, one repo          | merge, a shuttle over the courtyard                          |
 | 5-4 Hackathon         | the campus's great hall, overnight                       | autumn, night into dawn     | every chapter at once, and the winning hack starts it again  | everything                                                   |
 
 Two years go round in the campaign: late summer in the garage, autumn in the first offices, winter for the startup, spring for the scale-up, a summer heatwave at HQ, and autumn again on the campus. Use the season in the outside world (leaves, snow, rain, heat haze), not inside the play area.
@@ -236,12 +236,12 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 
 ### 5-3 Monorepo (`monorepo`)
 
-- **Where and when:** the front-end tower and the back-end tower, with the integration room between them. Autumn evening.
-- **The joke:** two tribes, two buildings, two hoodie colours, one repo. They literally built a room in between because nobody could merge.
-- **Mechanic in the story:** full-stack features come as a front end and a back end; code both and put them together in the integration room. A shuttle crosses the courtyard.
-- **Inbox and ship:** the inbox is the product team's request kiosk; the ship hatch is a release gate in the integration room.
-- **Outside:** the courtyard at dusk, the shuttle, each tower lit in its tribe's colour, banners with rival slogans ("Pixels matter" / "It works on the API").
-- **Running gags:** `yotta.` on both towers in different fonts, Prod's tree visible through the atrium glass, Segfault sitting exactly on the line between the two tribes' carpets, the plan as a dependency graph.
+- **Where and when:** the campus's twin towers, the front-end tower and the back-end tower, on the second floor, with the integration room built between them. Autumn dusk, the sun going down behind the front end.
+- **The joke:** two tribes, two buildings, one repo. The front end lives in **light mode** (glossy white, pixel-perfect, one sign hung a pixel off) and the back end in **dark mode** (charcoal, racks and cables, a blinking cursor). They stopped speaking after the design sprint, so somebody built a room in between where they have to merge.
+- **Mechanic in the story:** full-stack features come as a front end (blue) and a back end (green), the towers' own colours; each tower codes its half and sends it over on its belt. The two branches are inlaid in the floor as a git graph: a blue line and a green line that meet at the merge station and leave through the ship hatch as one violet line. The shuttle over the courtyard is the peace commission's idea: half blue, half green.
+- **Inbox and ship:** the inboxes are the product team's request kiosk, once at each tower, the same request in two languages (MAKE IT POP / MAKE IT SCALE); the ship hatch is the release gate to `main`. All bugs arrive at the back end ("it's not a front-end issue"). The bins are the front end's Trash and the back end's `/dev/null`.
+- **Outside:** the courtyard two storeys down, where the tribes hold a tug of war with a fat blue-and-green network cable that nobody ever wins; a tin-can telephone labelled API strung between the towers; the board DAYS SINCE LAST MERGE CONFLICT: 0; the campus at dusk, with the Atrium glowing like a lantern.
+- **Running gags:** `yotta.` on both towers in different fonts (round and glossy; monospace with a blinking cursor), Prod's fig tree lit up inside the Atrium's glass, Segfault sitting exactly on the line between light and dark, the plan as a dependency graph with a cycle (`1. Build it` needs `2. ???` needs `3. Profit` needs `1.`), a Moppy cousin in the courtyard that crosses the front line as if there isn't one.
 - **Level design hooks:** teams split FE/BE; the integration room is a real room with 2-wide doors.
 - **How it ends:** to bring everyone together, YOTTA throws a company-wide hackathon.
 
@@ -260,21 +260,21 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 
 A quick lookup for set dressing. "—" means it's not in that level.
 
-| Level | Logo                       | Prod                    | Segfault             | Mom / the wagon             | MONOLITH                 | Crane tower       |
-| ----- | -------------------------- | ----------------------- | -------------------- | --------------------------- | ------------------------ | ----------------- |
-| 1-1   | cardboard, marker pen      | cutting in a mug        | on the wagon's roof  | kitchen door; wagon evicted | —                        | —                 |
-| 1-2   | vinyl over ghost lettering | windowsill              | in a moving box      | wagon dropping off boxes    | —                        | —                 |
-| 1-3   | A4 printout on each door   | filing cabinet          | radiator in the hall | —                           | —                        | —                 |
-| 2-1   | lit letters on the roof    | huge planter            | terrace bean bag     | —                           | glowing on the skyline   | crane, red light  |
-| 2-2   | LED pitch slide            | on a stage monitor      | reserved seat        | front row, RESERVED         | scout taking notes       | —                 |
-| 2-3   | sticker on a cage rack     | by the storage cage     | warmest server       | —                           | —                        | —                 |
-| 3-1   | vinyl beside reception     | reception               | Derek's chair        | —                           | Derek's old lanyard      | half-clad         |
-| 3-2   | banner over the lift shaft | stair landing           | on the lift car roof | —                           | —                        | almost done       |
-| 3-3   | on the locker doors        | reserved terrace desk   | open locker          | —                           | —                        | finished, TO LET  |
-| 4-1   | steel letters in the lobby | terrace planter, a tree | cool lobby floor     | meeting room; visitor bay   | across the river, level  | they're inside it |
-| 4-2   | side by side with MONOLITH | sticky-note parking     | flip chart           | board portrait, name card   | executives visiting      | —                 |
-| 4-3   | rebrand to `yotta.`        | on a removal dolly      | box marked "MATRIX"  | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
-| 5-1   | cherry-picker logo swap    | fig tree in the atrium  | skybridge rail       | wagon on a plinth, lobby    | its old belts and logo   | —                 |
-| 5-2   | cardboard, framed          | cutting on a desk       | swatch basket        | —                           | —                        | —                 |
-| 5-3   | two fonts, two towers      | tree through glass      | on the carpet line   | —                           | —                        | —                 |
-| 5-4   | every logo on the booths   | tree through glass      | on the trophy        | judging                     | —                        | —                 |
+| Level | Logo                       | Prod                    | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
+| ----- | -------------------------- | ----------------------- | ---------------------- | --------------------------- | ------------------------ | ----------------- |
+| 1-1   | cardboard, marker pen      | cutting in a mug        | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
+| 1-2   | vinyl over ghost lettering | windowsill              | in a moving box        | wagon dropping off boxes    | —                        | —                 |
+| 1-3   | A4 printout on each door   | filing cabinet          | radiator in the hall   | —                           | —                        | —                 |
+| 2-1   | lit letters on the roof    | huge planter            | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
+| 2-2   | LED pitch slide            | on a stage monitor      | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
+| 2-3   | sticker on a cage rack     | by the storage cage     | warmest server         | —                           | —                        | —                 |
+| 3-1   | vinyl beside reception     | reception               | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
+| 3-2   | banner over the lift shaft | stair landing           | on the lift car roof   | —                           | —                        | almost done       |
+| 3-3   | on the locker doors        | reserved terrace desk   | open locker            | —                           | —                        | finished, TO LET  |
+| 4-1   | steel letters in the lobby | terrace planter, a tree | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
+| 4-2   | side by side with MONOLITH | sticky-note parking     | flip chart             | board portrait, name card   | executives visiting      | —                 |
+| 4-3   | rebrand to `yotta.`        | on a removal dolly      | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
+| 5-1   | cherry-picker logo swap    | fig tree in the atrium  | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
+| 5-2   | cardboard, framed          | cutting on a desk       | swatch basket          | —                           | —                        | —                 |
+| 5-3   | two fonts, two towers      | lit in the Atrium       | on the light/dark line | —                           | —                        | —                 |
+| 5-4   | every logo on the booths   | tree through glass      | on the trophy          | judging                     | —                        | —                 |
