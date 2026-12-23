@@ -1,10 +1,11 @@
 # Monorepo environment pass
 
-**Status:** in progress. Level 5-3 (`monorepo`, "Monorepo"), the third level of Big Tech, gets a hand-built world. **The bar:** the campaign's own best shots: 2-1 Seed Round (the lit logo, the glowing glass roof, blue hour), 2-2 Demo Day (one giant LED wall, stage black and violet), 4-1 Back to Back and 4-2 Synergy (a tower you know you're in). **Not** the model: 5-2 Design Sprint, which the user called the worst in a while.
+**Status:** two rounds done (build, critic review at 7.3/10, fixes); round 2 not re-scored. Level 5-3 (`monorepo`, "Monorepo"), the third level of Big Tech, gets a hand-built world. **The bar:** the campaign's own best shots: 2-1 Seed Round (the lit logo, the glowing glass roof, blue hour), 2-2 Demo Day (one giant LED wall, stage black and violet), 4-1 Back to Back and 4-2 Synergy (a tower you know you're in). **Not** the model: 5-2 Design Sprint, which the user called the worst in a while.
 
-|        | High                                         |
-| ------ | -------------------------------------------- |
-| Before | ![](images/monorepo-environment/before.webp) |
+|        | High                                         | Low                                             |
+| ------ | -------------------------------------------- | ----------------------------------------------- |
+| Before | ![](images/monorepo-environment/before.webp) |                                                 |
+| After  | ![](images/monorepo-environment/after.webp)  | ![](images/monorepo-environment/after-low.webp) |
 
 **Goal:** someone who has never seen the game looks at the shot for two seconds and says "two rival teams, a light one and a dark one, forced to merge in the middle". Render-only (`src/render/`); the sim, the map and balance don't change.
 
@@ -88,14 +89,14 @@ Dusk. A low warm sun from the left, behind the front end: peach light over light
 
 ## Running gags
 
-| Gag           | Where                                                                                      | Track     |
-| ------------- | ------------------------------------------------------------------------------------------ | --------- |
-| Logo          | `yotta.` twice, on the façades under the front walls, two fonts                            | World     |
-| Segfault      | on the back wall's cap right on the seam, between G and the pipelines, tail over dark mode | Room      |
-| Prod          | the lit fig tree inside the Atrium's glass, back centre                                    | World     |
-| The plan      | the dependency graph with a cycle, on the integration room's wall                          | Room      |
-| Moppy         | a cousin in the courtyard, crossing the line between the tribes                            | Courtyard |
-| Mom, MONOLITH | not here (as the storyline's table says)                                                   | —         |
+| Gag           | Where                                                                                                          | Track     |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| Logo          | `yotta.` twice, on the façades under the front walls, two fonts                                                | World     |
+| Segfault      | on the back wall's cap just on the dark side of the seam, head at the line                                     | Room      |
+| Prod          | the lit fig tree inside the Atrium's glass, back centre                                                        | World     |
+| The plan      | `1 BUILD IT > 2 ??? > 3 PROFIT` inlaid in the integration room's front wall top, a red arrow looping back to 1 | Room      |
+| Moppy         | a cousin in the courtyard, crossing the line between the tribes                                                | Courtyard |
+| Mom, MONOLITH | not here (as the storyline's table says)                                                                       | —         |
 
 ## Small gimmicks that move
 
@@ -136,11 +137,31 @@ The Courtyard track owns everything over and under the yard (`towerSpans().yard`
 
 ## Done when
 
-- [ ] Squinting at the shot shows two halves, light and dark, and a line that joins them.
-- [ ] The storyline beat reads with no explanation: two tribes, one repo, merge in the middle.
-- [ ] It doesn't look like any other level, and not like a set of tiles.
-- [ ] The kiosks, the branches, the belts, the shuttle and the gate connect the outside to the play.
-- [ ] The running gags and the moving gimmicks are in place, findable, not distracting.
-- [ ] Stations are the most saturated things; dark mode is as playable as light mode.
-- [ ] Other levels unchanged (5-1 checked).
-- [ ] `npm run check` passes.
+- [x] Squinting at the shot shows two halves, light and dark, and a line that joins them.
+- [x] The storyline beat reads with no explanation: two tribes, one repo, merge in the middle.
+- [x] It doesn't look like any other level, and not like a set of tiles.
+- [x] The kiosks, the branches, the belts, the shuttle and the gate connect the outside to the play.
+- [x] The running gags and the moving gimmicks are in place, findable, not distracting.
+- [x] Stations are the most saturated things; dark mode is as playable as light mode.
+- [x] Other levels unchanged (5-1 checked).
+- [x] `npm run check` passes.
+
+## How it went
+
+**Round 1** (four tracks in parallel: Room, Courtyard, World, Light). **Critic: 7.3/10** (before 3; earlier levels got 6 to 6.5 after their round 1). It passed the squint test at 72×40 pixels. Against it: light mode was mid-grey, the merge was a knot, the violet line ended in the back end's tower, the campus was murk, the tug of war seemed to swim, `MAKE IT POP` hid behind a ticket, the plan was only numbers.
+
+**Round 2** fixed those. **Room:** lighter caps, evening sun through the window, blue and green mirrored into the merge station, violet down the seam, kiosk signs outside the ticket cards, the plan in words. **Courtyard:** people on their feet, a taller shuttle cart with a bar-and-digit signal, both tin cans in view, a violet arrow into the merge station. **World:** one straight deck out past `main`, calm link windows, the Atrium's pitched glass roof with Prod as a silhouette, a lit campus building, lamp-lit paths, clumps of trees. **Light:** brighter outside, a violet pool at the merge station.
+
+**Reusable:** `RoomDressing.shuttle` (a room draws its own shuttle), `ConveyorDressing.chevron` (belt arrow colours), `floods` in `atmosphere.ts` (soft area light that stays on low).
+
+**Also fixed:** a queue with tiles at both ends of the map stacked its tickets halfway between them, in mid-air (this level's inboxes and 4-1's bug queues); it now stacks on the first one.
+
+**Measured** (1440×810, SwiftShader): mean luminance 85 high and low (before 102; the critic asked for 90 to 96); light floor 149, dark floor 63; station saturation 0.35 to 0.66 in round 1. The Atrium's shot differs from its docs shot by no more than two fresh shots differ from each other.
+
+## Leftovers
+
+- The whole frame stays under the critic's 90: half the level is dark on purpose, and lifting it cost dark mode its character.
+- The light floor's lit part (149) is slightly brighter than the keyboard tops (138 to 141); they win on colour, not on value.
+- Riders jump to the far stop when the shuttle leaves (the sim does that), so a loaded cart dashes across to stay under them. A ride that really glides needs `People.ts` and `placeTicket` to follow the cart.
+- Queued tickets show only at the front end's inbox, though both inboxes work.
+- Checked on a real GPU only for the picture, two moments apart and without console errors. The frame rate is not measured, and nobody has played it yet.
