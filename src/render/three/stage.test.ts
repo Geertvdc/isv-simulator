@@ -134,7 +134,11 @@ describe('exposureFor', () => {
     expect(exposureFor(undefined)).toBe(EXPOSURE);
     expect(exposureFor({ color: 0, opacity: 0.3, inner: 0.7, exposure: 1.1 })).toBe(1.1);
     for (const [id, a] of Object.entries(ATMOSPHERES))
-      if (!['hot-desking', 'back-to-back', 'synergy', 'the-reorg', 'the-atrium'].includes(id))
+      if (
+        !['hot-desking', 'back-to-back', 'synergy', 'the-reorg', 'the-atrium', 'monorepo'].includes(
+          id,
+        )
+      )
         expect(exposureFor(a.vignette), id).toBe(EXPOSURE);
     // The Friday afternoon, the heatwave and the summer afternoon are lifted a little, on every quality.
     expect(exposureFor(ATMOSPHERES['hot-desking']?.vignette)).toBeGreaterThan(EXPOSURE);
@@ -142,5 +146,6 @@ describe('exposureFor', () => {
     expect(exposureFor(ATMOSPHERES.synergy?.vignette)).toBeGreaterThan(EXPOSURE);
     expect(exposureFor(ATMOSPHERES['the-reorg']?.vignette)).toBeGreaterThan(EXPOSURE);
     expect(exposureFor(ATMOSPHERES['the-atrium']?.vignette)).toBeGreaterThan(EXPOSURE);
+    expect(exposureFor(ATMOSPHERES.monorepo?.vignette)).toBeGreaterThan(EXPOSURE);
   });
 });

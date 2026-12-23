@@ -28,6 +28,7 @@ import onCallDraft from '../../../maps/level-06-on-call.txt?raw';
 import middleManagementDraft from '../../../maps/level-07-middle-management.txt?raw';
 import { LEVEL_LOOKS } from '../mapLook';
 import { atriumPlan } from './atrium/plan';
+import { TOWERS_GROUND_Y, towerSpans, tribeAt } from './towers/levels';
 import { WALL_HEIGHT } from './layout';
 import { type Vec3, fitCamera3d, gridToWorld, projectPoint } from '../projection';
 import {
@@ -45,6 +46,7 @@ import {
   cssRgba,
   dayClock,
   dayLight,
+  floodPlacements,
   fogRange,
   glintSpots,
   lampColor,
@@ -117,6 +119,7 @@ describe('atmosphereFor', () => {
       SYNERGY.id,
       THE_REORG.id,
       THE_ATRIUM.id,
+      MONOREPO.id,
     ]);
     for (const level of LEVELS) {
       if (lit.has(level.id)) continue;
@@ -331,6 +334,7 @@ describe('the stage wash and the side lights', () => {
       'synergy',
       'the-reorg',
       'the-atrium',
+      'monorepo',
     ];
     for (const [id, other] of Object.entries(ATMOSPHERES))
       expect(other.lowSky !== undefined, id).toBe(lit.includes(id));
@@ -592,6 +596,7 @@ describe('the spring morning (middle-management)', () => {
           'synergy',
           'the-reorg',
           'the-atrium',
+          'monorepo',
         ].includes(id)
       )
         expect(other.vignette?.saturate, id).toBeUndefined();
@@ -982,7 +987,7 @@ describe('the heatwave morning (back-to-back)', () => {
     expect(a.vignette?.contrast).toBeLessThanOrEqual(1.15);
     expect(a.lowSky).toBeGreaterThan(a.sky.intensity);
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (other !== a && !['synergy', 'the-reorg', 'the-atrium'].includes(id))
+      if (other !== a && !['synergy', 'the-reorg', 'the-atrium', 'monorepo'].includes(id))
         expect(other.vignette?.contrast, id).toBeUndefined();
   });
 
@@ -1886,5 +1891,105 @@ describe('the autumn morning (the-atrium)', () => {
     }
     for (const [id, other] of Object.entries(ATMOSPHERES))
       if (id !== 'the-atrium') expect(other.petals?.colors, id).toBeUndefined();
+  });
+});
+
+describe('the autumn dusk (monorepo)', () => {
+  const a = atmosphereFor('monorepo');
+  const map = MONOREPO.map;
+  const rgb = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+  const spans = towerSpans(map);
+  if (!spans) throw new Error('no towers');
+
+  it('gives monorepo its own light', () => {
+    expect(atmosphereFor(LEVEL_LOOKS[MONOREPO.id]?.scene)).toBe(ATMOSPHERES.monorepo);
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (id !== 'monorepo') expect(other, id).not.toBe(a);
+  });
+
+  it('keys it peach from the left, behind the front end, 38 to 44° up', () => {
+    const { position: s, target: t } = sunPlacement(a, map);
+    const elevation = Math.atan2(s.y - t.y, Math.hypot(s.x - t.x, s.z - t.z)) * (180 / Math.PI);
+    expect(elevation).toBeGreaterThan(38);
+    expect(elevation).toBeLessThan(44);
+    expect(s.x - t.x).toBeLessThan(0);
+    // More from the side than from the front, and never from behind the back row.
+    expect(s.z - t.z).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(s.x - t.x)).toBeGreaterThan(2 * Math.abs(s.z - t.z));
+    const [r, , b] = rgb(a.sun.color);
+    expect(r - b).toBeGreaterThan(50);
+  });
+
+  it('sinks the campus into blue-violet haze, with the usual vignette and no leaves', () => {
+    for (const c of [a.fog?.color ?? 0, a.backdrop?.outer ?? 0, a.fill.color, a.sky.sky]) {
+      const [r, g, b] = rgb(c);
+      expect(b).toBeGreaterThan(r);
+      expect(b).toBeGreaterThan(g);
+    }
+    expect(a.vignette?.opacity).toBeCloseTo(0.35);
+    expect(a.vignette?.inner).toBeCloseTo(0.7);
+    expect(petalSeeds(a, map)).toEqual([]);
+  });
+
+  it('floods the front end warm and the back end cool, each from over its own tower', () => {
+    const floods = floodPlacements(a, map);
+    for (const { target, flood } of floods) {
+      if (flood.part !== 'fe' && flood.part !== 'be') continue;
+      expect(target.y).toBe(0);
+      expect(tribeAt(spans, target.x)).toBe(flood.part);
+      const [r, , b] = rgb(flood.color);
+      if (flood.part === 'fe') expect(r).toBeGreaterThan(b);
+      else expect(b).toBeGreaterThan(r);
+    }
+    for (const part of ['fe', 'be', 'yard', 'west', 'east', 'facade'])
+      expect(
+        floods.some((f) => f.flood.part === part),
+        part,
+      ).toBe(true);
+  });
+
+  it('hangs the yard’s, the campus’s and the facade’s floods under the play floor, so they never light the room', () => {
+    const { yard } = spans;
+    for (const { position: p, target: t, angle, flood } of floodPlacements(a, map)) {
+      if (flood.part === 'fe' || flood.part === 'be') continue;
+      expect(p.y).toBeLessThan(0);
+      expect(p.y).toBeGreaterThan(TOWERS_GROUND_Y);
+      expect(t.y).toBe(TOWERS_GROUND_Y);
+      if (flood.part === 'west') expect(Math.max(p.x, t.x)).toBeLessThan(-0.5);
+      if (flood.part === 'east') expect(Math.min(p.x, t.x)).toBeGreaterThan(map.width - 0.5);
+      if (flood.part === 'facade') {
+        // From in front of the facade, its highest ray still running down.
+        expect(p.z).toBeGreaterThan(map.height);
+        expect(angle).toBeLessThan(Math.atan2(p.y - t.y, p.z - t.z));
+      }
+      if (flood.part !== 'yard') continue;
+      for (const x of [p.x, t.x]) {
+        expect(x).toBeGreaterThan(yard.x0);
+        expect(x).toBeLessThan(yard.x1);
+      }
+    }
+  });
+
+  it('puts a touch of violet on the merge station and the gate, never over the open floor', () => {
+    const spots = accentSpots(a, map, []).filter(
+      ({ accent }) => accent.anchor === 'merge' || accent.anchor === 'ship',
+    );
+    expect(spots.map((s) => s.accent.anchor)).toEqual(['merge', 'ship']);
+    for (const { at, accent } of spots) {
+      expect(getTile(map, Math.round(at.x), Math.round(at.z))).not.toBe('floor');
+      const [r, g, b] = rgb(accent.color);
+      expect(b).toBeGreaterThan(r);
+      expect(r).toBeGreaterThan(g);
+    }
+    expect(lampSpots(a, map)).toEqual([]);
+    // No merge station, no light for one.
+    expect(accentSpots(a, GARAGE.map, []).some((s) => s.accent.anchor === 'merge')).toBe(false);
+  });
+
+  it('floods no other level, and no map without a courtyard', () => {
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (id !== 'monorepo') expect(other.floods, id).toBeUndefined();
+    expect(floodPlacements(DEFAULT_ATMOSPHERE, map)).toEqual([]);
+    expect(floodPlacements(a, GARAGE.map)).toEqual([]);
   });
 });
