@@ -132,7 +132,7 @@ describe('monorepoScene', () => {
         ).toBe(true);
       }
     // Dark, and nowhere near a bright green.
-    for (const k of [16, 8, 0]) expect((LAWN_DUSK >> k) & 255).toBeLessThan(0x50);
+    for (const k of [16, 8, 0]) expect((LAWN_DUSK >> k) & 255).toBeLessThan(0x60);
   });
 
   it('keeps everything in front of the level low', () => {
@@ -178,12 +178,11 @@ describe('monorepoScene', () => {
     expect(Math.abs(left(at0) - left(at1))).toBeLessThan(1);
   });
 
-  it("raises the back end's core in full view: LEDs in turns, three fans, steam, a mast light", () => {
+  it("raises the back end's core in full view: LEDs in turns, three fans, a mast light", () => {
     const back = placed.filter(({ p }) => p.at.x > plan.yard.x1 && p.at.z < plan.back);
     const kinds = back.map(({ p }) => p.alive);
     expect(kinds.filter((k) => k === 'spin')).toHaveLength(3);
     expect(kinds.filter((k) => k === 'blink')).toHaveLength(at.LED_GROUPS + 1);
-    expect(kinds).toContain('wisp');
     for (const { p, pts } of back.filter(({ p }) => p.alive === 'spin')) {
       const b = box(pts);
       expect(b.y0, name(p)).toBeGreaterThan(80);
@@ -230,14 +229,37 @@ describe('monorepoScene', () => {
   it("lights 5-1's Atrium behind the courtyard, between the order cards and the back end's core", () => {
     const { p } = pointsOf(at.atriumLantern);
     expect(p.at.z).toBeLessThan(YARD_BACK);
-    const { w, h } = at.LANTERN;
+    const { w, h, d, ridge } = at.LANTERN;
     const hall = box([
       new THREE.Vector3(p.at.x - w / 2, p.at.y, p.at.z),
       new THREE.Vector3(p.at.x + w / 2, p.at.y + h, p.at.z),
+      // The whole roof, to the back of the ridge.
+      new THREE.Vector3(p.at.x, p.at.y + h + ridge + 0.04, p.at.z - d / 2 - 0.05),
     ]);
     expect(hall.x0).toBeGreaterThan(690);
     expect(hall.x1).toBeLessThan(915);
     expect(hall.y0).toBeGreaterThan(0);
+  });
+
+  it('runs the violet line straight down the seam and out of the frame, `main` beside it', () => {
+    const deck = placed.find(({ p }) => p.at.x === plan.seam && p.at.z > plan.link.z);
+    if (!deck) throw new Error('no gangway');
+    const zs = deck.pts.map((v) => v.z);
+    const end = projectPoint(pose, { x: plan.seam, y: GROUND, z: Math.max(...zs) });
+    expect(end.y).toBeGreaterThan(810);
+    const sign = box(pointsOf(at.mainSign).pts);
+    expect(sign.x0).toBeGreaterThan(805);
+    expect(sign.x1).toBeLessThan(945);
+  });
+
+  it('puts one lit campus building behind the back end, clear of the mute button', () => {
+    const halls = placed.filter(({ p }) => p.piece === at.campusHall);
+    expect(halls).toHaveLength(1);
+    const b = box(halls[0]?.pts ?? []);
+    expect(b.x0).toBeGreaterThan(1170);
+    expect(b.x1).toBeLessThan(1375);
+    expect(b.y0).toBeGreaterThan(10);
+    expect(b.y1).toBeLessThan(140);
   });
 
   it('flies a flag for each tribe outside the towers', () => {

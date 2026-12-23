@@ -9,6 +9,7 @@ import {
   atriumLantern,
   bubbleLogo,
   BUBBLE_W,
+  campusHall,
   cradle,
   cursor,
   darkFacade,
@@ -19,12 +20,12 @@ import {
   glassLink,
   goldTree,
   leaning,
+  LANTERN,
   LED_GROUPS,
   ledGroup,
   ledWall,
   lightCore,
   lightFacade,
-  MAIN_SIGN,
   mainSign,
   mainWord,
   mast,
@@ -36,8 +37,7 @@ import {
   plantDeck,
   PROMPT,
   promptLogo,
-  steam,
-  steamPipe,
+  SIGN_AT,
   treeLine,
   tribeFlag,
   tribePerson,
@@ -58,7 +58,7 @@ import {
  * front end's tower in light mode, right the back end's in dark mode: their
  * façades with a logo each under the front walls, their cores behind the
  * back walls. Between them the glass link under the integration room, and
- * the gangway that takes the violet release line to `main`. Behind the
+ * the gangway that takes the violet release line straight out to `main`. Behind the
  * courtyard 5-1's Atrium glows with Prod inside; down the sides dark lawns,
  * lamps, golden trees and a few people of each tribe who keep to their own
  * side of the path.
@@ -87,8 +87,8 @@ export const HUD: readonly (readonly [number, number, number, number])[] = [
 
 /** The back end's core: the plant deck's depth behind the back wall, the LED wall's width and height over it. */
 export const CORE = { deck: 1.85, led: 5.4, high: 2.6, gap: 0.04 } as const;
-/** How far the gangway comes forward, and where the `main` sign hangs from it. */
-const GANGWAY = { out: 1.2, right: 3.55 } as const;
+/** How far the gangway comes forward: past the bottom of the frame. */
+const GANGWAY = 3.6;
 
 /** What the scene is built round, read from the map. Shared with the tests. Pure. */
 export interface MonorepoPlan {
@@ -149,7 +149,7 @@ export function monorepoPlan(map: LevelMap): MonorepoPlan {
 /** The scene round `map`: pure and deterministic. */
 export function monorepoScene(map: LevelMap): Scene {
   const plan = monorepoPlan(map);
-  const { yard, seam, left: L, right: R, back, towers, link, gate } = plan;
+  const { yard, seam, left: L, right: R, back, towers, link } = plan;
   const pieces: ScenePiece[] = [];
   const ground: GroundPatch[] = [];
 
@@ -197,13 +197,15 @@ export function monorepoScene(map: LevelMap): Scene {
   // The paths: one down each side, one across behind the towers, one to the Atrium.
   const pathL = L - 2.35;
   const pathR = R + 2.35;
-  const pathW = 0.42;
+  const pathW = 0.45;
   const crossZ = YARD_BACK - 0.55;
   const atrium = { x: seam + 1.75, z: YARD_BACK - 2.9 };
   patch('path', pathL - pathW, pathL + pathW, crossZ, far);
   patch('path', pathR - pathW, pathR + pathW, crossZ, far);
   patch('path', -far, far, crossZ - pathW, crossZ + pathW);
-  patch('path', atrium.x - 0.5, atrium.x + 0.5, atrium.z + 0.8, crossZ - pathW);
+  const hallFront = atrium.z + LANTERN.d / 2;
+  patch('path', atrium.x - 0.5, atrium.x + 0.5, hallFront, crossZ - pathW);
+  patch('spill', atrium.x - 1.5, atrium.x + 1.5, hallFront, hallFront + 1);
   // The forecourt under the link: light paving, dark paving, the line between them.
   patch('paleCourt', link.x0, seam, link.z, towers + 2);
   patch('darkCourt', seam, link.x1, link.z, towers + 2);
@@ -214,7 +216,10 @@ export function monorepoScene(map: LevelMap): Scene {
   const feLen = yard.x0 - L;
   const beLen = R - yard.x1;
   const word = { x: L + 1.85, y: -2.2 };
-  put(lightFacade(feLen, drop, [word.x - L - 0.2, feLen]), L, face, { y: GROUND, hot: true });
+  put(lightFacade(feLen, drop, [word.x - L - 0.2, word.x - L + BUBBLE_W * 0.84 + 0.1]), L, face, {
+    y: GROUND,
+    hot: true,
+  });
   put(leaning(bubbleLogo, lean(word.x + 2, word.y, face)), word.x, face + 0.17, {
     y: word.y,
     size: 0.84,
@@ -237,10 +242,9 @@ export function monorepoScene(map: LevelMap): Scene {
   // ---- The link between them, and the violet line out to `main` ----
   put(glassLink(link.x1 - link.x0, drop, seam - link.x0), link.x0, link.z + 0.04, {
     y: GROUND,
-    hot: true,
   });
-  put(gangway(GANGWAY.out, GANGWAY.right), gate, link.z + 0.02, { y: GROUND });
-  const sign = { x: gate + GANGWAY.right - MAIN_SIGN.w / 2 + 0.2, z: link.z + GANGWAY.out + 0.12 };
+  put(gangway(GANGWAY), seam, link.z + 0.02, { y: GROUND });
+  const sign = { x: seam + SIGN_AT.x, z: link.z + 0.02 + SIGN_AT.z };
   put(mainSign, sign.x, sign.z, { y: GROUND + 0.02 });
   put(leaning(mainWord, lean(sign.x, GROUND, sign.z)), sign.x - 0.5, sign.z + 0.06, {
     y: GROUND - 0.84,
@@ -256,7 +260,8 @@ export function monorepoScene(map: LevelMap): Scene {
   const ledZ = back - CORE.gap - CORE.deck;
   put(plantDeck(beLen, CORE.deck, deckTop - TOWERS_GROUND_Y), cx, ledZ, { row: 'far' });
   const ledX = yard.x1 + CORE.led / 2 + 0.05;
-  put(ledWall(CORE.led, CORE.high, 3), ledX, ledZ, { y: deckTop, row: 'far' });
+  const wallLean = -lean(yard.x1 + 1.3, deckTop + CORE.high / 2, ledZ);
+  put(ledWall(CORE.led, CORE.high, 3, wallLean), ledX, ledZ, { y: deckTop, row: 'far' });
   for (let v = 0; v < LED_GROUPS; v++)
     put(ledGroup(CORE.led, CORE.high), ledX, ledZ + v * 0.001, {
       y: deckTop,
@@ -266,9 +271,9 @@ export function monorepoScene(map: LevelMap): Scene {
       hot: true,
     });
   put(
-    plantDeck(beLen - CORE.led, 3, deckTop - TOWERS_GROUND_Y),
+    plantDeck(beLen - CORE.led, 1.2, deckTop - TOWERS_GROUND_Y),
     yard.x1 + (CORE.led + beLen) / 2,
-    ledZ - 3,
+    ledZ - 1.2,
     {
       row: 'far',
     },
@@ -280,9 +285,6 @@ export function monorepoScene(map: LevelMap): Scene {
     put(fanCase, x, fanZ, { y: deckTop, row: 'far' });
     put(fanBlades, x, fanZ, { y: deckTop + 0.27, row: 'far', alive: 'spin' });
   }
-  const vent = { x: R - 0.75, z: fanZ + 0.1 };
-  put(steamPipe, vent.x, vent.z, { y: deckTop, row: 'far', size: 1.25 });
-  put(steam, vent.x, vent.z, { y: deckTop + 0.66, row: 'far', alive: 'wisp' });
   const mastAt = { x: R - 1.15, z: ledZ - 0.7 };
   put(mast, mastAt.x, mastAt.z, { y: deckTop, row: 'far' });
   put(mastLight, mastAt.x, mastAt.z, {
@@ -310,24 +312,27 @@ export function monorepoScene(map: LevelMap): Scene {
   // ---- The sides: lamps, golden trees in groups, people on their own side of the path ----
   const lamp = (x: number, z: number) => {
     put(pathLamp, x, z, { hot: true });
-    patch('pool', x - 1.1, x + 1.1, z - 1.0, z + 1.0);
+    patch('pool', x - LAMP_POOL, x + LAMP_POOL, z - LAMP_POOL, z + LAMP_POOL);
   };
   for (const s of [-1, 1] as const) {
     const px = s < 0 ? pathL : pathR;
-    for (const z of [-3.4, 0.6, 4.6]) lamp(px + s * 0.66, z);
+    for (const z of [-3.4, 0.6, 4.6]) {
+      lamp(px + s * 0.66, z);
+      // The pool goes on over the path beside the lamp.
+      patch(s < 0 ? 'litPathL' : 'litPathR', px - pathW, px + pathW, z - LAMP_POOL, z + LAMP_POOL);
+    }
+    // One clump of golden trees, a tall one and two smaller.
     const trees: [number, number, number, number][] = [
-      [1.75, -1.6, 1.15, 0],
-      [2.5, -0.7, 0.85, 1],
-      [1.7, 2.6, 0.9, 2],
-      [0.2, -7.4, 1.2, 1],
-      [1.3, -7.0, 0.95, 0],
+      [1.75, -1.7, 1.3, 0],
+      [2.5, -0.85, 1.0, 1],
+      [1.55, -0.65, 0.8, 2],
     ];
     for (const [dx, z, size, v] of trees)
-      put(goldTree, px + s * dx, z, { size, variant: v + (s > 0 ? 1 : 0), yaw: z, shade: 0.66 });
+      put(goldTree, px + s * dx, z, { size, variant: v + (s > 0 ? 1 : 0), yaw: z, shade: 0.85 });
     put(treeLine(9, 3 + s), px + s * 3, YARD_BACK - 5.2, { row: 'far' });
   }
-  lamp(atrium.x - 0.85, crossZ - 0.85);
-  lamp(atrium.x + 0.85, crossZ - 0.85);
+  // A campus building behind the back end's tower, people still at work.
+  put(campusHall, R + 2.2, YARD_BACK - 1.95, { row: 'far' });
   // Blue keeps left, green keeps right.
   for (const [px, z, v, side, yaw] of [
     [pathL, 1.9, 0, -1, 0],
@@ -354,8 +359,11 @@ export function monorepoScene(map: LevelMap): Scene {
 
 type Builder = Parameters<GroundPainter>[0];
 
-export const LAWN_DUSK = 0x323f3e;
-const PATH = 0x6a6b78;
+export const LAWN_DUSK = 0x445554;
+const PATH = 0x8d8ba0;
+/** A lamp's light on the ground: its colour and how far it reaches. */
+const LAMP_LIGHT = 0xffb870;
+const LAMP_POOL = 1.2;
 
 function fill(b: Builder, g: GroundPatch, top: number, color: number) {
   b.box(
@@ -368,23 +376,9 @@ function fill(b: Builder, g: GroundPatch, top: number, color: number) {
   );
 }
 
-/** The lawn at dusk: one dark tone with broad, faint mowing bands. */
+/** The lawn at dusk: one calm dark tone. */
 const lawn: GroundPainter = (b, g) => {
   fill(b, g, 0.002, LAWN_DUSK);
-  const x0 = Math.max(g.x0, -10);
-  const x1 = Math.min(g.x1, 32);
-  const z0 = Math.max(g.z0, -14);
-  const z1 = Math.min(g.z1, 16);
-  if (x1 <= x0 || z1 <= z0) return;
-  for (let x = Math.ceil(x0 / 1.6) * 1.6; x < x1; x += 1.6)
-    b.box(
-      Math.min(0.8, x1 - x),
-      0.003,
-      z1 - z0,
-      tint(LAWN_DUSK, 0.03),
-      { at: [x + Math.min(0.8, x1 - x) / 2, 0.005, (z0 + z1) / 2] },
-      0,
-    );
 };
 
 const path: GroundPainter = (b, g) => {
@@ -409,9 +403,45 @@ const pool: GroundPainter = (b, g) => {
       r * (1 - u * 0.8),
       r * (1 - u * 0.8),
       0.002,
-      mix(LAWN_DUSK, 0x8a7048, 0.06 + u * u * 0.8),
+      mix(LAWN_DUSK, LAMP_LIGHT, 0.04 + u * u * 0.6),
       { at: [cx, 0.008 + k * 0.0012, cz] },
       28,
+    );
+  }
+};
+
+/** The part of a lamp's pool that falls on the path, the lamp just off its `side` edge: tiles fading with distance. */
+const litPath =
+  (side: 1 | -1): GroundPainter =>
+  (b, g) => {
+    const n = 4;
+    const m = 14;
+    const w = (g.x1 - g.x0) / n;
+    const d = (g.z1 - g.z0) / m;
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const x = g.x0 + (i + 0.5) * w;
+        const z = g.z0 + (j + 0.5) * d;
+        const lampX = side < 0 ? g.x0 - 0.21 : g.x1 + 0.21;
+        const u = 1 - Math.hypot(x - lampX, z - (g.z0 + g.z1) / 2) / LAMP_POOL;
+        if (u <= 0) continue;
+        b.box(w, 0.003, d, mix(PATH, LAMP_LIGHT, u * 0.75), { at: [x, 0.026, z] }, 0);
+      }
+  };
+
+/** The Atrium's light on the ground in front of it, fading out. */
+const spill: GroundPainter = (b, g) => {
+  const m = 8;
+  const d = (g.z1 - g.z0) / m;
+  for (let j = 0; j < m; j++) {
+    const u = 1 - (j + 0.5) / m;
+    b.box(
+      g.x1 - g.x0 - (1 - u) * 0.3,
+      0.003,
+      d,
+      mix(LAWN_DUSK, 0xffc878, 0.1 + u * 0.75),
+      { at: [(g.x0 + g.x1) / 2, 0.03, g.z0 + (j + 0.5) * d] },
+      0,
     );
   }
 };
@@ -441,6 +471,9 @@ const PAINTERS: Readonly<Record<string, GroundPainter>> = {
   lawn,
   path,
   pool,
+  litPathL: litPath(-1),
+  litPathR: litPath(1),
+  spill,
   paleCourt: court(0x9aa6b6),
   darkCourt: court(0x2c333e),
 };
