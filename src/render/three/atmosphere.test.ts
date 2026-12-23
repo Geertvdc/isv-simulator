@@ -1970,13 +1970,16 @@ describe('the autumn dusk (monorepo)', () => {
     }
   });
 
-  it('puts a touch of violet on the merge station and the gate, never over the open floor', () => {
+  it('pools violet in front of the merge station and just outside the gate', () => {
     const spots = accentSpots(a, map, []).filter(
       ({ accent }) => accent.anchor === 'merge' || accent.anchor === 'ship',
     );
     expect(spots.map((s) => s.accent.anchor)).toEqual(['merge', 'ship']);
     for (const { at, accent } of spots) {
-      expect(getTile(map, Math.round(at.x), Math.round(at.z))).not.toBe('floor');
+      // The merge pool lies on the tile it is worked from; the gate's stays off the floor.
+      const tile = getTile(map, Math.round(at.x), Math.round(at.z));
+      if (accent.anchor === 'merge') expect(tile).toBe('floor');
+      else expect(tile).not.toBe('floor');
       const [r, g, b] = rgb(accent.color);
       expect(b).toBeGreaterThan(r);
       expect(r).toBeGreaterThan(g);

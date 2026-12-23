@@ -1568,8 +1568,8 @@ const AUTUMN_DUSK: Atmosphere = {
     { part: 'fe', color: 0xffd9b0, intensity: 0.35, radius: 5, height: 9, from: { x: -2, y: 4 } },
     {
       part: 'be',
-      color: 0xa6b8ff,
-      intensity: 2.3,
+      color: 0x9ec2d8,
+      intensity: 1.25,
       radius: 8.5,
       height: 9,
       from: { x: 1.5, y: 5 },
@@ -1594,12 +1594,12 @@ const AUTUMN_DUSK: Atmosphere = {
       from: { x: 0, y: 4 },
     },
     // The lamplit campus two storeys down: warmer on the sunset's side.
-    { part: 'west', color: 0xffc79a, intensity: 4, radius: 9, height: 2.7, from: { x: 0, y: 0 } },
-    { part: 'east', color: 0xa9b4ff, intensity: 6, radius: 9, height: 2.7, from: { x: 0, y: 0 } },
+    { part: 'west', color: 0xffc79a, intensity: 6, radius: 9, height: 2.7, from: { x: 0, y: 0 } },
+    { part: 'east', color: 0xbac4c8, intensity: 8.5, radius: 9, height: 2.7, from: { x: 0, y: 0 } },
   ],
   accents: [
-    // Over the station and just outside the gate, never over the floor players stand on.
-    { anchor: 'merge', color: 0xa98bff, intensity: 1.2, distance: 2.2, height: 1.25, out: 0.1 },
+    // A violet pool in front of the merge station, where the two halves meet, and one outside the gate.
+    { anchor: 'merge', color: 0xd59bff, intensity: 3.5, distance: 3, height: 1.25, out: 0.6 },
     { anchor: 'ship', color: 0xa98bff, intensity: 2, distance: 2.6, height: 0.7, out: -0.9 },
   ],
 };
