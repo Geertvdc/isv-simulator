@@ -1,0 +1,178 @@
+import * as THREE from 'three';
+import { beltsStopped } from '../../../sim/campus';
+import type { LevelMap } from '../../../sim/level';
+import type { GameState } from '../../../sim/state';
+import { fireWave } from '../WorldFx';
+import { AMBIENT_KEY, LOW_OPACITY_KEY, dayClock } from '../atmosphere';
+import { GLOW_BOOST_KEY } from '../kit';
+import type { CampusLook } from '../rooms/types';
+import { disposeTree } from '../stage';
+import { CELL_H, CELL_W, FRAME_TICKS, SWITCH_TICKS, asideAt, pixelAt, playingAt } from './flames';
+import { HALL, nightAt } from './levels';
+import { coreGeometry, floorGlowGeometry, screensGeometry, wallGlowGeometry } from './models';
+import { type FirePlan, HERO, SPARKS, firePlan, shareAt, sparkAt } from './plan';
+
+/** The glow lies over the floor and its boards, under the puddles. */
+const GLOW_Y = 0.008;
+/** The screens over white, enough to bloom at the core and not so much that orange goes yellow. */
+const SCREEN_BOOST = 1.15;
+/** How much the glow follows `fireWave`. */
+const FLICKER = 0.05;
+/** The moment of the video `low` stands still at. */
+const STILL_TICK = 90;
+
+/**
+ * The fire (`RoomDressing.campus`): the flames screen by screen, the glow
+ * they paint on the floor and the pit, the sparks, and the blue screens of a
+ * belt outage. The picture follows the sim's tick; on `low` it stands still,
+ * lit, and only the outage changes it. The light itself is the atmosphere's
+ * (`Flood.fire`).
+ */
+export function bonfireLife(root: THREE.Group, map: LevelMap): CampusLook {
+  const plan = firePlan(map);
+  return plan ? new Fire(root, plan) : { sync: () => undefined, destroy: () => undefined };
+}
+
+class Fire implements CampusLook {
+  private readonly group = new THREE.Group();
+  private readonly probe = new THREE.Object3D();
+  private readonly pixels: Uint8Array;
+  private readonly texture: THREE.DataTexture;
+  private readonly core: THREE.MeshBasicMaterial;
+  private readonly glows: THREE.MeshBasicMaterial[] = [];
+  private readonly sparks: THREE.InstancedMesh;
+  private drawn = '';
+  private blue: boolean | null = null;
+  /** The tick the fire last went out or came back; long ago when the level opens that way. */
+  private since = -Infinity;
+
+  constructor(
+    root: THREE.Group,
+    private readonly plan: FirePlan,
+  ) {
+    root.add(this.group);
+    this.probe.userData[AMBIENT_KEY] = true;
+    this.group.add(this.probe);
+
+    const width = plan.monitors.length * CELL_W;
+    this.pixels = new Uint8Array(width * CELL_H * 4).fill(255);
+    this.texture = new THREE.DataTexture(this.pixels, width, CELL_H);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.magFilter = THREE.NearestFilter;
+    this.texture.minFilter = THREE.NearestFilter;
+    const screens = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false });
+    screens.color.setScalar(SCREEN_BOOST);
+    screens.userData[GLOW_BOOST_KEY] = SCREEN_BOOST;
+    this.group.add(new THREE.Mesh(screensGeometry(plan), screens));
+
+    this.core = new THREE.MeshBasicMaterial({ toneMapped: false });
+    this.group.add(new THREE.Mesh(coreGeometry(plan), this.core));
+
+    // On the floor twice: once brightening the boards themselves (their grain stays),
+    // once a little plain light, so dark boards and a blue glow show too.
+    const floor = floorGlowGeometry(plan);
+    const shine = this.glow({ high: 1.3, low: 0.5 });
+    shine.blending = THREE.CustomBlending;
+    shine.blendSrc = THREE.DstColorFactor;
+    shine.blendDst = THREE.OneFactor;
+    shine.premultipliedAlpha = true;
+    const haze = this.glow({ high: 0.05, low: 0.1 });
+    for (const [material, lift] of [
+      [shine, 0],
+      [haze, 0.001],
+    ] as const) {
+      const mesh = new THREE.Mesh(floor, material);
+      mesh.position.y = GLOW_Y + lift;
+      this.group.add(mesh);
+    }
+    this.group.add(new THREE.Mesh(wallGlowGeometry(plan), this.glow({ high: 0.25, low: 0.28 })));
+
+    this.sparks = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1).rotateX(-0.87),
+      new THREE.MeshBasicMaterial({ color: 0xffb347, toneMapped: false }),
+      SPARKS,
+    );
+    this.sparks.frustumCulled = false;
+    this.sparks.userData[AMBIENT_KEY] = true;
+    this.group.add(this.sparks);
+  }
+
+  private glow(opacity: { high: number; low: number }): THREE.MeshBasicMaterial {
+    const material = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: opacity.high,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      fog: false,
+    });
+    material.userData[LOW_OPACITY_KEY] = opacity;
+    this.glows.push(material);
+    return material;
+  }
+
+  sync(state: GameState): void {
+    const blue = beltsStopped(state);
+    if (blue !== this.blue) {
+      if (this.blue !== null) this.since = state.tick;
+      this.blue = blue;
+    }
+    const moving = this.probe.visible;
+    const tick = moving ? state.tick : STILL_TICK;
+    const since = state.tick - this.since;
+    this.paint(tick, blue, since);
+
+    // The glow goes out with the screens for a blink, then comes back in their colour.
+    const dip = since < SWITCH_TICKS && Math.floor(since / 3) % 2 === 0 ? 0.35 : 1;
+    const strength = (moving ? 1 + FLICKER * fireWave(tick) : 1) * dip;
+    const glow = strength * shareAt(nightAt(dayClock(state, true)));
+    for (const m of this.glows)
+      m.color.setHex(blue ? HALL.bluescreen : HALL.fire).multiplyScalar(glow);
+    this.core.color.setHex(blue ? 0x123a9e : 0xc23c0c).multiplyScalar(strength);
+
+    if (moving) this.fly(tick, blue);
+  }
+
+  /** The screens' pixels, only when the picture changed. */
+  private paint(tick: number, blue: boolean, since: number): void {
+    const n = this.plan.monitors.length;
+    const switching = since < SWITCH_TICKS;
+    const frame = blue ? 'blue' : String(Math.floor(tick / FRAME_TICKS));
+    const key = switching ? `${frame}:${since}` : frame;
+    if (key === this.drawn) return;
+    this.drawn = key;
+    const aside = blue ? null : asideAt(tick, n);
+    this.plan.monitors.forEach((m, cell) => {
+      const playing = playingAt(cell, blue, since);
+      const art = blue ? (cell === HERO ? 'sad' : null) : aside?.cell === cell ? aside.art : null;
+      for (let y = 0; y < CELL_H; y++)
+        for (let x = 0; x < CELL_W; x++)
+          this.pixels.set(
+            pixelAt(cell, m.heat, tick, playing, art, x, y),
+            ((y * n + cell) * CELL_W + x) * 4,
+          );
+    });
+    this.texture.needsUpdate = true;
+  }
+
+  private fly(tick: number, blue: boolean): void {
+    const { x, z } = this.plan.middle;
+    const at = new THREE.Matrix4();
+    for (let i = 0; i < SPARKS; i++) {
+      const s = sparkAt(i, tick);
+      // No fire, no sparks.
+      const size = blue ? 0 : s.s;
+      at.makeScale(size, size, size).setPosition(x + s.x, s.y, z + s.z);
+      this.sparks.setMatrixAt(i, at);
+    }
+    this.sparks.instanceMatrix.needsUpdate = true;
+  }
+
+  destroy(): void {
+    this.group.removeFromParent();
+    disposeTree(this.group);
+    this.texture.dispose();
+  }
+}
