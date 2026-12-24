@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import hotDeskingDraft from '../../maps/level-09-hot-desking.txt?raw';
+import hackathonDraft from '../../maps/level-16-hackathon.txt?raw';
+import hackathonPhase2 from '../../maps/level-16-hackathon.phase2.txt?raw';
 import hypergrowthDraft from '../../maps/level-08-hypergrowth.txt?raw';
 import labLiftsMap from '../../maps/lab-lifts.txt?raw';
 import {
@@ -273,10 +275,12 @@ describe('lift doors', () => {
   });
 });
 
-describe('lift cars on Hypergrowth and Hot Desking', () => {
+describe('lift cars on Hypergrowth, Hot Desking and Hackathon', () => {
   it.each([
     ['Hypergrowth', hypergrowthDraft],
     ['Hot Desking', hotDeskingDraft],
+    ['Hackathon', hackathonDraft],
+    ['Hackathon, phase 2', hackathonPhase2],
   ])('%s: one door side each, facing the camera: the cabins are dead ends', (_, text) => {
     const map = parseLevelMap(text);
     const lift = createLifts(map)[0];

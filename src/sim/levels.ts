@@ -438,7 +438,7 @@ export const HACKATHON: Level = level(
   {
     ...GARAGE_SETTINGS,
     // Perfect bots with 1 to 4 players (`npm run sim -- --calibrate`).
-    ...calibrated([105, 200, 300, 365]),
+    ...calibrated([105, 220, 350, 390]),
     designShare: 0.3,
     fullstackShare: 0.4,
     pairing: true,
