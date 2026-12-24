@@ -65,7 +65,7 @@ Every strong level is one picture you remember. An environment pass starts by fi
 | 5-1   | an oak wing and a black-carpet wing across a deep atrium, a tree growing out of it      | oak against charcoal                          |
 | 5-2   | still open: on the shipped map it has the chapter's plain look                          | —                                             |
 | 5-3   | a light-mode tower and a dark-mode tower forced to merge in the middle                  | white and blue, charcoal and green            |
-| 5-4   | planned: a dark hall full of glowing tents round a bonfire of old monitors              | night blue, fire orange, five lantern colours |
+| 5-4   | a dark hall full of glowing tents round a bonfire of old monitors                       | night blue, fire orange, five lantern colours |
 
 ## How to use this page
 
@@ -291,7 +291,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Outside:** there is no lawn. The level stands inside the great hall, so all round it is more hall: dark floor, tents, sleeping bags with people asleep in them, one sleepwalker with a mug. The hall's back wall is tall windows, straight behind the back row; through them the campus by night, 5-1's Atrium as a lantern and 5-3's two towers, one light and one dark.
 - **Light:** night, and the light comes from things you can see: the fire, the tents, the screens. In three steps, at each move of the partition, the windows go from night to first light to sunrise. Stations and tickets stay as clear as in any other level.
 - **Small things that move:** the fire flickers screen by screen; a sleeping bag snores; a robot, Moppy's cousin, goes round a sleeper; a tent zip opens and a hand puts out an empty mug; a phone alarm lights up and is hit; the interns' lamp is still on at dawn.
-- **Running gags:** the logo five times, one on each tent in its own era's style, and a sixth on a piece of cardboard in marker pen, on **the interns' den**: a bedsheet over two chairs. Prod's tree in the Atrium through the windows. Mom at the judges' table. Segfault asleep in the trophy on it. The plan on the idea wall in the interns' handwriting: `1. Build it  2. ???  3. Profit`.
+- **Running gags:** the logo in each era's own style on the Garage, Startup and Scale-Up tents, and on a piece of cardboard in marker pen on **the interns' den**: a bedsheet over two office chairs. Enterprise has its IN SESSION light instead and Big Tech its two app icons. Prod's tree in the Atrium through the windows. Mom at the judges' table, holding up a 10. Segfault asleep in the trophy on it. The plan on the hall's front wall in the interns' handwriting: `1. Build it  2. ???  3. Profit`.
 - **Level design hooks:** a big hall with a belt loop round a pit and side rooms; the partition closes one lane, then the other.
 - **How it ends (epilogue, for the credits):** a garage across the street from Mom's, the light on, a cardboard sign in marker pen. Segfault has moved in.
 
@@ -307,21 +307,21 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 
 A quick lookup for set dressing. "—" means it's not in that level.
 
-| Level | Logo                                        | Prod                    | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
-| ----- | ------------------------------------------- | ----------------------- | ---------------------- | --------------------------- | ------------------------ | ----------------- |
-| 1-1   | cardboard, marker pen                       | cutting in a mug        | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
-| 1-2   | vinyl over ghost lettering                  | windowsill              | in a moving box        | wagon dropping off boxes    | —                        | —                 |
-| 1-3   | A4 printout on each door                    | filing cabinet          | radiator in the hall   | —                           | —                        | —                 |
-| 2-1   | lit letters on the roof                     | huge planter            | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
-| 2-2   | LED pitch slide                             | on a stage monitor      | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
-| 2-3   | sticker on a cage rack                      | by the storage cage     | warmest server         | —                           | —                        | —                 |
-| 3-1   | vinyl beside reception                      | reception               | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
-| 3-2   | banner over the lift shaft                  | stair landing           | on the lift car roof   | —                           | —                        | almost done       |
-| 3-3   | on the locker doors                         | reserved terrace desk   | open locker            | —                           | —                        | finished, TO LET  |
-| 4-1   | steel letters in the lobby                  | terrace planter, a tree | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
-| 4-2   | side by side with MONOLITH                  | sticky-note parking     | flip chart             | board portrait, name card   | executives visiting      | —                 |
-| 4-3   | rebrand to `yotta.`                         | on a removal dolly      | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
-| 5-1   | cherry-picker logo swap                     | fig tree in the atrium  | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
-| 5-2   | cardboard, framed                           | cutting on a desk       | swatch basket          | —                           | —                        | —                 |
-| 5-3   | two fonts, two towers                       | lit in the Atrium       | on the light/dark line | —                           | —                        | —                 |
-| 5-4   | one per tent; cardboard on the interns' den | in the Atrium, by night | in the trophy          | judging                     | its hall, pit and belt   | —                 |
+| Level | Logo                                 | Prod                    | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
+| ----- | ------------------------------------ | ----------------------- | ---------------------- | --------------------------- | ------------------------ | ----------------- |
+| 1-1   | cardboard, marker pen                | cutting in a mug        | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
+| 1-2   | vinyl over ghost lettering           | windowsill              | in a moving box        | wagon dropping off boxes    | —                        | —                 |
+| 1-3   | A4 printout on each door             | filing cabinet          | radiator in the hall   | —                           | —                        | —                 |
+| 2-1   | lit letters on the roof              | huge planter            | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
+| 2-2   | LED pitch slide                      | on a stage monitor      | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
+| 2-3   | sticker on a cage rack               | by the storage cage     | warmest server         | —                           | —                        | —                 |
+| 3-1   | vinyl beside reception               | reception               | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
+| 3-2   | banner over the lift shaft           | stair landing           | on the lift car roof   | —                           | —                        | almost done       |
+| 3-3   | on the locker doors                  | reserved terrace desk   | open locker            | —                           | —                        | finished, TO LET  |
+| 4-1   | steel letters in the lobby           | terrace planter, a tree | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
+| 4-2   | side by side with MONOLITH           | sticky-note parking     | flip chart             | board portrait, name card   | executives visiting      | —                 |
+| 4-3   | rebrand to `yotta.`                  | on a removal dolly      | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
+| 5-1   | cherry-picker logo swap              | fig tree in the atrium  | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
+| 5-2   | cardboard, framed                    | cutting on a desk       | swatch basket          | —                           | —                        | —                 |
+| 5-3   | two fonts, two towers                | lit in the Atrium       | on the light/dark line | —                           | —                        | —                 |
+| 5-4   | on three tents; cardboard on the den | in the Atrium, by night | in the trophy          | judging                     | its hall, pit and belt   | —                 |

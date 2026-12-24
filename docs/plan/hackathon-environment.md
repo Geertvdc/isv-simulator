@@ -92,14 +92,14 @@ Night. The key is a dim blue moon, the heart is the fire, warm on everything tha
 
 ## Running gags
 
-| Gag      | Where                                                                        | Track |
-| -------- | ---------------------------------------------------------------------------- | ----- |
-| Logo     | one per tent in its era's style; marker pen on cardboard on the interns' den | World |
-| Prod     | the tree in the Atrium lantern, in the windows                               | World |
-| Segfault | asleep in the big trophy cup on the judges' table, front right               | World |
-| Mom      | at the judges' table, holding up a score card with a 10                      | World |
-| The plan | on the idea wall, `1 BUILD IT 2 ??? 3 PROFIT`                                | Room  |
-| MONOLITH | the worn letters on the belt                                                 | Fire  |
+| Gag      | Where                                                                                                                                                             | Track |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Logo     | on the Garage, Startup and Scale-Up tents in their era's style; marker pen on cardboard on the interns' den. Enterprise has IN SESSION and Big Tech its two icons | World |
+| Prod     | the tree in the Atrium lantern, in the windows                                                                                                                    | World |
+| Segfault | asleep in the big trophy cup on the judges' table, front right                                                                                                    | World |
+| Mom      | at the judges' table, holding up a score card with a 10                                                                                                           | World |
+| The plan | on the hall's front wall, `1 BUILD IT 2 ??? 3 PROFIT`                                                                                                             | Room  |
+| MONOLITH | the worn letters on the belt                                                                                                                                      | Fire  |
 
 ## Small things that move
 

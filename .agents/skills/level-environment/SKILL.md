@@ -77,7 +77,7 @@ So that agents never touch the same file:
 - A stub scene and a stub room, each with its registry line (`scenes/index.ts`, `rooms/index.ts`).
 - A folder for the centrepiece (`towers/`, `atrium/`, `reorg/`, `boardroom/` are the examples) with a small frozen `levels.ts`: shared heights, spans, colours, all worked out from the map.
 - Missing hooks in `rooms/types.ts`. Check the list in `rules.md` first: most mechanics already have one.
-- Screenshot scenes for every reorg phase and for the centrepiece mid-move, in `src/sim/sceneCatalog.ts` (`reorgScene` is the pattern). Agents can't judge motion without them.
+- Screenshot scenes for every reorg phase and for the centrepiece mid-move, in `src/sim/sceneCatalog.ts` (`reorgScene` is the pattern). Agents can't judge motion without them. `shoot.sh` matches names by substring, so `levels/<id>` also takes `levels/<id>-sunrise`.
 
 `git show 453d687` is a complete example. Typecheck, lint, test, then commit brief and plumbing together.
 
