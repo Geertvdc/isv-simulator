@@ -208,6 +208,12 @@ export const LAMP_INDEX_KEY = 'lampIndex';
 export const ACCENT_INDEX_KEY = 'accentIndex';
 /** The light of a fire of screens: holds its `Flood`, whose `fire` `WorldFx` plays. */
 export const FIRE_KEY = 'fire';
+/** A spot light the day turns up or down by a share of its own (`DayLight.wash`, `DayLight.server`): holds a `DayShare`. */
+export const DAY_SHARE_KEY = 'dayShare';
+export interface DayShare {
+  of: 'wash' | 'server';
+  base: number;
+}
 /** Set by `Stage` on a fire's light: true on `low`, where it doesn't flicker. */
 export const STEADY_KEY = 'steady';
 /** Marks the sun and the fill, which `WorldFx` moves through the day (`Atmosphere.day`). */
@@ -266,6 +272,10 @@ export function createLights(
     spot.angle = washed.angle;
     spot.penumbra = 0.55;
     spot.decay = 0;
+    spot.userData[DAY_SHARE_KEY] = {
+      of: 'wash',
+      base: atmosphere.wash.intensity,
+    } satisfies DayShare;
     put(spot, washed.position);
     put(spot.target, washed.target);
     wash.push(spot, spot.target);
@@ -296,6 +306,8 @@ export function createLights(
       continue;
     }
     const spot = new THREE.SpotLight(flood.color, flood.intensity, 0, angle, 0.7, 0);
+    if (flood.part === 'server')
+      spot.userData[DAY_SHARE_KEY] = { of: 'server', base: flood.intensity } satisfies DayShare;
     put(spot, position);
     put(spot.target, target);
     wash.push(spot, spot.target);
