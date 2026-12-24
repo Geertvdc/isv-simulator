@@ -387,7 +387,20 @@ export interface Atmosphere {
    * the room and `fade` × that on the far side. A decal on the floor (never
    * over void), no light and no shadow map. On every quality.
    */
-  mullions?: { color: number; opacity: number; width: number; every: number; fade: number };
+  mullions?: {
+    color: number;
+    opacity: number;
+    width: number;
+    every: number;
+    fade: number;
+    /**
+     * Bars of sunlight instead of shade, for the last of the day's phases
+     * only (`day`): along that phase's sun, faded in with it
+     * (`DayLight.bars`), and only in the hall between its side rooms (see
+     * `hallSpans`), never over the pit.
+     */
+    sunrise?: boolean;
+  };
   /**
    * Small motion in the scene round the level (see `WorldFx`), all of it off
    * on `low` and none of it moving within a tile of the play area: steam over
@@ -505,8 +518,8 @@ export interface Atmosphere {
  * `height` is world units over the play floor for the towers and over the
  * campus ground for the rest, whose floods hang under the play floor and
  * never light it. In a hall round a fire pit the parts are the pit (`fire`)
- * and the rooms left and right of the hall (`fort`, `server`), `height` over the
- * play floor.
+ * and the rooms left and right of the hall (`fort`, `server`), and the merge
+ * station (`merge`), `height` over the play floor.
  */
 export interface Flood {
   part: TowerPart | HallPart;
@@ -533,7 +546,7 @@ export interface Flood {
 
 /** The parts of a map with two towers, and of a hall round a fire pit (`Flood.part`). */
 type TowerPart = 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
-type HallPart = 'fire' | 'fort' | 'server';
+type HallPart = 'fire' | 'fort' | 'server' | 'merge';
 
 /**
  * Where an accent light hangs: over the inbox tiles, pulled `out` toward the
@@ -584,6 +597,12 @@ export interface DayLight {
   sky?: number;
   /** The strength of a fire's light (`Flood.fire`) as a share of its own; 1 without. */
   fire?: number;
+  /** The same for the wash over the play area (`Atmosphere.wash`). */
+  wash?: number;
+  /** The same for the server room's own light (`Flood.part` `server`). */
+  server?: number;
+  /** How far the sunrise's bars on the floor (`Atmosphere.mullions.sunrise`) have come in, 0 to 1; 0 without. */
+  bars?: number;
 }
 
 /** Marks what `Stage` hides on `low`: the ambient motion of `Atmosphere.ambient`. */
@@ -1635,12 +1654,12 @@ const AUTUMN_DUSK: Atmosphere = {
   ],
 };
 
-/** 5-4's evening: a dim blue moon, about 41° up from the left and a little in front: hypot(6, 2.2) × tan 41° ≈ 5.55. */
+/** 5-4's evening: a dim blue moon, about 41° up from the right, where it hangs in the windows, and a little in front: hypot(6, 2.2) × tan 41° ≈ 5.55. */
 const HACKATHON_EVENING: DayLight = {
   sun: {
     color: 0xb2c6ff,
-    intensity: 1.6,
-    from: { x: -6, y: 2.2, height: 5.55, perMapSize: false },
+    intensity: 1.8,
+    from: { x: 6, y: 2.2, height: 5.55, perMapSize: false },
   },
   fill: { color: 0xc0ccf0, intensity: 0.75 },
 };
@@ -1653,22 +1672,25 @@ const HACKATHON_NIGHT: DayLight[] = [
     sun: {
       color: 0xe6b4d4,
       intensity: 2.3,
-      from: { x: -6.4, y: 0.8, height: 5.3, perMapSize: false },
+      from: { x: 6.3, y: 0.2, height: 5.3, perMapSize: false },
     },
     fill: { color: 0xd2c6e8, intensity: 0.9 },
     sky: 0.85,
     fire: 0.9,
   },
-  // Sunrise: low gold, about 38° up from the left and a little behind, as if through the windows: hypot(6.4, 1.6) × tan 38° ≈ 5.15.
+  // Sunrise: low gold, about 38° up from behind the right, where it comes up in the windows: hypot(5.8, 2.6) × tan 38° ≈ 4.97.
   {
     sun: {
       color: 0xffc67a,
-      intensity: 4.2,
-      from: { x: -6.4, y: -1.6, height: 5.15, perMapSize: false },
+      intensity: 2.7,
+      from: { x: 5.8, y: -2.6, height: 4.97, perMapSize: false },
     },
-    fill: { color: 0xe0d6ec, intensity: 1.2 },
-    sky: 1.05,
+    fill: { color: 0xc8d2f8, intensity: 1.05 },
+    sky: 1.1,
     fire: 0.55,
+    wash: 2.1,
+    server: 0.28,
+    bars: 1,
   },
 ];
 
@@ -1676,7 +1698,8 @@ const HACKATHON_NIGHT: DayLight[] = [
  * A night in MONOLITH's great hall, camping round a bonfire of old monitors
  * (`hackathon`): the fire in the pit is the heart, orange on everything that
  * faces it and gone about five tiles out, on every quality; round it cool,
- * dark blue. The moon is a dim key from the side. The server room is a pool
+ * dark blue. The moon is a dim key from the side
+ * it hangs on in the windows, and the sun comes up there. The server room is a pool
  * of cold, bright light, the blanket fort one of dim warm string light. The
  * night passes with the folding walls (`day`, by the reorgs done, so it never
  * goes back): evening, first light, sunrise, the fire paler against the sun.
@@ -1695,14 +1718,24 @@ const CAMPOUT_NIGHT: Atmosphere = {
     color: 0x0d1428,
     opacity: 0.35,
     inner: 0.7,
-    saturate: 1.05,
-    exposure: 1.55,
+    saturate: 1.12,
+    exposure: 1.66,
   },
+  // Lifts the play area only, soft toward the hall round it.
+  wash: {
+    color: 0xfff2d8,
+    intensity: 1.6,
+    from: { x: 0, y: 4, height: 12, perMapSize: false },
+    spread: 0.74,
+  },
+  // At sunrise the windows' light lies across the boards in long soft bars.
+  mullions: { color: 0xffc070, opacity: 0.38, width: 0.75, every: 1.6, fade: 0.35, sunrise: true },
   floods: [
     {
       part: 'fire',
-      color: HALL.fire,
-      intensity: 32,
+      // Yellower than the fire's own orange: on brown boards, tone mapped, this is what reads as it.
+      color: 0xffe058,
+      intensity: 15,
       radius: 0,
       height: 1.5,
       from: { x: 0, y: 0 },
@@ -1710,14 +1743,24 @@ const CAMPOUT_NIGHT: Atmosphere = {
       fire: { flicker: 0.05, outage: HALL.bluescreen, boost: 1.7 },
     },
     // The fort's string lights: dim, and yellow rather than orange.
-    { part: 'fort', color: 0xffdca4, intensity: 0.7, radius: 3.2, height: 7, from: { x: 0, y: 2 } },
+    { part: 'fort', color: 0xffdca4, intensity: 1.1, radius: 3.2, height: 7, from: { x: 0, y: 2 } },
     {
       part: 'server',
-      color: 0xd4e8ff,
-      intensity: 2.2,
+      color: 0xa4ceff,
+      intensity: 1.75,
       radius: 3.4,
       height: 7,
       from: { x: 0.5, y: 2 },
+    },
+    // The merge station in the left corner, out of the fire's reach.
+    {
+      part: 'merge',
+      color: 0xfff0e4,
+      intensity: 6.5,
+      radius: 0.9,
+      height: 5,
+      from: { x: 0.6, y: 1.5 },
+      shift: { x: 0.1, y: 0 },
     },
   ],
 };
@@ -1888,6 +1931,7 @@ function hallMiddles(
   if (!spans) return {};
   const { pit, fortEdge, fortFront, serverEdge, serverFront } = spans;
   const serverX = (serverEdge + map.width - 1) / 2;
+  const [merge] = tilesOf(map, (t) => t === 'merge');
   // The server room's back wall is lower on the map than the hall's.
   let serverBack = 0;
   while (serverBack < serverFront && getTile(map, Math.round(serverX), serverBack) === 'void')
@@ -1896,6 +1940,7 @@ function hallMiddles(
     fire: { x: (pit.x0 + pit.x1) / 2, y: (pit.y0 + pit.y1) / 2, ground: 0 },
     fort: { x: fortEdge / 2, y: fortFront / 2, ground: 0 },
     server: { x: serverX, y: (serverBack + serverFront) / 2, ground: 0 },
+    ...(merge ? { merge: { x: merge.x, y: merge.y, ground: 0 } } : {}),
   };
 }
 
@@ -2027,6 +2072,9 @@ export function dayLight(
     fill: atmosphere.fill,
     sky: atmosphere.sky.intensity,
     fire: 1,
+    wash: 1,
+    server: 1,
+    bars: 0,
   };
   const at = (phase: number): DayLight =>
     phases[Math.min(Math.max(phase, 1), phases.length) - 1] ?? own;
@@ -2051,6 +2099,9 @@ export function dayLight(
     },
     sky: mix(a.sky ?? own.sky, b.sky ?? own.sky),
     fire: mix(a.fire ?? 1, b.fire ?? 1),
+    wash: mix(a.wash ?? 1, b.wash ?? 1),
+    server: mix(a.server ?? 1, b.server ?? 1),
+    bars: mix(a.bars ?? 0, b.bars ?? 0),
   };
 }
 
@@ -2869,7 +2920,16 @@ export function mullionShade(
     const tile = getTile(map as LevelMap, Math.round(x), Math.round(z));
     if (tile === null || tile === 'void') return 0;
   } else if (x < -0.5 || z < -0.5 || x > map.width - 0.5 || z > map.height - 0.5) return 0;
-  const { position: p, target: t } = sunPlacement(atmosphere, map);
+  let lit = atmosphere;
+  if (m.sunrise) {
+    // The hall's floor only: between the side rooms, and nothing over the pit.
+    const spans = map.tiles ? hallSpans(map as LevelMap) : null;
+    if (!spans || x < spans.fortEdge || x > spans.serverEdge) return 0;
+    if (getTile(map as LevelMap, Math.round(x), Math.round(z)) === 'gap') return 0;
+    const last = atmosphere.day?.phases.at(-1);
+    if (last) lit = { ...atmosphere, sun: { ...atmosphere.sun, from: last.sun.from } };
+  }
+  const { position: p, target: t } = sunPlacement(lit, map);
   const len = Math.hypot(p.x - t.x, p.z - t.z) || 1;
   const dx = (p.x - t.x) / len;
   const dz = (p.z - t.z) / len;

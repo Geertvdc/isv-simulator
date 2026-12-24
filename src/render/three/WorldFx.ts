@@ -40,6 +40,8 @@ import { blockHeight, facingYaw, heroPlacement, stationFacing } from './layout';
 import {
   ACCENT_INDEX_KEY,
   DAY_LIGHT_KEY,
+  DAY_SHARE_KEY,
+  type DayShare,
   FIRE_KEY,
   LAMP_INDEX_KEY,
   LAMP_KEY,
@@ -322,6 +324,10 @@ export class WorldFx {
   /** The light of a fire of screens (`Flood.fire`), and how strong the day leaves it. */
   private readonly fires: { light: THREE.PointLight; flood: Flood }[] = [];
   private fireShare = 1;
+  /** The spot lights the day turns up and down (`DayLight.wash`, `DayLight.server`). */
+  private readonly shares: { light: THREE.SpotLight; share: DayShare }[] = [];
+  /** The sunrise's bars on the floor (`Atmosphere.mullions.sunrise`). */
+  private bars: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
   shakeEnabled = true;
 
   constructor(
@@ -369,6 +375,8 @@ export class WorldFx {
     world.traverse((obj) => {
       const flood = obj.userData[FIRE_KEY] as Flood | undefined;
       if (flood && obj instanceof THREE.PointLight) this.fires.push({ light: obj, flood });
+      const share = obj.userData[DAY_SHARE_KEY] as DayShare | undefined;
+      if (share && obj instanceof THREE.SpotLight) this.shares.push({ light: obj, share });
     });
     // The level's own meeting rug (`Atmosphere.rug`), for a carpet the usual violet sinks into.
     this.rugOpacity = {
@@ -494,6 +502,11 @@ export class WorldFx {
     day.last = key;
     const light = dayLight(day.atmosphere, clock);
     this.fireShare = light.fire;
+    for (const { light: spot, share } of this.shares) spot.intensity = share.base * light[share.of];
+    if (this.bars) {
+      this.bars.material.opacity = light.bars;
+      this.bars.visible = light.bars > 0;
+    }
     day.sun.color.setHex(light.sun.color);
     day.sun.intensity = light.sun.intensity;
     const { position } = sunPlacement(
@@ -953,6 +966,12 @@ export class WorldFx {
         }),
       );
       stripes.position.set((width - 1) / 2, 0.003, (height - 1) / 2);
+      if (atmosphere.mullions.sunrise) {
+        stripes.visible = false;
+        // Over the boards' own painted grain, under the fire's glow.
+        stripes.position.y = 0.006;
+        this.bars = stripes;
+      }
       this.root.add(stripes);
     }
     this.buildSunShafts(atmosphere);

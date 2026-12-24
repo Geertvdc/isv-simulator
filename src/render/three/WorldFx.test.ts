@@ -17,7 +17,15 @@ import {
 import { HACKATHON, MONOREPO, SYNERGY, THE_ATRIUM, THE_REORG } from '../../sim/levels';
 import { createGame } from '../../sim/state';
 import { HALL } from './bonfire/levels';
-import { FIRE_KEY, LAMP_KEY, LOW_SKY_KEY, STEADY_KEY, createLights } from './look';
+import {
+  DAY_SHARE_KEY,
+  type DayShare,
+  FIRE_KEY,
+  LAMP_KEY,
+  LOW_SKY_KEY,
+  STEADY_KEY,
+  createLights,
+} from './look';
 import {
   SWEEP_FLOOR,
   WorldFx,
@@ -490,15 +498,17 @@ describe('the fire’s light (hackathon)', () => {
   it('turns blue while the belts are out, and orange again after', () => {
     const { fx, fires, state } = burning();
     const fire = only(fires);
+    const orange = fire.color.getHex();
+    expect(orange).not.toBe(HALL.bluescreen);
     fx.sync(state, 0);
-    expect(fire.color.getHex()).toBe(HALL.fire);
+    expect(fire.color.getHex()).toBe(orange);
     const orders = state.orders;
     state.orders = [{ beltOutage: true } as (typeof orders)[number]];
     fx.sync(state, 0);
     expect(fire.color.getHex()).toBe(HALL.bluescreen);
     state.orders = orders;
     fx.sync(state, 0);
-    expect(fire.color.getHex()).toBe(HALL.fire);
+    expect(fire.color.getHex()).toBe(orange);
   });
 
   it('pales at sunrise', () => {
@@ -512,5 +522,42 @@ describe('the fire’s light (hackathon)', () => {
     expect(fire.intensity).toBeCloseTo(
       evening * dayLight(atmosphereFor('hackathon'), { from: 3, to: 3, t: 0 }).fire,
     );
+  });
+
+  it('at sunrise turns the wash up, the server room down and the bars on the floor on', () => {
+    const a = atmosphereFor('hackathon');
+    const world = new THREE.Scene();
+    world.add(...createLights(HACKATHON.map, a));
+    const fx = new WorldFx(world, HACKATHON.map, a);
+    const spots = () => {
+      const found: Record<string, number> = {};
+      world.traverse((o) => {
+        const share = o.userData[DAY_SHARE_KEY] as DayShare | undefined;
+        if (share && o instanceof THREE.SpotLight) found[share.of] = o.intensity / share.base;
+      });
+      return found;
+    };
+    const bars = () => {
+      let seen: THREE.Mesh | undefined;
+      world.traverse((o) => {
+        if (
+          o instanceof THREE.Mesh &&
+          o.material instanceof THREE.MeshBasicMaterial &&
+          o.material.map instanceof THREE.DataTexture
+        )
+          seen ??= o;
+      });
+      return seen;
+    };
+    const state = createGame(HACKATHON, 1, [1]);
+    fx.sync(state, 0);
+    expect(spots()).toEqual({ wash: 1, server: 1 });
+    expect(bars()?.visible).toBe(false);
+    state.nextReorg = 2;
+    fx.sync(state, 0);
+    const sunrise = dayLight(a, { from: 3, to: 3, t: 0 });
+    expect(spots().wash).toBeCloseTo(sunrise.wash);
+    expect(spots().server).toBeCloseTo(sunrise.server);
+    expect(bars()?.visible).toBe(true);
   });
 });

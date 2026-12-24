@@ -319,7 +319,7 @@ describe('the stage wash and the side lights', () => {
   it('leaves every other level without a wash (but the basement work light and the rainy day office lights), side lights or an occlusion override', () => {
     for (const [id, other] of Object.entries(ATMOSPHERES)) {
       if (id === 'demo-day') continue;
-      if (id !== 'on-call' && id !== 'hypergrowth')
+      if (!['on-call', 'hypergrowth', 'hackathon'].includes(id))
         expect(washPlacement(other, SHIPPED), id).toBeNull();
       expect(sideLightSpots(other, SHIPPED), id).toEqual([]);
       // The hackathon's dark hall softens its corners.
@@ -2032,7 +2032,11 @@ describe('a night round the fire (hackathon)', () => {
     expect(fire.position.z).toBeCloseTo((pit.y0 + pit.y1) / 2);
     expect(fire.position.y).toBeGreaterThan(WALL_HEIGHT);
     expect(fire.position.y).toBeLessThan(2.5);
-    expect(fire.flood.color).toBe(HALL.fire);
+    // Yellower than the fire's own orange, so brown boards under it read as that orange.
+    const [r, g, b] = rgb(fire.flood.color);
+    expect(r).toBe(255);
+    expect(g).toBeGreaterThan(rgb(HALL.fire)[1]);
+    expect(b).toBeLessThan(g / 2);
     expect(fire.flood.omni.reach).toBeGreaterThan(5);
     expect(fire.flood.omni.reach).toBeLessThanOrEqual(8);
     expect(fire.flood.fire?.outage).toBe(HALL.bluescreen);
@@ -2055,7 +2059,7 @@ describe('a night round the fire (hackathon)', () => {
       expect(getTile(map, Math.round(target.x), Math.round(target.z))).toBe('floor');
     expect(rgb(fort.flood.color)[0]).toBeGreaterThan(rgb(fort.flood.color)[2]);
     expect(rgb(server.flood.color)[2]).toBeGreaterThan(rgb(server.flood.color)[0]);
-    expect(server.flood.intensity).toBeGreaterThan(2 * fort.flood.intensity);
+    expect(server.flood.intensity).toBeGreaterThan(1.5 * fort.flood.intensity);
   });
 
   it('starts on the preset’s own moon, then only gets brighter and warmer, the fire paler', () => {
@@ -2080,9 +2084,12 @@ describe('a night round the fire (hackathon)', () => {
     }
     expect(warmth(evening.sun.color)).toBeLessThan(0);
     expect(sunrise.fire).toBeGreaterThan(0.3);
+    // The play area lifts, the server room's own light fades into the day.
+    expect(sunrise.wash).toBeGreaterThan(evening.wash);
+    expect(sunrise.server).toBeLessThan(evening.server);
   });
 
-  it('keeps the light 37 to 44° up from the left all night, so no wall’s shadow swallows the back row', () => {
+  it('keeps the light 37 to 44° up from the right all night, where the moon and sun stand in the windows, so no wall’s shadow swallows the back row', () => {
     for (const step of [1, 2, 3]) {
       const { position: s, target: t } = sunPlacement(
         { ...a, sun: { ...a.sun, from: still(step).sun.from } },
@@ -2092,10 +2099,10 @@ describe('a night round the fire (hackathon)', () => {
       const elevation = Math.atan2(s.y - t.y, flat) * (180 / Math.PI);
       expect(elevation, `${step}`).toBeGreaterThan(37);
       expect(elevation, `${step}`).toBeLessThan(44);
-      expect(s.x, `${step}`).toBeLessThan(t.x);
+      expect(s.x, `${step}`).toBeGreaterThan(t.x);
       // How far a wall's shadow runs toward the camera: well under a tile.
       const down = (WALL_HEIGHT / Math.tan((elevation * Math.PI) / 180)) * ((t.z - s.z) / flat);
-      expect(down, `${step}`).toBeLessThan(0.5);
+      expect(down, `${step}`).toBeLessThan(0.65);
     }
   });
 
@@ -2133,5 +2140,31 @@ describe('a night round the fire (hackathon)', () => {
     expect(a.vignette?.opacity).toBeCloseTo(0.35);
     expect(a.vignette?.inner).toBeCloseTo(0.7);
     expect(lampSpots(a, map)).toEqual([]);
+  });
+
+  it('lays the sunrise in soft bars across the hall only: not in the side rooms, not over the pit', () => {
+    expect([1, 2, 3].map((step) => still(step).bars)).toEqual([0, 0, 1]);
+    let lit = 0;
+    for (let x = -0.4; x < map.width; x += 0.2)
+      for (let z = -0.4; z < map.height; z += 0.2) {
+        const bar = mullionShade(a, map, x, z);
+        expect(bar).toBeLessThanOrEqual(a.mullions?.opacity ?? 0);
+        if (bar === 0) continue;
+        lit++;
+        expect(x).toBeGreaterThanOrEqual(spans.fortEdge);
+        expect(x).toBeLessThanOrEqual(spans.serverEdge);
+        expect(getTile(map, Math.round(x), Math.round(z))).not.toBe('gap');
+      }
+    expect(lit).toBeGreaterThan(100);
+    expect(mullionShade(a, GARAGE.map, 4, 4)).toBe(0);
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (id !== 'hackathon') expect(other.mullions?.sunrise, id).toBeUndefined();
+  });
+
+  it('lifts the merge station with a light of its own, straight on its tile', () => {
+    const merge = floodPlacements(a, map).find((f) => f.flood.part === 'merge');
+    if (!merge) throw new Error('no merge light');
+    expect(getTile(map, Math.round(merge.target.x), Math.round(merge.target.z))).toBe('merge');
+    expect(merge.flood.radius).toBeLessThanOrEqual(1);
   });
 });
