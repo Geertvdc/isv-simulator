@@ -46,8 +46,17 @@ for _ in $(seq 60); do
 done
 
 for name in "${names[@]}"; do
-  npm run --silent screenshots -- "--base=http://localhost:$port" "--cdp=$cdp" "--only=$name" "--out=$raw/shots" ${extra[@]+"${extra[@]}"} >"$raw/shot.log" 2>&1 ||
-    { cat "$raw/shot.log" >&2; exit 1; }
+  npm run --silent screenshots -- "--base=http://localhost:$port" "--cdp=$cdp" "--only=$name" "--out=$raw/shots" ${extra[@]+"${extra[@]}"} >"$raw/shot.log" 2>&1 &
+  shot=$!
+  # A shot takes about 10 seconds; one that hangs must not keep the lock.
+  for _ in $(seq 150); do kill -0 "$shot" 2>/dev/null || break; sleep 1; done
+  if kill -0 "$shot" 2>/dev/null; then
+    pkill -P "$shot" 2>/dev/null || true
+    kill "$shot" 2>/dev/null || true
+    echo "shoot.sh: $name hung for 150 seconds, stopped it; try again" >&2
+    exit 1
+  fi
+  wait "$shot" || { cat "$raw/shot.log" >&2; exit 1; }
 done
 
 found=0
