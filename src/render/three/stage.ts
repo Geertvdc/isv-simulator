@@ -13,7 +13,7 @@ import type { Graphics } from '../../flow/save';
 import { type CameraPose, cameraPosition } from '../projection';
 import { AMBIENT_KEY, type Atmosphere, LOW_OPACITY_KEY, cssRgba } from './atmosphere';
 import { GLOW_BOOST_KEY } from './kit';
-import { LAMP_KEY, LOW_SKY_KEY, OCCLUSION_KEY, VIGNETTE_KEY } from './look';
+import { FIRE_KEY, LAMP_KEY, LOW_SKY_KEY, OCCLUSION_KEY, STEADY_KEY, VIGNETTE_KEY } from './look';
 import {
   type FrameWatch,
   type Quality,
@@ -191,6 +191,8 @@ export class Stage {
       if (obj instanceof THREE.PointLight && obj.userData[LAMP_KEY] === true) {
         obj.visible = this.quality !== 'low';
       }
+      // A fire stays lit on low, but doesn't flicker (`Flood.fire`).
+      if (obj.userData[FIRE_KEY]) obj.userData[STEADY_KEY] = this.quality === 'low';
       // A sky that stands in for the hidden lamps on low (`Atmosphere.lowSky`).
       if (obj instanceof THREE.HemisphereLight) {
         const sky = obj.userData[LOW_SKY_KEY] as { high: number; low: number } | undefined;

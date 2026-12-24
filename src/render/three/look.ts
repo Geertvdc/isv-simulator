@@ -206,6 +206,10 @@ export const LAMP_KEY = 'lamp';
 export const LAMP_INDEX_KEY = 'lampIndex';
 /** An accent light's place in `Atmosphere.accents` (see `accentSpots`). */
 export const ACCENT_INDEX_KEY = 'accentIndex';
+/** The light of a fire of screens: holds its `Flood`, whose `fire` `WorldFx` plays. */
+export const FIRE_KEY = 'fire';
+/** Set by `Stage` on a fire's light: true on `low`, where it doesn't flicker. */
+export const STEADY_KEY = 'steady';
 /** Marks the sun and the fill, which `WorldFx` moves through the day (`Atmosphere.day`). */
 export const DAY_LIGHT_KEY = 'dayLight';
 
@@ -280,8 +284,17 @@ export function createLights(
     }
   }
 
-  // Two towers' floodlights (`floods`), the same kind of soft spots, kept on `low` too.
+  // Floodlights per part of the map (`floods`), the same kind of soft spots, kept on `low` too;
+  // a fire shines all round, and `WorldFx` finds it by its key.
   for (const { position, target, angle, flood } of floodPlacements(atmosphere, map)) {
+    if (flood.omni) {
+      const { reach, decay } = flood.omni;
+      const light = new THREE.PointLight(flood.color, flood.intensity, reach, decay);
+      if (flood.fire) light.userData[FIRE_KEY] = flood;
+      put(light, position);
+      wash.push(light);
+      continue;
+    }
     const spot = new THREE.SpotLight(flood.color, flood.intensity, 0, angle, 0.7, 0);
     put(spot, position);
     put(spot.target, target);

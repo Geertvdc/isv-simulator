@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TICKS_PER_SECOND } from '../../sim/balance';
+import { beltsStopped } from '../../sim/campus';
 import type { LevelMap } from '../../sim/level';
 import { type Pipeline, pipelineWarning } from '../../sim/pipeline';
 import type { GameState, Vec } from '../../sim/state';
@@ -10,6 +12,7 @@ import {
   DEFAULT_ATMOSPHERE,
   LOW_OPACITY_KEY,
   type FlakeSeed,
+  type Flood,
   type MoteSeed,
   type PetalSeed,
   type RainSeed,
@@ -34,7 +37,15 @@ import {
   sunShaftSpots,
 } from './atmosphere';
 import { blockHeight, facingYaw, heroPlacement, stationFacing } from './layout';
-import { ACCENT_INDEX_KEY, DAY_LIGHT_KEY, LAMP_INDEX_KEY, LAMP_KEY, LOW_SKY_KEY } from './look';
+import {
+  ACCENT_INDEX_KEY,
+  DAY_LIGHT_KEY,
+  FIRE_KEY,
+  LAMP_INDEX_KEY,
+  LAMP_KEY,
+  LOW_SKY_KEY,
+  STEADY_KEY,
+} from './look';
 import { lightWellsFor } from './lightWells';
 import { loftRoom } from './rooms/loftRoom';
 import { SCENES } from './scenes';
@@ -59,6 +70,12 @@ const RUG_PULSE_MS = 300;
 const PUFF_COLOR = 0xd9d4c7;
 const PUFF_COUNT = 4;
 const PUFF_MS = 350;
+/** A fire's flicker at a tick, -1 to 1: two out-of-step wobbles. */
+export function fireWave(tick: number): number {
+  const t = tick / TICKS_PER_SECOND;
+  return 0.6 * Math.sin(t * 7.3) + 0.4 * Math.sin(t * 17.9 + 1.7);
+}
+
 /** How far a dust mote drifts from where it hangs, in world units, and how long a sway takes. */
 const MOTE_DRIFT = 0.18;
 const MOTE_PERIOD_MS = 9000;
@@ -302,6 +319,9 @@ export class WorldFx {
     skyScale: number;
     last: string;
   } | null = null;
+  /** The light of a fire of screens (`Flood.fire`), and how strong the day leaves it. */
+  private readonly fires: { light: THREE.PointLight; flood: Flood }[] = [];
+  private fireShare = 1;
   shakeEnabled = true;
 
   constructor(
@@ -346,6 +366,10 @@ export class WorldFx {
     this.buildRain(atmosphere);
     this.buildBeams(atmosphere);
     this.findDayLights(world, atmosphere);
+    world.traverse((obj) => {
+      const flood = obj.userData[FIRE_KEY] as Flood | undefined;
+      if (flood && obj instanceof THREE.PointLight) this.fires.push({ light: obj, flood });
+    });
     // The level's own meeting rug (`Atmosphere.rug`), for a carpet the usual violet sinks into.
     this.rugOpacity = {
       idle: atmosphere.rug?.opacity ?? RUG_OPACITY,
@@ -375,6 +399,7 @@ export class WorldFx {
 
   sync(state: GameState, timeMs: number): void {
     this.passDay(state);
+    this.burn(state);
     for (const pipeline of state.pipelines) this.syncPipeline(pipeline, timeMs);
     const invited = state.invites.length > 0;
     const pulse = invited ? 0.5 + 0.5 * Math.sin(timeMs / RUG_PULSE_MS) : 0;
@@ -468,6 +493,7 @@ export class WorldFx {
     if (key === day.last) return;
     day.last = key;
     const light = dayLight(day.atmosphere, clock);
+    this.fireShare = light.fire;
     day.sun.color.setHex(light.sun.color);
     day.sun.intensity = light.sun.intensity;
     const { position } = sunPlacement(
@@ -489,6 +515,23 @@ export class WorldFx {
       if (day.atmosphere.lowSky !== undefined)
         day.sky.userData[LOW_SKY_KEY] = { high: light.sky, low: day.atmosphere.lowSky * scale };
       day.skyScale = scale;
+    }
+  }
+
+  /**
+   * The fire's light (`Flood.fire`): flickering off the tick (steady on
+   * `low`), as strong as the day leaves it, and in the outage's color while
+   * the belts are out.
+   */
+  private burn(state: GameState): void {
+    for (const { light, flood } of this.fires) {
+      const { fire } = flood;
+      if (!fire) continue;
+      const out = beltsStopped(state);
+      light.color.setHex(out ? fire.outage : flood.color);
+      const wave = light.userData[STEADY_KEY] === true ? 0 : fireWave(state.tick);
+      light.intensity =
+        flood.intensity * this.fireShare * (out ? fire.boost : 1) * (1 + fire.flicker * wave);
     }
   }
 

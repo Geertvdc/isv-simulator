@@ -14,9 +14,10 @@ import {
   dayLight,
   sceneOf,
 } from './atmosphere';
-import { MONOREPO, SYNERGY, THE_ATRIUM, THE_REORG } from '../../sim/levels';
+import { HACKATHON, MONOREPO, SYNERGY, THE_ATRIUM, THE_REORG } from '../../sim/levels';
 import { createGame } from '../../sim/state';
-import { LOW_SKY_KEY, createLights } from './look';
+import { HALL } from './bonfire/levels';
+import { FIRE_KEY, LAMP_KEY, LOW_SKY_KEY, STEADY_KEY, createLights } from './look';
 import {
   SWEEP_FLOOR,
   WorldFx,
@@ -436,5 +437,80 @@ describe('the atrium’s sunbeams (the-atrium)', () => {
       p.geometry.hasAttribute('color'),
     );
     expect(petals).toHaveLength(0);
+  });
+});
+
+describe('the fire’s light (hackathon)', () => {
+  function burning(level = HACKATHON, a = atmosphereFor('hackathon')) {
+    const world = new THREE.Scene();
+    world.add(...createLights(level.map, a));
+    const fx = new WorldFx(world, level.map, a);
+    const fires: THREE.PointLight[] = [];
+    world.traverse((o) => {
+      if (o instanceof THREE.PointLight && o.userData[FIRE_KEY]) fires.push(o);
+    });
+    return { fx, fires, state: createGame(level, 1, [1]) };
+  }
+  const only = (fires: THREE.PointLight[]) => {
+    const [fire] = fires;
+    if (!fire || fires.length !== 1) throw new Error('one fire');
+    return fire;
+  };
+
+  it('is one light that stays on low, and no other level has one', () => {
+    const { fires } = burning();
+    expect(only(fires).userData[LAMP_KEY]).toBeUndefined();
+    expect(only(fires).castShadow).toBe(false);
+    expect(burning(MONOREPO, atmosphereFor('monorepo')).fires).toHaveLength(0);
+  });
+
+  it('flickers a few percent off the tick, not the wall clock, and is steady on low', () => {
+    const { fx, fires, state } = burning();
+    const fire = only(fires);
+    const base = fire.intensity;
+    const seen = new Set<string>();
+    for (let tick = 0; tick < 300; tick += 5) {
+      state.tick = tick;
+      fx.sync(state, 0);
+      const at = fire.intensity;
+      seen.add(at.toFixed(3));
+      expect(Math.abs(at / base - 1)).toBeLessThanOrEqual(0.08);
+      fx.sync(state, 98765);
+      expect(fire.intensity).toBe(at);
+    }
+    expect(seen.size).toBeGreaterThan(20);
+    fire.userData[STEADY_KEY] = true;
+    for (const tick of [3, 50, 111]) {
+      state.tick = tick;
+      fx.sync(state, 0);
+      expect(fire.intensity).toBeCloseTo(base);
+    }
+  });
+
+  it('turns blue while the belts are out, and orange again after', () => {
+    const { fx, fires, state } = burning();
+    const fire = only(fires);
+    fx.sync(state, 0);
+    expect(fire.color.getHex()).toBe(HALL.fire);
+    const orders = state.orders;
+    state.orders = [{ beltOutage: true } as (typeof orders)[number]];
+    fx.sync(state, 0);
+    expect(fire.color.getHex()).toBe(HALL.bluescreen);
+    state.orders = orders;
+    fx.sync(state, 0);
+    expect(fire.color.getHex()).toBe(HALL.fire);
+  });
+
+  it('pales at sunrise', () => {
+    const { fx, fires, state } = burning();
+    const fire = only(fires);
+    fire.userData[STEADY_KEY] = true;
+    fx.sync(state, 0);
+    const evening = fire.intensity;
+    state.nextReorg = 2;
+    fx.sync(state, 0);
+    expect(fire.intensity).toBeCloseTo(
+      evening * dayLight(atmosphereFor('hackathon'), { from: 3, to: 3, t: 0 }).fire,
+    );
   });
 });
