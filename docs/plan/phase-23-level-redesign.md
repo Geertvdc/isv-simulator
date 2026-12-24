@@ -797,6 +797,17 @@ Each level from 5-2 on adds one element no earlier level has. None of them is bu
 
 > **Lift cars still to wall in.** This level's lift cabins are open on several sides. When this level is redesigned or gets its environment pass, wall in every car the way 3-2 Hypergrowth was done ([the brief's lift redesign](hypergrowth-environment.md#lift-redesign)) and reuse what was built there rather than starting over: one door side per car, facing the camera where possible (move the cabin, stations, hatches or passages to make room; keep every station reachable and the chute's top hatch first in reading order); the one-door-side test in `src/sim/lifts.test.ts` (`lift cars on Hypergrowth and Hot Desking`); the cars themselves (`src/render/three/liftCars.ts`, any level); the steel shell for the walls round a car (`carShell` in `rooms/lowerFloorsRoom.ts`, `liftFrameModel` in `roomModels/lowerFloors.ts`); then recalibrate with `npm run sim -- --calibrate --level=<id>`.
 
+> **How to wall them in here.** Both cabins are open on two sides, and simply closing one takes away a station: a wall at (14,1) cuts off the keyboard at (14,0), a wall at (18,3) cuts off the test bench at (18,2). Moving those pairs one tile solves it: keyboards to (12–13,0), test benches to (19–20,2). Then both cabins open only to the front, and every station stays reachable in both phases (checked with a path search and with bots: over six seeds they shipped 33 tickets instead of 31 with one player and 104 instead of 89 with four; stars not recalibrated, not yet played by people):
+>
+> ```text
+> ##W####II#BBKK###
+> #....#.1......#L#
+> W....#..........###TT#
+> W.......>>>>>v..#L#..#
+> ```
+>
+> Change both phase files, add Hackathon to that one-door-side test, and expect `liftCars.test.ts` to fail: it pins this level's old cars by fingerprint. The two cabins are on the same floor, so the story makes it a lift that goes sideways, and the "snack table" below is now a counter by a leaking paddling pool: see [the storyline](../game/storyline.md#5-4-hackathon-hackathon).
+
 **Concept:** 22×12 large. Big hall with a U belt round a pit (with an exit), a design room and a server room; one callback per earlier chapter. Gimmick: everything, **belt outage**. 1p / 4p: Many routes.
 
 - **Map** (drafted here, now shipped): phase 1 [`maps/level-16-hackathon.txt`](../../maps/level-16-hackathon.txt) (east lane closed), phase 2 [`maps/level-16-hackathon.phase2.txt`](../../maps/level-16-hackathon.phase2.txt) (west lane closed)
