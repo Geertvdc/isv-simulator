@@ -1,0 +1,138 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { getTile } from '../../../sim/level';
+import { GARAGE, HACKATHON } from '../../../sim/levels';
+import { LEVEL_LOOKS } from '../../mapLook';
+import { type Vec3, fitCamera3d, projectPoint, roundInsets } from '../../projection';
+import type { Model } from '../kit';
+import { FRONT_WALL_HEIGHT, STATION_HEIGHT, levelBox, tilesOf } from '../layout';
+import { PLAN, writable } from '../roomModels/campout';
+import { CAMPOUT_ROOM } from './campout';
+import { campoutRoom, lowWall } from './campoutRoom';
+
+const map = HACKATHON.map;
+const plan = campoutRoom(map);
+
+interface Placed {
+  at: Vec3;
+  yaw: number;
+  model: () => Model;
+}
+const placed = new Map<string, Placed[]>();
+CAMPOUT_ROOM.placeStory?.(plan, map, (key, model, p) => {
+  placed.set(key, [...(placed.get(key) ?? []), { model, ...p }]);
+});
+
+/** The world box of every copy of `key`. */
+function boxes(key: string): THREE.Box3[] {
+  return (placed.get(key) ?? []).map((p) => {
+    const box = new THREE.Box3();
+    const m = p.model();
+    for (const g of [m.body, m.glow, m.glass]) {
+      if (!g?.getAttribute('position')) continue;
+      g.computeBoundingBox();
+      if (g.boundingBox) box.union(g.boundingBox);
+    }
+    return box.translate(new THREE.Vector3(p.at.x, p.at.y, p.at.z));
+  });
+}
+
+describe('campout room', () => {
+  it('dresses 5-4, the same every time, and leaves a map without a pit bare', () => {
+    expect(LEVEL_LOOKS.hackathon?.walls).toBe('campout');
+    expect(campoutRoom(map)).toEqual(plan);
+    expect(campoutRoom(GARAGE.map).runs).toEqual([]);
+  });
+
+  it('puts every wall in exactly one run', () => {
+    const tiles = plan.runs.flatMap((r) => r.tiles.map((t) => `${t.x},${t.y}`));
+    expect(new Set(tiles).size).toBe(tiles.length);
+    expect(tiles.length).toBe(tilesOf(map, 'wall').length);
+  });
+
+  it('walls both lift cabins in at full height in one shell, open to the front', () => {
+    const shell = plan.runs.filter((r) => r.zone === 'lift');
+    expect(shell).toHaveLength(1);
+    expect(shell[0]?.low).toBe(false);
+    expect(plan.signs).toHaveLength(2);
+    for (const [x, y] of plan.signs) {
+      const has = (tx: number, ty: number) =>
+        shell[0]?.tiles.some((t) => t.x === tx && t.y === ty) === true;
+      expect([has(x, y), has(x - 1, y + 1), has(x + 1, y + 1)]).toEqual([true, true, true]);
+      expect(getTile(map, x, y + 2)).toBe('floor');
+    }
+  });
+
+  it('cuts every wall with the room right behind it down, and the front row', () => {
+    for (const w of tilesOf(map, 'wall')) {
+      const behind = getTile(map, w.x, w.y - 1);
+      const room = behind !== null && behind !== 'void' && behind !== 'wall';
+      if (room || w.y === map.height - 1) expect(lowWall(map, w.x, w.y)).toBe(true);
+    }
+  });
+
+  it('lays boards round the pit and never over it', () => {
+    const pit = plan.spans?.pit;
+    expect(pit).toBeDefined();
+    if (!pit) return;
+    for (const b of plan.boards) {
+      const over = b.x0 < pit.x1 && b.x1 > pit.x0 && b.y0 < pit.y1 && b.y1 > pit.y0;
+      expect(over).toBe(false);
+    }
+  });
+
+  it('keeps floor graphics flat, below the puddles', () => {
+    for (const key of placed.keys())
+      if (key.startsWith('floorGraphic:'))
+        for (const b of boxes(key)) expect(b.max.y).toBeLessThan(0.012);
+  });
+
+  it('keeps the front low', () => {
+    for (const key of ['demoStage', 'inlay:plan', 'top:cushions'])
+      for (const b of boxes(key)) {
+        expect(boxes(key).length).toBeGreaterThan(0);
+        expect(b.max.y).toBeLessThan(FRONT_WALL_HEIGHT + 0.4);
+      }
+    for (const b of boxes('demoStage')) expect(b.max.y).toBeLessThan(0.4);
+  });
+
+  it('makes one pool of the wide counter, its boards at station height', () => {
+    expect(plan.pools).toHaveLength(1);
+    const p = plan.pools[0];
+    const [box] = boxes('pool:1');
+    expect(p && box).toBeTruthy();
+    if (!p || !box) return;
+    expect(box.min.x).toBeGreaterThan(p.x0 - 0.55);
+    expect(box.max.x).toBeLessThan(p.x1 + 0.55);
+    expect(box.max.y).toBeLessThan(STATION_HEIGHT + 0.4);
+  });
+
+  it('writes the plan with signs the pen knows', () => {
+    for (const t of [PLAN, 'ELEVATOR', 'PITCH', 'DEMO']) expect(writable(t)).toBe(true);
+  });
+
+  it('shows the bulb and the plan clear of the order cards and the timer', () => {
+    const view = { width: 1440, height: 810 };
+    const pose = fitCamera3d(levelBox(map), view, roundInsets(view));
+    for (const key of ['top:bulb', 'inlay:plan', 'top:elevatorPitch'])
+      for (const { at, model } of placed.get(key) ?? []) {
+        const m = model();
+        let [top, corner] = [Infinity, false];
+        for (const g of [m.body, m.glow]) {
+          const pos = g?.getAttribute('position');
+          if (!pos) continue;
+          for (let i = 0; i < pos.count; i++) {
+            const s = projectPoint(pose, {
+              x: at.x + pos.getX(i),
+              y: at.y + pos.getY(i),
+              z: at.z + pos.getZ(i),
+            });
+            if (s.x < 920) top = Math.min(top, s.y);
+            corner ||= s.x > 1320 && s.y > 755;
+          }
+        }
+        expect(top).toBeGreaterThan(141);
+        expect(corner).toBe(false);
+      }
+  });
+});
