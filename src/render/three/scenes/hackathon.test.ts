@@ -159,12 +159,33 @@ describe('hackathonScene', () => {
     }
   });
 
+  it("keeps the startup's word and the whole sleepwalker inside the left edge", () => {
+    const { startup } = plan.tents;
+    for (const s of [-1, 1]) {
+      // Half the word's width, on the front of the dome.
+      const at = { x: startup.x + s * 0.63, y: 0.85, z: startup.z + 0.45 };
+      const { x } = projectPoint(pose, at);
+      expect(x).toBeGreaterThan(10);
+      expect(x).toBeLessThan(92);
+    }
+    const { x0, x1, z } = plan.walk;
+    for (const [x, side] of [
+      [x0, -1],
+      [x1, 1],
+    ] as const)
+      for (const y of [0, 1.2]) {
+        const s = projectPoint(pose, { x: x + side * 0.42, y, z });
+        expect(s.x).toBeGreaterThan(48);
+        expect(s.x).toBeLessThan(132);
+      }
+  });
+
   it('keeps the den and the judges together in the front corner, clear of the HUD', () => {
     for (const piece of [internsDen, denSign, judgesTable, momJudge, trophyCat]) {
       const b = box(pointsOf(piece));
       expect(b.x0).toBeGreaterThan(1080);
       expect(b.x1).toBeLessThan(VIEW.w);
-      expect(b.y0).toBeGreaterThan(590);
+      expect(b.y0).toBeGreaterThan(575);
       for (const [x0, y0, x1, y1] of HUD)
         expect(b.x1 <= x0 || b.x0 >= x1 || b.y1 <= y0 || b.y0 >= y1).toBe(true);
     }

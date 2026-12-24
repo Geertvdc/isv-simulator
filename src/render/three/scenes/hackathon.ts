@@ -106,7 +106,7 @@ export function hackathonPlan(map: LevelMap): HackathonPlan {
     frontCorner,
     tents: {
       garage: { x: left - 1.35, z: 1.75, yaw: 0.08 },
-      startup: { x: left - 1.2, z: 6.1, yaw: 0.1 },
+      startup: { x: left - 1.0, z: 6.1, yaw: 0.1 },
       bigTech: { x: backCorner.x + 2.95, z: 0.42, yaw: 0 },
       enterprise: { x: right + 1.6, z: 1.5, yaw: -0.08 },
       scaleUp: { x: right + 0.92, z: 6.2, yaw: -0.06 },
@@ -120,7 +120,7 @@ export function hackathonPlan(map: LevelMap): HackathonPlan {
     ],
     snorer: { x: 3.1, z: front + 1.02 },
     alarm: { x: 7.4, z: front + 0.68 },
-    walk: { x0: left - 2.3, x1: left - 0.55, z: 3.85 },
+    walk: { x0: left - 1.05, x1: left - 0.72, z: 3.85 },
   };
 }
 
@@ -240,7 +240,7 @@ const hall: GroundPainter = (b, g) => {
       const x1 = Math.min(g.x1, (k + 1 + off) * BOARD.l - gap);
       if (x1 <= x0) continue;
       const shade = ((((r * 7 + k * 11) % 5) + 5) % 5) / 5;
-      quad(x0, x1, z0, z1, tint(HALL.nightFloor, 0.02 + shade * 0.06), 0);
+      quad(x0, x1, z0, z1, tint(HALL.nightFloor, 0.034 + shade * 0.045), 0);
     }
   }
 };

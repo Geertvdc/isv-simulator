@@ -112,6 +112,7 @@ class HallLife implements CampusLook {
     this.slap.rotation.order = 'YXZ';
 
     this.walker = this.add(walkerModel(), plan.walk.x0, plan.walk.z);
+    this.walker.scale.setScalar(WALK.size);
     this.legs = [-1, 1].map((s) => {
       const leg = meshOf(walkerLegModel(), this.materials);
       leg.position.set(s * 0.07, 0.32, 0);
@@ -230,7 +231,7 @@ export function alarmAt(t: number): { lit: boolean; arm: number; reach: number }
   return { lit: false, arm: 0, reach };
 }
 
-const WALK = { speed: 0.32, turn: 1.4 } as const;
+const WALK = { speed: 0.12, turn: 1.8, size: 1.15 } as const;
 
 /** The sleepwalker, up and down their beat with a slow turn at each end. */
 export function walkAt(
@@ -244,9 +245,10 @@ export function walkAt(
   const v = back ? u - half : u;
   const k = Math.min(1, v / leg);
   const turn = v > leg ? (v - leg) / WALK.turn : 0;
-  // Turned by way of the camera, so the shut eyes and the mug show.
-  const yaw = (Math.PI / 2) * (1 - 2 * turn) * (back ? -1 : 1);
-  return { x: back ? x1 + (x0 - x1) * k : x0 + (x1 - x0) * k, yaw, step: t * 6 };
+  // Turned by way of the camera, so the mask and the mug show.
+  // Never quite side-on.
+  const yaw = 1.05 * (1 - 2 * turn) * (back ? -1 : 1);
+  return { x: back ? x1 + (x0 - x1) * k : x0 + (x1 - x0) * k, yaw, step: t * 4 };
 }
 
 // ---- The tents' light on the floor ----
@@ -276,13 +278,13 @@ function poolGeometry(plan: HackathonPlan): THREE.BufferGeometry {
         }
       }
   };
-  pool(tents.garage.x, tents.garage.z + 1.1, 2.0, 1.5, TENT.garage, 0.42);
-  pool(tents.startup.x, tents.startup.z + 1.0, 1.9, 1.5, TENT.startup, 0.5);
-  pool(tents.bigTech.x - 0.8, tents.bigTech.z + 0.6, 1.8, 1.3, TENT.bigTechLight, 0.4);
-  pool(tents.bigTech.x + 0.9, tents.bigTech.z + 0.6, 1.8, 1.3, TENT.bigTechDark, 0.4);
-  pool(tents.enterprise.x, tents.enterprise.z + 1.0, 1.9, 1.5, TENT.enterprise, 0.42);
-  pool(tents.scaleUp.x, tents.scaleUp.z + 1.0, 1.9, 1.5, TENT.scaleUp, 0.4);
-  pool(den.x, den.z + 0.75, 1.5, 1.1, 0xffb866, 0.34);
+  pool(tents.garage.x, tents.garage.z + 1.0, 1.1, 0.75, TENT.garage, 0.21);
+  pool(tents.startup.x, tents.startup.z + 0.9, 1.0, 0.75, TENT.startup, 0.15);
+  pool(tents.bigTech.x - 0.8, tents.bigTech.z + 0.8, 0.9, 0.65, TENT.bigTechLight, 0.2);
+  pool(tents.bigTech.x + 0.9, tents.bigTech.z + 0.8, 0.9, 0.65, TENT.bigTechDark, 0.2);
+  pool(tents.enterprise.x, tents.enterprise.z + 1.0, 1.0, 0.75, TENT.enterprise, 0.21);
+  pool(tents.scaleUp.x, tents.scaleUp.z + 0.6, 1.0, 0.75, TENT.scaleUp, 0.2);
+  pool(den.x, den.z + 0.75, 1.0, 0.75, 0xffb866, 0.24);
   // The windows' own light on the floor at each end of the hall.
   pool(left - 3, 0.3, 4, 1.6, 0x5a78c8, 0.12);
   pool(right + 1.5, 0.3, 5, 1.6, 0x5a78c8, 0.12);
