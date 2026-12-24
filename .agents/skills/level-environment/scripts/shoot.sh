@@ -2,10 +2,11 @@
 # Screenshots of docs scenes as PNG, with a dev server of its own that is always stopped again.
 #   shoot.sh <vite port> <cdp port> <out dir> <shot name>... [--low] [--size=1440x900]
 # A shot name is what `npm run screenshots -- --only=` takes: levels/monorepo, mechanics/lifts.
+# Vite allows one dev server per project, so runs in one worktree take turns: a second one waits (up to 5 minutes).
 # Writes <out>/<name>.png (levels/monorepo -> monorepo.png, with --low monorepo-low.png).
 set -euo pipefail
 
-usage() { sed -n '2,5p' "$0" >&2; exit 2; }
+usage() { sed -n '2,6p' "$0" >&2; exit 2; }
 [ $# -ge 4 ] || usage
 port=$1 cdp=$2 out=$3
 shift 3
@@ -24,9 +25,18 @@ done
 
 mkdir -p "$out"
 raw=$(mktemp -d)
+# Take turns. The lock is a symlink to the holder's pid, so taking it is atomic and a dead holder's is taken over.
+lock=node_modules/.shoot-lock
+for i in $(seq 301); do
+  ln -s "$$" "$lock" 2>/dev/null && break
+  holder=$(readlink "$lock" || true)
+  if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then rm -f "$lock"; continue; fi
+  [ "$i" -lt 301 ] || { echo "shoot.sh: still busy after 5 minutes (pid $holder); any PNGs in $out are old" >&2; exit 1; }
+  sleep 1
+done
 npx vite --port "$port" --strictPort >"$raw/vite.log" 2>&1 &
 server=$!
-stop() { pkill -P "$server" 2>/dev/null || true; kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$raw"; }
+stop() { pkill -P "$server" 2>/dev/null || true; kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$raw" "$lock"; }
 trap stop EXIT
 
 for _ in $(seq 60); do
