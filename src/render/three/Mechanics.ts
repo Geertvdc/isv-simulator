@@ -76,6 +76,38 @@ interface RobotLook {
   light: THREE.MeshBasicMaterial;
 }
 
+/**
+ * One tile's part of a puddle that runs on into the wet tiles beside it:
+ * flush with the tile's edge on a wet side, short of it on a dry one, and
+ * round where two dry sides meet. Lies flat, facing up.
+ */
+export function joinedPuddle(wet: {
+  up: boolean;
+  right: boolean;
+  down: boolean;
+  left: boolean;
+}): THREE.BufferGeometry {
+  const edge = (joined: boolean) => (joined ? 0.5 : 0.42);
+  const x0 = -edge(wet.left);
+  const x1 = edge(wet.right);
+  // The shape's +y is the grid's up once it's laid flat.
+  const y0 = -edge(wet.down);
+  const y1 = edge(wet.up);
+  const round = (a: boolean, b: boolean) => (a || b ? 0 : 0.34);
+  const s = new THREE.Shape();
+  const corner = (r: number, x: number, y: number, dx: number, dy: number, turn: number) => {
+    if (r === 0) s.lineTo(x, y);
+    else s.absarc(x + dx * r, y + dy * r, r, turn, turn + Math.PI / 2, false);
+  };
+  s.moveTo(0, y0);
+  corner(round(wet.down, wet.right), x1, y0, -1, 1, -Math.PI / 2);
+  corner(round(wet.right, wet.up), x1, y1, -1, -1, 0);
+  corner(round(wet.up, wet.left), x0, y1, 1, -1, Math.PI / 2);
+  corner(round(wet.left, wet.down), x0, y0, 1, 1, Math.PI);
+  s.closePath();
+  return new THREE.ShapeGeometry(s, 8).rotateX(-Math.PI / 2);
+}
+
 export class Mechanics {
   private readonly root = new THREE.Group();
   private readonly puddle = new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2);
@@ -110,7 +142,17 @@ export class Mechanics {
     if (dressing?.wet !== undefined) this.wetMaterial.color.setHex(dressing.wet);
     for (const mark of map.marks) {
       if (!WET_KINDS.has(mark.kind)) continue;
-      const mesh = new THREE.Mesh(this.puddle, this.zoneMaterial);
+      const wetAt = (x: number, y: number) =>
+        map.marks.some((m) => m.x === x && m.y === y && WET_KINDS.has(m.kind));
+      const shape = dressing?.wetJoined
+        ? joinedPuddle({
+            up: wetAt(mark.x, mark.y - 1),
+            right: wetAt(mark.x + 1, mark.y),
+            down: wetAt(mark.x, mark.y + 1),
+            left: wetAt(mark.x - 1, mark.y),
+          })
+        : this.puddle;
+      const mesh = new THREE.Mesh(shape, this.zoneMaterial);
       const at = gridToWorld(mark.x, mark.y, PUDDLE_LIFT);
       mesh.position.set(at.x, at.y, at.z);
       mesh.visible = mark.kind === 'spillZone';

@@ -133,6 +133,8 @@ export interface RoomDressing<P extends RoomPlan = RoomPlan> {
   foundation?: { model(look: number): Model; looks: number };
   /** The color of water on the floor (wet tiles); left out, the usual purple-blue. */
   wet?: number;
+  /** Neighbouring wet tiles make one rounded puddle instead of a square each. */
+  wetJoined?: boolean;
   /** The counter model for a tile from its run (in place of the plain counter). */
   counter?: (run: CounterRun) => StationModel;
   /** Models for `RoomPlan.swaps`, by name. */
