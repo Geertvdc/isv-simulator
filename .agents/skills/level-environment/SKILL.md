@@ -1,175 +1,129 @@
 ---
 name: level-environment
-description: Give one level a hand-built, story-telling world (Overcooked-style environment art pass) with parallel Room / World / Light agents, a critic review against references, and a second round of fixes. Use when the user asks to improve a level's theme, environment, surroundings, set dressing or "make level X look like Overcooked", or to do the next level after the garage pilot.
+description: Give one level a hand-built, story-telling world (Overcooked-style environment art pass) built round one unmistakable image, with parallel builder agents, a critic review, a second round by the same agents and a closing critic that gives the new rating. Use when the user asks to improve a level's theme, environment, surroundings, set dressing or "make level X look like Overcooked", or to do the next level.
 ---
 
 # Level environment pass
 
-The garage (1-1) was the pilot: `docs/plan/garage-environment.md` has the brief, the before/after images and what's left. This skill repeats that process for one other level at a time. A pass is render-only (`src/render/`): sim, maps and balance never change.
+You lead: you pick the idea, write the brief, do the shared plumbing, commit and judge. Builder agents build. One level per pass.
 
-Score history to beat: the garage went from **3/10 to 5.5/10** after round 1 and clearly higher after round 2, judged against Overcooked 2 shots.
+- [references/rules.md](references/rules.md): what every builder and the critic must know (camera, values, code hooks). You read it too.
+- [references/prompts.md](references/prompts.md): templates for the shared instructions, the tracks, the critic, round 2 and the final rating.
+- `scripts/shoot.sh` takes shots and cleans up its own server; `scripts/look.py` makes contact sheets, squint tests, crops and measurements.
 
-## 0. Pick one level, read its story, get references
+**The best model is 5-3 Monorepo** (`docs/plan/monorepo-environment.md`): 7.3/10 after round 1 where every other level got 5 to 6.5, with 5 agents and about 190 model turns where 5-2 took 9 agents and about 870. **The anti-model is 5-2 Design Sprint's first pass**, which the user called the worst in a while: its critic gave it 6/10, no worse than levels the user liked, so a critic's score alone doesn't tell you the level works.
 
-- **Read the level's entry in `docs/game/storyline.md` first.** The campaign is one story (YOTTA, from Mom's garage to MONOLITH's old campus) and every level is one beat of it: where and when, the joke, why the level's mechanic exists in the story, what the inbox and ship hatch are, the outside, and where the running gags (the logo, Prod the plant, Segfault the cat, Mom and her station wagon, MONOLITH, the crane tower, Derek, Moppy, the plan) are in this level. Read the levels just before and after too, so the pass sets up the next beat and doesn't repeat the last place.
-- One level per pass. Prefer the chapter's first level (x-1), so later levels in the chapter can reuse its props and atmosphere.
-- Ask the user for reference images if they didn't give any (Overcooked 2 shots work well). Copy them to the scratchpad (`sips -s format png` also converts `.avif`) so agents can read them.
-- Take a **before** shot (step 2 shows how) and keep it for the plan doc.
-- Check the level's entry in `docs/plan/phase-23-level-redesign.md`: the maps were redrawn there (sizes, rooms, and mechanics like spills, lifts, reorgs and the campus). Reorg levels have a map per phase (`maps/level-NN-<id>.phaseN.txt`): the scene must fit every phase. Levels 1-1 to 3-1 had their pass before the redesign and still carry code for the old layouts (tested against `src/render/three/fixtures/`); leave that alone unless the pass is for that level.
-- **Lifts:** a lift cabin is a car with doors, and a dead end: walls on every side but one door side, facing the camera where possible. 3-2 Hypergrowth is the model (`docs/plan/hypergrowth-environment.md`, "Lift redesign"). Levels whose cabins are still open on several sides (3-3 Hot Desking, 5-4 Hackathon) get walled in as part of their pass, reusing 3-2's map approach, its one-door-side test, `liftCars.ts` and the steel car shell (`carShell`, `liftFrameModel`); that is a map change, so recalibrate the level.
+## What the user wants
 
-## 1. Write the brief (`docs/plan/<level>-environment.md`)
+Their words over fourteen passes, as standing orders:
 
-Copy the structure of `docs/plan/garage-environment.md`:
+- **A real place, one whole, one theme.** Not "randomly placed 3D objects", "a bunch of tiles put together" or "planting separate items in the level". The theme must be visible without explanation.
+- **Unique.** No level may look like another. One-off props are fine; reuse is not a goal.
+- **It fits the level's description and the story**, checked against all the other levels.
+- **Small gimmicks in the background** and generous detail round the level. The user notices when that drops off.
+- **The mechanic is a real thing.** 3-2's lift as blue squares "feels like teleporting"; as a car with doors it worked.
+- **It makes sense physically.** They spotted bicycles parked on a high floor, roads that stop in nowhere and lift doors too low to walk through.
+- **No cooking look.** Software and office, garage to enterprise.
+- **Work on your own.** Don't stop for references, plan approval or choices you can make. Come back when the critic's points are fixed.
 
-1. **Story in two sentences**, taken from the level's storyline entry: who works here, where, what time of day and season, and what the joke is. Every prop must belong to that place. "A mix of office-ish things" is the failure mode. You may sharpen the story (a funnier joke, a better place), but then change `docs/game/storyline.md` in the same commit, including the next level's "how it ends" hook if it no longer fits.
-2. **Where this sits on the road:** one short paragraph on the levels before and after (link the storyline, don't copy its table). Each level is bigger and more "tech" than the one before; say how this one shows that in material, light and outside.
-3. **Read it from the fixed front camera.** Back (top of screen), front (bottom), left, right, inside, light. Tie the outside to the play: build the inbox and the ship hatch as the storyline's doors (where tickets come from, where shipped work goes), and show why the level's mechanic exists (the divider because walls cost money, the spill from the leaking haze machine).
-4. **Running gags:** list where each one from the storyline's per-level table goes, with tile or screen positions. At least the logo and Segfault, plus one more. They are cameos: out of the play area, out from under the HUD, small enough to find, never readable as a player.
-5. The **six Overcooked lessons**, checked for this level:
-   - The frame is full, at several heights.
-   - The room's edge is made of the setting.
-   - Surfaces carry material and wear.
-   - One place, one story.
-   - Light does the composition.
-   - The outside connects to the play.
-6. The rules below, the work split, and a "Done when" list (including "the storyline beat reads with no explanation" and "the running gags are in place").
+When the user reacts to a level, add the lesson here or in `rules.md` in the same branch.
 
-Commit the brief before spawning agents. Only wait for the user's approval if they asked to review the plan.
+## 1. Find the one image (you, before anything else)
 
-## 2. Plumbing first, by you, before any agent starts
+1. `git fetch origin && git rebase origin/main`: the previous level may just have landed. Look at `git branch -a` for unmerged passes that touch the same files.
+2. Read the level's entry in `docs/game/storyline.md`, the entries on both sides of it, and the table "One image per level". Read the level's entry in `docs/plan/phase-23-level-redesign.md` for notes left for this pass.
+3. Take the before shot, plus one of each of two other levels to compare with at the end, and make one contact sheet of all levels from `docs/game/images/levels/`. Look at both. These shipped shots are your references, plus any images the user attached (`sips -s format png` converts `.avif`). Don't ask for more.
+4. Write down **one sentence that is a picture**, not a topic. "A light tower and a dark tower forced to merge in the middle" is a picture. "A design studio in autumn" is a topic.
 
-Do the small shared changes yourself, so parallel agents never fight over them:
+The image must pass all of these, or find another:
 
-- `LEVEL_LOOKS[<id>]` in `src/render/mapLook.ts`: set `scene: '<id>'`, plus the wall and floor themes the Room agent will add. Adding a theme to `WALL_THEMES` forces an entry in `WALL_DECOS` (`src/render/mapShape.ts`). Tell the Room agent so.
-- **Register the level, don't branch on it.** Worlds are a registry by scene id (`SCENES` in `scenes/index.ts`, types in `scenes/types.ts`: a scene brings its own `horizon`, ground `painters` and `alive` props) and rooms one by wall theme (`ROOMS` in `rooms/index.ts`, `RoomDressing` in `rooms/types.ts`: walls, floor, foundation, counter, lamp fitting, story pieces). Add a stub scene and a stub dressing with their registry lines before round 1, so every agent works only in its own `scenes/<id>.ts`, `rooms/<theme>.ts`, `roomModels/<theme>.ts` and `setDressing/<theme>WallTops.ts`. `MapView.ts` and `surroundings.ts` need no level-specific code. Generic living kinds (`sway`, `blink`, `peck`, `wisp`, `bob`) and poses (`phoning`, `carrying`, `sipping`, `smoking`) already exist.
-- **Two levels at once works:** Room and World per level plus one Light agent for both (Open Plan and Down the Hall ran that way).
-- `ATMOSPHERES` in `src/render/three/atmosphere.ts` is already keyed by scene id; levels without an entry get `DEFAULT_ATMOSPHERE` (today's look).
+- **Two seconds:** someone who has never played says what is going on.
+- **Squint:** at 72×40 pixels two or three big shapes of clearly different value or colour remain. You can say which.
+- **Unique:** it is not in the table for any other level.
+- **It is the play area,** not a backdrop: floor, walls, the level's gimmick and the light carry it. A picture that only exists behind the back wall is hidden by order cards.
+- **It explains the mechanic:** the floor, the doors or the centrepiece show why the level plays as it does.
+- **The joke works without reading.** Text is the second layer.
 
-Shots for each agent, on its own ports:
+Then name **three to five big pieces** that build it, and one centrepiece gimmick that moves. Everything else is support.
 
-```bash
-npx vite --port 51NN --strictPort          # background
-npm run screenshots -- --base=http://localhost:51NN --cdp=93NN --only=levels/<id> --out=<scratch>/shipped
-sips -s format png <scratch>/shipped/levels/<id>.webp --out <scratch>/shipped.png
-```
+## 2. Walk through it (you, on paper)
 
-- In zsh, write the flags out in full. `B="--base=… --cdp=…"; npm run screenshots -- $B` passes them as one word and every shot fails with "invalid URL".
-- Screenshots open `?scene=level-<id>`. That param also selects the hand-built world, so `mapLook()` in `GameScene.ts` ignores screenshot scene ids. Never add another URL param named `scene`.
-- Headless Chrome renders with SwiftShader, so say "not checked on a real GPU" in the report.
+Imagine walking in from the street and out again. For each piece in the plan: how did it get here, who uses it, what floor are we on, where does this road or door go, would a person fit through it, what holds it up? Fix or drop what has no answer. Do the same for the mechanic: what real object is it, and what does it look like while it moves, warns and is out of order?
 
-## 3. Round 1: three parallel agents
+**Map changes.** A pass is render-only by default. But when the real object needs it (a lift car needs walls, a door needs a way in), you may change the map: the user has agreed to that twice. Do it yourself, first, in its own commit: every phase's map file, the tests, `npm run sim -- --calibrate --level=<id>`, `docs/game/levels.md` and the phase-23 entry. Never change rules or balance for looks.
 
-Spawn all three in one message (`run_in_background`), as `general-purpose` agents in the **same worktree** with strict file ownership.
+## 3. Write the brief (`docs/plan/<level>-environment.md`)
 
-| Track     | Owns                                                                                                                                                                                     | Builds                                                                                                                                                        |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Room**  | `roomModels.ts`, the level's `<level>Room.ts` (+test), `MapView.ts`, `stationModels.ts` (counters only), `setDressing/wallTops.ts`, the `FLOOR_COLORS`/`WALL_COLORS` tables in `look.ts` | Wall and floor themes with material and wear, wall-face and wall-top dressing, counters in the setting's style, inbox and ship as story doors, light fittings |
-| **World** | `surroundings.ts` (+test), `scenes/<id>.ts` (+test), `scenes/ground.ts`, the chapter's `setDressing/*.ts`                                                                                | The authored outside: the big backdrop shape at the back, the front strip, both sides, ground surfaces, scene people                                          |
-| **Light** | `atmosphere.ts` (+test), `stage.ts`, `WorldFx.ts`, and `createLights` in `look.ts`                                                                                                       | The level's atmosphere preset: sun, sky, fill, fog, vignette, lamps, motes                                                                                    |
+Copy the structure of `docs/plan/monorepo-environment.md` and stay **under about 2,500 words**. 4-3 and 5-1 took nearly 5,000 and scored lower. In order:
 
-Every agent prompt includes:
+1. Status and an empty before/after table, with a row for the critic's scores: before, round 1, final.
+2. **Goal:** the one image, as what a stranger says after two seconds, and the story in two sentences.
+3. **What this level must not repeat,** from the neighbours and the image table.
+4. The map read from the camera, with the screen rectangles of each area: back left, back right, back centre, centrepiece, sides, front, inside. Say what the order cards hide on this level.
+5. Big pieces, materials and three to five colours with hex values. Then the light.
+6. Running gags with positions: the logo, Segfault and one more at least.
+7. Moving gimmicks, five to eight.
+8. Work split with exact files, and "Done when" boxes that start with the squint test and the storyline beat.
 
-- The repo path, plus "read `AGENTS.md`, the brief, and this level's entry in `docs/game/storyline.md`".
-- Which running gags are its job: logo and signs usually go to Room (walls) or World (backdrop), Segfault and other cameos to whoever owns the spot they sit on, people from the story (Mom, Derek, MONOLITH staff, consultants) to World.
-- The reference image paths and the before-shot path.
-- Its own files, the other two tracks' files ("don't edit; ignore their transient tsc/test errors"), and its own vite and cdp ports.
-- **"Do NOT commit."** You commit per track afterwards with `git add <its paths>`. Commits can't be split cleanly when two tracks touch `look.ts` or `ThreeRoundRenderer.ts`. When that happens, put the shared file in the last commit and make sure the final state passes `npm run check`.
-- "Run prettier and eslint on **your own files by name**." One round-1 agent ran prettier on `src/render/three/*.ts` and reformatted another agent's file mid-edit.
-- "Iterate with screenshots until it genuinely looks good next to the references; judge like an art director."
-- A report format: files changed, per area what was built, final screenshot paths for both maps, weaknesses, and what it needs from the other tracks.
+**Never set prop quotas** ("at least 24 wall-top props", "14 face pieces"). 5-2's brief did, and got forty small props and confetti. Ask for detail as clusters with one large silhouette each, and as gimmicks that move.
 
-When a report asks something of another track that's still running, forward it with `SendMessage`. Round-1 examples: Light handed its lamp spots to Room for the bulbs, and Room asked World for an apron in front of its doors.
+If you sharpen the story, change `docs/game/storyline.md` in the same commit.
 
-## 4. The rules every track follows
+## 4. Plumbing (you)
 
-These are the round-1 lessons and the critic's findings, written as rules so round 1 gets them right this time.
+So that agents never touch the same file:
 
-**Composition and camera**
+- Themes in `src/render/mapLook.ts` (`LEVEL_LOOKS`, with `scene: '<id>'`), rows in `look.ts`, an entry in `WALL_DECOS` in `mapShape.ts`.
+- A stub scene and a stub room, each with its registry line (`scenes/index.ts`, `rooms/index.ts`).
+- A folder for the centrepiece (`towers/`, `atrium/`, `reorg/`, `boardroom/` are the examples) with a small frozen `levels.ts`: shared heights, spans, colours, all worked out from the map.
+- Missing hooks in `rooms/types.ts`. Check the list in `rules.md` first: most mechanics already have one.
+- Screenshot scenes for every reorg phase and for the centrepiece mid-move, in `src/sim/sceneCatalog.ts` (`reorgScene` is the pattern). Agents can't judge motion without them.
 
-- The fixed camera shows only **about 1.2 tiles of ground in front of the slab**. Build the front strip thin (the garage's apron is 0.12, the sidewalk 0.34), or the story's front ends up off frame.
-- **HUD-safe rects at 1440×810.** Keep story props out of them:
-  - order cards: 0–690 × 0–140 (three cards; two reach 460)
-  - player legend: 0–220 × 610–745
-  - SCORE: 0–135 × 755–810
-  - timer: 1320–1440 × 755–810
-  - mute button: 1370–1440 × 0–60
-  - the pause hint, bottom centre
-    The test `keeps the story props out from under the HUD` in `scenes/garage.test.ts` projects every prop vertex through the real camera fit; copy it for each scene. It duplicates `HUD_TOP_3D` from `ThreeRoundRenderer.ts` by hand, so keep the two in step.
-- **Nothing taller than about 0.6 in front of the level**, and no people there. Test it, the way `garage.test.ts` does.
-- **Anything hung near the front wall lands on players' heads on screen.** Lamps, signs and cords belong along the back wall only (`lampSpots` turns a front row on only for rooms at least 12 deep).
-- **No ceiling exists.** A cord or wire must hang from something visible: string a wire wall to wall, or use a wall bracket.
-- A big backdrop at the back (house, building, tent) closes the top of the frame, but must not hide back-wall stations. **Check its origin:** the garage house model had its origin at the front face but was placed as if centred, which left a 2-tile lawn gap. The back wall should _be_ the backdrop's wall.
+`git show 453d687` is a complete example. Typecheck, lint, test, then commit brief and plumbing together.
 
-**Value hierarchy (stations first)**
+## 5. Round 1: three or four builders in parallel
 
-- Stations keep their signature colours (`PALETTE.station`) and stay the **brightest, most saturated things on screen**.
-- **Counter tops must be darker than every station top.** The garage counters started at 0xe6dcc6 and outshone the test benches; they ended at 0xcdbf9f.
-- Wall caps must not compete with stations. Use cool, light concrete or stone coping with a lip, not a wide flat tan slab: those read as cardboard.
-- Scenery uses the dimmed surroundings materials. Saturated confetti (flower beds) gets clumped and desaturated about 25%.
-- **No dark, high-contrast decal in the middle of the play area.** The garage oil stain read as a hole: make decals about 0.9 tiles, translucent, near an edge or door, and never under a spawn.
-- **Repeated thin shapes become glyphs.** Splayed sawhorse legs along a counter run read as "A A A A". Thin out repeats along runs (end tiles plus every second tile).
+| Track           | Owns                                                                                               | Builds                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Room**        | `rooms/<theme>*.ts`, `roomModels/<theme>.ts`, `setDressing/<theme>WallTops.ts`, its `look.ts` rows | Floor first, then walls as continuous architecture, big kit, inbox, ship and bin as story doors |
+| **Centrepiece** | the level's own folder, except the frozen `levels.ts`                                              | The level's gimmick and everything over and under it. Skip this track if the level has none     |
+| **World**       | `scenes/<id>.ts`, `setDressing/<id>.ts`                                                            | Big backdrop shapes, façades or ground, sides, front strip, background people                   |
+| **Light**       | `atmosphere.ts`, `stage.ts`, `WorldFx.ts`, `createLights` in `look.ts`                             | One preset, then a tuning pass on the finished picture                                          |
 
-**Story and density**
+- Fill in the shared instructions from `prompts.md` once, as a file in your scratchpad. Each track prompt then holds only its files, ports and its work **in order of importance**, big shapes first. Spawn all in one message, in the background, in this worktree.
+- **Light builds its preset, reports and stops.** Resume it when Room, Centrepiece and World are committed. In 5-3 it sat polling for ten minutes, and in 5-2 it chased half-built colours from message to message.
+- Builders never commit. When one reports: look at its shot yourself, lint and test its files, commit exactly its paths. A commit that takes a shared file (`look.ts`) must still build.
+- Pass a request from one track to another with one message. If it is an old bug outside every track, fix it yourself.
+- **Commit every track the moment it lands.** Nearly every pass before 5-3 hit the 5-hour usage limit at least once. After a limit: check `git status`, resume each stopped agent with `SendMessage` and where it stopped. Don't start new ones, their context is saved.
 
-- **The story is the campaign's, not just the level's.** Props come from this level's beat in `docs/game/storyline.md`; nothing that belongs to an earlier or later place (no HQ glass in the garage, no garage clutter on the campus) unless the storyline calls it a callback.
-- **Software and office props, not food.** No catering, bars, kegs, crates of produce or pizza boxes: with the stations, they make the level read as a kitchen game. Coffee mugs are fine.
-- **Cluster, don't spread.** Pile props against the room's outer walls (boxes 2–3 high, overflowing bins). Leave open ground only as a deliberate breather. Wall-top props come in 3–4 stacked clusters per long wall, not one item every few tiles.
-- The best storytelling prop (the evicted car with the cat on it) must be fully in frame and read from above: windows, wheels, lights, a muted colour of its own.
-- **Background people read as extra players** unless they're smaller and quieter. Scale them by `SCENE_PERSON_SCALE` (0.88), desaturate them about 30%, give each an unmistakable action pose (mowing, watering), and keep them at least 1 tile from the room.
-- Unreadable lumps get a clear identity (a gnome with a red hat) or go.
-- Static pets look dead. Add cheap idle motion (breathing, a twitch, a swaying hose spray) in `Surroundings.update`, skipped on `low`, never within 1 tile of the play area.
+Before you call the critic, look at the combined shot and its squint version yourself. If the one image isn't there, send that back first: a critic polishes what exists.
 
-**Surfaces**
+## 6. One critic
 
-- Walls get coursing on every face the camera sees: grooves about every 0.2 high, staggered joints, about 12–20% darker. Add a plinth or foundation in the setting's material.
-- Floors get per-slab tone variation (±4%), thin light joints, and _placed_ wear that tells a story: tyre tracks from the door, cracks, a drain, drips beside counters.
+Use the template in `prompts.md`: one agent, no edits, at most **12 issues**, few big fixes over many small ones, and removing things counts as a fix. It answers the user's questions (real place, unique, theme in two seconds, makes sense physically) before it scores.
 
-**Light and grade**
+## 7. Round 2: the same agents
 
-- **Measure, don't eyeball.** The pre-pass garage frame had mean luminance about 103. Round 1's warm grade dropped it to 93 and read muddy and brown. Aim for about 100+ on the shipped frame (a small python script over the PNG does it). Check that benches stay clearly more saturated than wall caps.
-- Raise the sun (garage: about 44°) so wall shadows don't swallow the back row. Keep the fill only slightly blue, or the shaded fronts of yellow stations go olive.
-- Vignette about 0.35 opacity with inner 0.7. Fog by view depth only softens the top of the frame; the sides need scenery out to the frame edge.
-- Point lights: no shadows, hidden on `low`.
+Resume the round 1 builders with `SendMessage` and give each its share of the critic's issues: keep-list, regions, numbers. They know their files already; fresh agents spent 20 to 40 tool calls finding out. Give Light's fixes to the Centrepiece track, so three agents are enough, and let it tune the light last, when the other two are committed. Start a fresh agent only if the old one can't be resumed.
 
-**Engineering**
+Fix every issue the critic raised, or list it under leftovers with the reason. Compare the new shot with the critic's list yourself before you go on.
 
-- Deterministic: no `Math.random`, use `tileHash` and salts. Merge static geometry per material, instance repeats, no new shadow-casting lights.
-- Place everything from the map's outline and its ship and inbox tiles, never fixed coordinates. Test on both maps.
-- Other levels must stay unchanged. Take a shot of one other level at the end (the garage pass used open-plan).
+## 8. The final rating (always)
 
-## 5. Critic
+The user wants to know what the level scores now. When round 2 is committed, light included, resume the round 1 critic with `SendMessage` and the final template in `prompts.md`. The same critic keeps the same yardstick, and already knows the level. If it can't be resumed, start a fresh one with the first critic's report and the round 1 shots.
 
-When round 1 is committed, spawn one `general-purpose` agent as an **exacting art director** with no edit rights in its instructions. It takes fresh shots (normal and `?quality=low`), compares them with the references, the before shot and the brief, and returns:
+- It takes its own fresh shots and scores before it checks its old list, so that a list of ticked fixes doesn't set the score. A score may stay the same or go down.
+- It returns the new score next to the old ones, which issues are really fixed, what got worse, and at most **5** remaining issues.
+- **Under 7, or something got worse:** one more small round on those issues with the agents that own them, then the critic scores again. Never more than one extra round: after that, report the score as it is.
+- **7 or higher:** fix what is quick, list the rest under leftovers. If a late fix visibly changes the picture, have the critic score again, so the rating is of what ships.
+- Report the critic's number as given. Never estimate or round it up yourself.
 
-1. A verdict scored out of 10 against the reference bar, before vs after.
-2. Prioritised issues, each with the screenshot path and region (x0, y0, x1, y1), why it matters, and a fix with numbers and colours.
-3. The fixes grouped into **2–4 chunks that share no files**, each with a goal, its files and a "done when" list.
-4. Its screenshot paths.
-
-It also lists what is genuinely good and must be kept, so round 2 doesn't undo it.
-
-Give the critic the level's storyline entry too. Points the critic must cover: frame fill (including what the HUD hides), whether the storyline beat reads with no explanation (where we are, the joke, why the mechanic is there), whether the running gags are present and findable but not distracting, whether the edge is made of the setting, material and wear, clustering and silhouettes, value hierarchy, light and grade (with measured luminance), life and motion, and readability risks near the play area.
-
-## 6. Round 2
-
-Spawn one agent per chunk, in parallel, on fresh ports. Paste the critic's issues and "keep" list into each prompt verbatim, plus the round-1 rules above. Commit each chunk as it lands; a chunk that only touches its own files can be committed before the others finish.
-
-If the result still has clear gaps and the user wants more, run another critic round; otherwise list the leftovers in the brief.
-
-## 7. Finish
+## 9. Finish
 
 - `npm run check` with everything in.
-- Final shots: the level (every reorg phase), plus one other level. Copy the shot to `docs/game/images/levels/<id>.webp`, and before/after to `docs/plan/images/<level>-environment/`.
-- In the brief: a before/after image table at the top, a status line, a summary of round 2, the leftovers, and ticked "Done when" boxes.
-- In `docs/game/storyline.md`: link the brief from the intro's list of levels with a brief, and update the level's entry and its row in the running-gags table to what was actually built.
-- Send the user the before and after images, then offer to ship (the `ship` skill).
-
-## Reusable pieces from the garage
-
-- `atmosphere.ts`: `Atmosphere`, `ATMOSPHERES`, `atmosphereFor`, and the pure helpers `sunPlacement`, `lampSpots`, `fogRange`, `moteSeeds`. The vignette is a CSS div owned by `Stage`.
-- `scenes/garage.ts`: the `Scene` data shape (ground patches, pieces, people, tufts) and its tests (deterministic, nothing on the slab, nothing tall in front, HUD rects, both maps).
-- `scenes/ground.ts`: `groundModel` merges ground patches (lawn stripes, concrete with joints, asphalt with a dashed line) into one vertex-coloured mesh.
-- `setDressing/suburb.ts`: house, car, mailbox, hydrant, fence, flower bed, box stacks, monitor stacks, tarp lump, gnome.
-- `garageRoom.ts`: the pattern for pure room placement (doors from the ship and inbox tiles, wall-face decor in turn, cap clusters, floor wear), with tests.
-- `roomModels.ts`: the garage wall (coursing, 4 wear looks), coping, foundation, slab floor, bulb with shade, lamp wire and roll-up doors.
+- Final shots: every phase on high, the level on low, and at 1440×900 (the user plays on a MacBook too). Two other levels against shots you took of them before you started, with `look.py diff`: 1.5 to 3 is animation noise, more needs a look. Don't compare with the docs images, they are 3 to 4 off by themselves.
+- Watch it live once in the browser for motion and console errors. Then stop every server you started.
+- Images: `docs/game/images/levels/<id>.webp` (and one per phase), before and after in `docs/plan/images/<level>-environment/`.
+- Docs: the brief (table, status, rounds, numbers, leftovers, ticked boxes); the storyline entry, its gags row, its row in "One image per level" and the list of briefs; `docs/game/levels.md` if the map or its text changed.
+- Send before and after. Say the critic's scores as "before → round 1 → final" with its one-paragraph reason, what was not checked (a real GPU, playing it), and what is left over. Then offer to ship.
+- **On "ship it", follow `.agents/skills/ship/SKILL.md` by reading it.** Don't rely on `/ship`: Claude Code has a built-in of that name. 5-2's "Ship it" ended in that clash, and its work never reached main.
