@@ -59,6 +59,12 @@ export interface CampoutRoom extends RoomPlan {
   pools: { x0: number; x1: number; y: number }[];
   /** The lift's signs, over the back wall of each cabin. */
   signs: Pt[];
+  /** The cold light along the inner foot of the server room's walls: straight stretches that meet in its corners. */
+  coldLine: { from: Pt; to: Pt }[];
+  /** The network plan printed on its floor: its middle (three tiles by about two and a half). */
+  network: Pt | null;
+  /** The vent grilles on its front wall's cap: the stretch they take. */
+  vents: { x0: number; x1: number; y: number } | null;
   /** The servers' bank, on the outer wall. */
   servers: Pt | null;
 }
@@ -81,6 +87,9 @@ const EMPTY: CampoutRoom = {
   demo: null,
   pools: [],
   signs: [],
+  coldLine: [],
+  network: null,
+  vents: null,
   servers: null,
 };
 
@@ -244,6 +253,62 @@ function serverFloor(map: LevelMap, s: HallSpans): Piece[] {
   return out;
 }
 
+/** The server room's open floor. */
+function serverRoom(map: LevelMap, s: HallSpans): GridPoint[] {
+  const out: GridPoint[] = [];
+  for (let y = 0; y < s.serverFront; y++)
+    for (let x = s.serverEdge + 1; x < map.width; x++)
+      if (getTile(map, x, y) === 'floor') out.push({ x, y });
+  return out;
+}
+
+/** The cold line's distance from the foot of the walls; more along the front, whose low wall would hide it. */
+const LINE_IN = 0.05;
+const LINE_IN_FRONT = 0.21;
+
+/** The light round the server room's floor, open at the doorway and at the lift. */
+function coldLineOf(map: LevelMap, floor: readonly GridPoint[]): CampoutRoom['coldLine'] {
+  const out: CampoutRoom['coldLine'] = [];
+  for (const loop of outline(floor, () => true)) {
+    const n = loop.length;
+    const edge = (i: number) => {
+      const a = loop[(i + n) % n]?.at ?? [0, 0];
+      const b = loop[(i + 1 + n) % n]?.at ?? [0, 0];
+      const d: Pt = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
+      // The floor is on the right hand (y down); the front edge runs left.
+      const by = d[0] < 0 ? LINE_IN_FRONT : LINE_IN;
+      return { a, b, d, shift: [-d[1] * by, d[0] * by] as Pt };
+    };
+    for (let i = 0; i < n; i++) {
+      const [before, e, after] = [edge(i - 1), edge(i), edge(i + 1)];
+      const len = Math.abs(e.b[0] - e.a[0]) + Math.abs(e.b[1] - e.a[1]);
+      const at = (t: number): Pt => {
+        // Its ends meet the next stretches where those run.
+        const turn: Pt = t === 0 ? before.shift : t === len ? after.shift : [0, 0];
+        return [
+          e.a[0] + e.d[0] * t + e.shift[0] + turn[0],
+          e.a[1] + e.d[1] * t + e.shift[1] + turn[1],
+        ];
+      };
+      const shut = (t: number) =>
+        isBlock(
+          getTile(
+            map,
+            Math.round(e.a[0] + e.d[0] * (t + HALF) + e.d[1] * HALF),
+            Math.round(e.a[1] + e.d[1] * (t + HALF) - e.d[0] * HALF),
+          ),
+        );
+      for (let t = 0; t < len; t++) {
+        if (!shut(t)) continue;
+        const from = t;
+        while (t + 1 < len && shut(t + 1)) t++;
+        out.push({ from: at(from), to: at(t + 1) });
+      }
+    }
+  }
+  return out;
+}
+
 /** The plan of 5-4's room; a bare one for a map without a fire pit. */
 export function campoutRoom(map: LevelMap): CampoutRoom {
   const spans = hallSpans(map);
@@ -343,6 +408,23 @@ export function campoutRoom(map: LevelMap): CampoutRoom {
   );
   const serverEnd = ends[ends.length - 1];
 
+  const inServers = serverRoom(map, spans);
+  // The print goes in the front of the room, below where anyone starts.
+  const [sx0, sx1] = [
+    Math.min(...inServers.map((t) => t.x)),
+    Math.max(...inServers.map((t) => t.x)),
+  ];
+  const sy1 = Math.max(...inServers.map((t) => t.y));
+  const network: Pt | null =
+    inServers.length >= 12 && sx1 - sx0 >= 3 ? [(sx0 + sx1) / 2, sy1 - 1.1] : null;
+  const front = walls
+    .filter((w) => w.y === spans.serverFront && w.x > spans.serverEdge)
+    .map((w) => w.x);
+  const vents =
+    front.length >= 3
+      ? { x0: Math.min(...front) - 0.36, x1: Math.max(...front) + 0.36, y: spans.serverFront }
+      : null;
+
   const floorWear: Record<string, number> = {};
   for (let y = 0; y < map.height; y++)
     for (let x = 0; x < map.width; x++) {
@@ -371,6 +453,9 @@ export function campoutRoom(map: LevelMap): CampoutRoom {
     demo,
     pools,
     signs: cabins.map((c): Pt => [c.x, c.y - 1]),
+    coldLine: coldLineOf(map, inServers),
+    network,
+    vents,
     servers: serverEnd ? [serverEnd.x, serverEnd.y] : null,
   };
 }

@@ -15,7 +15,7 @@
  */
 
 import * as THREE from 'three';
-import type { LevelMap } from '../../sim/level';
+import { type GridPoint, type LevelMap, getTile } from '../../sim/level';
 import { breakdownWarns, chuteShare, hasDoors, liftBroken, liftChimes } from '../../sim/lifts';
 import { beltsStopped, travelatorDir } from '../../sim/campus';
 import { meetingDoors } from '../../sim/meetings';
@@ -54,6 +54,15 @@ const ROBOT_LIGHT = 0xff8a00;
 /** Just over the floor, so puddles don't flicker with it. */
 const PUDDLE_LIFT = 0.012;
 
+/** A joined puddle (`RoomDressing.wetJoined`): dry it hardly shows, wet it is strong, with a bright rim. */
+const JOINED_DRY = { color: 0x3f7fa8, opacity: 0.25 } as const;
+const JOINED_WET_OPACITY = 0.76;
+const RIM = { color: 0xb4ecfb, opacity: 0.9 } as const;
+/** How wide the rim is, in tiles. */
+const RIM_WIDTH = 0.04;
+/** Half the width of the trickle between a joined puddle and what leaks: far too thin to be a wet tile. */
+const TRICKLE = 0.06;
+
 /** Kinds of floor marks that can get wet. */
 const WET_KINDS = new Set(['wet', 'spillZone', 'mopRoute']);
 
@@ -76,36 +85,147 @@ interface RobotLook {
   light: THREE.MeshBasicMaterial;
 }
 
+/** A trickle from what leaks into the puddle: the points it runs through, and the wet tile it feeds. */
+export interface Trickle {
+  points: readonly GridPoint[];
+  into: GridPoint;
+}
+
+/** How deep inside a joined puddle a point is, in tiles: 0 on its edge, less outside. */
+export type PuddleField = (x: number, y: number) => number;
+
+function toSegment(x: number, y: number, a: GridPoint, b: GridPoint): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
+}
+
 /**
- * One tile's part of a puddle that runs on into the wet tiles beside it:
- * flush with the tile's edge on a wet side, short of it on a dry one, and
- * round where two dry sides meet. Lies flat, facing up.
+ * The shape of the puddle over the tiles `wet`, in grid coordinates: a wavy
+ * edge that stays inside them, lobes about two tiles apart, and `trickle`
+ * running out of it. It's one field for the whole puddle, so every tile's
+ * part (`puddlePart`) meets the next.
  */
-export function joinedPuddle(wet: {
-  up: boolean;
-  right: boolean;
-  down: boolean;
-  left: boolean;
-}): THREE.BufferGeometry {
-  const edge = (joined: boolean) => (joined ? 0.5 : 0.42);
-  const x0 = -edge(wet.left);
-  const x1 = edge(wet.right);
-  // The shape's +y is the grid's up once it's laid flat.
-  const y0 = -edge(wet.down);
-  const y1 = edge(wet.up);
-  const round = (a: boolean, b: boolean) => (a || b ? 0 : 0.34);
-  const s = new THREE.Shape();
-  const corner = (r: number, x: number, y: number, dx: number, dy: number, turn: number) => {
-    if (r === 0) s.lineTo(x, y);
-    else s.absarc(x + dx * r, y + dy * r, r, turn, turn + Math.PI / 2, false);
+export function puddleField(wet: readonly GridPoint[], trickle: Trickle | null): PuddleField {
+  const keys = new Set(wet.map((t) => `${t.x},${t.y}`));
+  const has = (x: number, y: number) => keys.has(`${x},${y}`);
+  const xs = wet.map((t) => t.x);
+  const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const points = trickle?.points ?? [];
+  return (x, y) => {
+    let depth = -Infinity;
+    const [tx, ty] = [Math.round(x), Math.round(y)];
+    // On the line between two tiles either will do, as long as it's a wet one.
+    const home = [
+      { x: tx, y: ty },
+      { x: tx - Math.sign(tx - x), y: ty },
+      { x: tx, y: ty - Math.sign(ty - y) },
+    ].find((t) => has(t.x, t.y) && Math.abs(x - t.x) <= 0.5001 && Math.abs(y - t.y) <= 0.5001);
+    if (home) {
+      // How far it is to the dry tiles round it; summed softly, so corners come out round.
+      let sum = 0;
+      const near = (d: number) => (sum += Math.exp(-9 * d));
+      for (const s of [-1, 1]) {
+        if (!has(home.x + s, home.y)) near(0.5 - s * (x - home.x));
+        if (!has(home.x, home.y + s)) near(0.5 - s * (y - home.y));
+        for (const v of [-1, 1])
+          if (has(home.x + s, home.y) && has(home.x, home.y + v) && !has(home.x + s, home.y + v))
+            near(Math.hypot(0.5 - s * (x - home.x), 0.5 - v * (y - home.y)));
+      }
+      const inset =
+        0.065 +
+        0.05 * Math.cos(Math.PI * (x - middle)) +
+        0.025 * Math.sin(x * 5.3 + y * 2.9) +
+        0.015 * Math.sin(x * 11.7 - y * 7.1);
+      depth = (sum > 0 ? -Math.log(sum) / 9 : 1) - Math.max(0.01, inset);
+    }
+    for (let i = 0; i + 1 < points.length; i++) {
+      const [a, b] = [points[i], points[i + 1]];
+      if (a && b) depth = Math.max(depth, TRICKLE - toSegment(x, y, a, b));
+    }
+    return depth;
   };
-  s.moveTo(0, y0);
-  corner(round(wet.down, wet.right), x1, y0, -1, 1, -Math.PI / 2);
-  corner(round(wet.right, wet.up), x1, y1, -1, -1, 0);
-  corner(round(wet.up, wet.left), x0, y1, 1, -1, Math.PI / 2);
-  corner(round(wet.left, wet.down), x0, y0, 1, 1, Math.PI);
-  s.closePath();
-  return new THREE.ShapeGeometry(s, 8).rotateX(-Math.PI / 2);
+}
+
+/** The part of the polygon where `value` is over 0. */
+function clip(poly: readonly number[][], value: (p: readonly number[]) => number): number[][] {
+  const out: number[][] = [];
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length] ?? p;
+    const [a, b] = [value(p), value(q)];
+    if (a >= 0) out.push([...p]);
+    if (a >= 0 !== b >= 0) out.push(p.map((v, k) => v + (((q[k] ?? v) - v) * a) / (a - b)));
+  });
+  return out;
+}
+
+/** How fine a part is cut: cells along a tile's side. */
+const CELLS = 24;
+
+/**
+ * Tile (x, y)'s part of the puddle `field`, between the depths `from` and
+ * `to`: flat, facing up, around the tile's middle. Null when there's none.
+ */
+export function puddlePart(
+  field: PuddleField,
+  { x, y }: GridPoint,
+  from = 0,
+  to = Infinity,
+  cells = CELLS,
+): THREE.BufferGeometry | null {
+  const position: number[] = [];
+  const at = (i: number, j: number) => {
+    const [u, v] = [i / cells - 0.5, j / cells - 0.5];
+    return [u, v, field(x + u, y + v)];
+  };
+  for (let j = 0; j < cells; j++)
+    for (let i = 0; i < cells; i++) {
+      // Down the map before across it, so it faces up.
+      const cell = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
+      const inner = clip(cell, (p) => (p[2] ?? 0) - from);
+      const poly = to === Infinity ? inner : clip(inner, (p) => to - (p[2] ?? 0));
+      for (let k = 1; k + 1 < poly.length; k++)
+        for (const p of [poly[0], poly[k], poly[k + 1]]) position.push(p?.[0] ?? 0, 0, p?.[1] ?? 0);
+    }
+  if (position.length === 0) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The light on the water: a few long glints just inside the puddle's far edge. */
+export function glints(field: PuddleField, tile: GridPoint): PuddleField {
+  return (x, y) =>
+    Math.min(
+      0.018 - Math.abs(field(x, y) - 0.12),
+      (Math.sin(x * 2.9 + 0.4) - 0.35) * 0.08,
+      tile.y - 0.1 - y,
+    );
+}
+
+/**
+ * Where a joined puddle's water comes from: the end of a counter two or more
+ * tiles wide right in front of it, round which a trickle runs into the
+ * puddle. Null without one.
+ */
+export function leakTrickle(map: LevelMap, wet: readonly GridPoint[]): Trickle | null {
+  const counter = (x: number, y: number) => getTile(map, x, y) === 'counter';
+  for (const t of wet) {
+    const [x, y] = [t.x + 1, t.y + 1];
+    if (!counter(x, y) || !counter(x + 1, y) || getTile(map, t.x, y) !== 'floor') continue;
+    return {
+      into: t,
+      points: [
+        { x: x - 0.38, y: y + 0.14 },
+        { x: x - 0.6, y: y + 0.02 },
+        { x: x - 0.67, y: y - 0.2 },
+        { x: x - 0.6, y: y - 0.42 },
+        { x: x - 0.64, y: y - 0.68 },
+      ],
+    };
+  }
+  return null;
 }
 
 export class Mechanics {
@@ -113,6 +233,10 @@ export class Mechanics {
   private readonly puddle = new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2);
   private readonly wetMaterial = flat(WET_COLOR, 0.5);
   private readonly zoneMaterial = flat(ZONE_COLOR, 0.18);
+  private readonly joinedDry = flat(JOINED_DRY.color, JOINED_DRY.opacity);
+  private readonly rimMaterial = flat(RIM.color, RIM.opacity);
+  /** What shows beside a joined puddle's tile only while it's wet: its rim and the trickle, by tile index. */
+  private readonly rims = new Map<number, THREE.Mesh[]>();
   /** One puddle per tile that can get wet, by tile index. */
   private readonly puddles = new Map<number, THREE.Mesh>();
   private readonly taps = new Map<string, TapLook>();
@@ -140,24 +264,56 @@ export class Mechanics {
     this.campusLook = dressing?.campus?.(this.root, map);
     this.shuttleLook = dressing?.shuttle?.(this.root, map);
     if (dressing?.wet !== undefined) this.wetMaterial.color.setHex(dressing.wet);
+    if (dressing?.wetJoined) {
+      this.joinPuddles();
+      return;
+    }
     for (const mark of map.marks) {
       if (!WET_KINDS.has(mark.kind)) continue;
-      const wetAt = (x: number, y: number) =>
-        map.marks.some((m) => m.x === x && m.y === y && WET_KINDS.has(m.kind));
-      const shape = dressing?.wetJoined
-        ? joinedPuddle({
-            up: wetAt(mark.x, mark.y - 1),
-            right: wetAt(mark.x + 1, mark.y),
-            down: wetAt(mark.x, mark.y + 1),
-            left: wetAt(mark.x - 1, mark.y),
-          })
-        : this.puddle;
-      const mesh = new THREE.Mesh(shape, this.zoneMaterial);
+      const mesh = new THREE.Mesh(this.puddle, this.zoneMaterial);
       const at = gridToWorld(mark.x, mark.y, PUDDLE_LIFT);
       mesh.position.set(at.x, at.y, at.z);
       mesh.visible = mark.kind === 'spillZone';
       this.root.add(mesh);
       this.puddles.set(mark.y * map.width + mark.x, mesh);
+    }
+  }
+
+  /** One puddle over all the tiles that can get wet; each tile keeps its own part, wet or dry. */
+  private joinPuddles(): void {
+    const { map } = this;
+    this.wetMaterial.opacity = JOINED_WET_OPACITY;
+    const wet = map.marks.filter((m) => WET_KINDS.has(m.kind));
+    if (wet.length === 0) return;
+    const trickle = leakTrickle(map, wet);
+    const field = puddleField(wet, trickle);
+    const add = (
+      { x, y }: GridPoint,
+      shape: THREE.BufferGeometry | null,
+      material: THREE.Material,
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(shape ?? new THREE.BufferGeometry(), material);
+      const at = gridToWorld(x, y, PUDDLE_LIFT);
+      mesh.position.set(at.x, at.y, at.z);
+      mesh.visible = false;
+      this.root.add(mesh);
+      return mesh;
+    };
+    for (const t of wet) {
+      const index = t.y * map.width + t.x;
+      this.puddles.set(index, add(t, puddlePart(field, t, RIM_WIDTH), this.joinedDry));
+      const extra = [
+        add(t, puddlePart(field, t, 0, RIM_WIDTH), this.rimMaterial),
+        add(t, puddlePart(glints(field, t), t, 0, Infinity, 2 * CELLS), this.rimMaterial),
+      ];
+      if (trickle?.into === t) {
+        const below = { x: t.x, y: t.y + 1 };
+        extra.push(
+          add(below, puddlePart(field, below, RIM_WIDTH), this.wetMaterial),
+          add(below, puddlePart(field, below, 0, RIM_WIDTH), this.rimMaterial),
+        );
+      }
+      this.rims.set(index, extra);
     }
   }
 
@@ -188,7 +344,9 @@ export class Mechanics {
       const wet = isWet(state.level, state.wet, state.tick, x, y);
       const zone = this.map.marks.some((m) => m.x === x && m.y === y && m.kind === 'spillZone');
       mesh.visible = wet || zone;
-      mesh.material = wet ? this.wetMaterial : this.zoneMaterial;
+      const rim = this.rims.get(index);
+      mesh.material = wet ? this.wetMaterial : rim ? this.joinedDry : this.zoneMaterial;
+      if (rim) for (const m of rim) m.visible = wet;
     }
   }
 
@@ -527,6 +685,8 @@ export class Mechanics {
     disposeTree(this.root);
     this.puddle.dispose();
     this.wetMaterial.dispose();
+    this.joinedDry.dispose();
+    this.rimMaterial.dispose();
     this.zoneMaterial.dispose();
   }
 }

@@ -115,6 +115,37 @@ describe('campout room', () => {
     expect(box.max.x).toBeLessThanOrEqual(at[0] + 0.5);
   });
 
+  it('prints the network clear of every start, on open floor', () => {
+    const [box] = boxes('floorGraphic:network');
+    expect(box).toBeDefined();
+    if (!box) return;
+    for (const s of map.spawns)
+      expect(box.distanceToPoint(new THREE.Vector3(s.x, 0.006, s.y))).toBeGreaterThan(0.3);
+    for (let x = Math.round(box.min.x); x <= Math.round(box.max.x); x++)
+      for (let y = Math.round(box.min.z); y <= Math.round(box.max.z); y++)
+        expect(getTile(map, x, y)).toBe('floor');
+  });
+
+  it('runs the cold line round the server room, open at its doorway and at the lift', () => {
+    expect(plan.coldLine.length).toBeGreaterThan(4);
+    const edge = plan.spans?.serverEdge ?? 0;
+    for (const { from, to } of plan.coldLine) {
+      expect(Math.min(from[0], to[0])).toBeGreaterThan(edge + 0.5);
+      expect(from[0] === to[0] || Math.abs(from[1] - to[1]) < 1e-9).toBe(true);
+    }
+    for (let y = 0; y < map.height; y++) {
+      if (getTile(map, edge, y) !== 'floor') continue;
+      const crosses = plan.coldLine.some(
+        ({ from, to }) =>
+          Math.abs(from[0] - to[0]) < 1e-9 &&
+          from[0] < edge + 0.7 &&
+          Math.min(from[1], to[1]) < y &&
+          Math.max(from[1], to[1]) > y,
+      );
+      expect(crosses).toBe(false);
+    }
+  });
+
   it('makes one pool of the wide counter, its boards at station height', () => {
     expect(plan.pools).toHaveLength(1);
     const p = plan.pools[0];
