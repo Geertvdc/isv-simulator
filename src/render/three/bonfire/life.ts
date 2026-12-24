@@ -15,7 +15,11 @@ import { type FirePlan, HERO, SPARKS, firePlan, shareAt, sparkAt } from './plan'
 /** The glow lies over the floor and its boards, under the puddles. */
 const GLOW_Y = 0.008;
 /** The screens over white, enough to bloom at the core and not so much that orange goes yellow. */
-const SCREEN_BOOST = 1.15;
+const SCREEN_BOOST = 1.14;
+/** What the fire's glow takes out of the boards' own colour at the pit's edge (red, green, blue), and what the blue one does. */
+const FIRE_TAKES = 0x30a4d4;
+const FIRE_TAKES_AT_DAWN = 0x84bcdc;
+const BLUE_TAKES = 0xbc8c00;
 /** How much the glow follows `fireWave`. */
 const FLICKER = 0.05;
 /** The moment of the video `low` stands still at. */
@@ -40,7 +44,9 @@ class Fire implements CampusLook {
   private readonly texture: THREE.DataTexture;
   private readonly core: THREE.MeshBasicMaterial;
   private readonly glows: THREE.MeshBasicMaterial[] = [];
+  private readonly shades: THREE.MeshBasicMaterial[] = [];
   private readonly sparks: THREE.InstancedMesh;
+  private readonly dawn = new THREE.Color();
   private drawn = '';
   private blue: boolean | null = null;
   /** The tick the fire last went out or came back; long ago when the level opens that way. */
@@ -68,24 +74,34 @@ class Fire implements CampusLook {
     this.core = new THREE.MeshBasicMaterial({ toneMapped: false });
     this.group.add(new THREE.Mesh(coreGeometry(plan), this.core));
 
-    // On the floor twice: once brightening the boards themselves (their grain stays),
-    // once a little plain light, so dark boards and a blue glow show too.
+    // On the floor in three layers: one takes the other colours out of the boards, so
+    // they go deep ember instead of pale; one brightens what is left (the grain stays);
+    // one is a little plain light, so dark boards show it too.
     const floor = floorGlowGeometry(plan);
-    const shine = this.glow({ high: 1.3, low: 0.5 });
+    const shade = this.glow({ high: 1, low: 0.55 }, true);
+    shade.blending = THREE.CustomBlending;
+    shade.blendSrc = THREE.ZeroFactor;
+    shade.blendDst = THREE.OneMinusSrcColorFactor;
+    // The picture's own alpha stays whole: without this the floor would go see-through.
+    shade.blendSrcAlpha = THREE.ZeroFactor;
+    shade.blendDstAlpha = THREE.OneFactor;
+    shade.premultipliedAlpha = true;
+    const shine = this.glow({ high: 0.5, low: 0.2 });
     shine.blending = THREE.CustomBlending;
     shine.blendSrc = THREE.DstColorFactor;
     shine.blendDst = THREE.OneFactor;
+    shine.blendSrcAlpha = THREE.ZeroFactor;
+    shine.blendDstAlpha = THREE.OneFactor;
     shine.premultipliedAlpha = true;
-    const haze = this.glow({ high: 0.05, low: 0.1 });
-    for (const [material, lift] of [
-      [shine, 0],
-      [haze, 0.001],
-    ] as const) {
+    const haze = this.glow({ high: 0.025, low: 0.04 });
+    [shade, shine, haze].forEach((material, k) => {
       const mesh = new THREE.Mesh(floor, material);
-      mesh.position.y = GLOW_Y + lift;
+      mesh.position.y = GLOW_Y + k * 0.0005;
+      // In this order, and before the puddles.
+      mesh.renderOrder = k - 3;
       this.group.add(mesh);
-    }
-    this.group.add(new THREE.Mesh(wallGlowGeometry(plan), this.glow({ high: 0.25, low: 0.28 })));
+    });
+    this.group.add(new THREE.Mesh(wallGlowGeometry(plan), this.glow({ high: 0.6, low: 0.55 })));
 
     this.sparks = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-0.87),
@@ -97,7 +113,7 @@ class Fire implements CampusLook {
     this.group.add(this.sparks);
   }
 
-  private glow(opacity: { high: number; low: number }): THREE.MeshBasicMaterial {
+  private glow(opacity: { high: number; low: number }, dims = false): THREE.MeshBasicMaterial {
     const material = new THREE.MeshBasicMaterial({
       vertexColors: true,
       transparent: true,
@@ -109,7 +125,7 @@ class Fire implements CampusLook {
       fog: false,
     });
     material.userData[LOW_OPACITY_KEY] = opacity;
-    this.glows.push(material);
+    (dims ? this.shades : this.glows).push(material);
     return material;
   }
 
@@ -127,9 +143,18 @@ class Fire implements CampusLook {
     // The glow goes out with the screens for a blink, then comes back in their colour.
     const dip = since < SWITCH_TICKS && Math.floor(since / 3) % 2 === 0 ? 0.35 : 1;
     const strength = (moving ? 1 + FLICKER * fireWave(tick) : 1) * dip;
-    const glow = strength * shareAt(nightAt(dayClock(state, true)));
+    // Blue shows less on brown boards than orange does: it takes more.
+    const night = nightAt(dayClock(state, true));
+    const glow = strength * shareAt(night) * (blue ? 1.4 : 1);
     for (const m of this.glows)
       m.color.setHex(blue ? HALL.bluescreen : HALL.fire).multiplyScalar(glow);
+    // The sunrise lights the boards too, so the fire's pool takes more out of them then.
+    const day = Math.min(1, Math.max(0, night - 1));
+    for (const m of this.shades)
+      m.color
+        .setHex(blue ? BLUE_TAKES : FIRE_TAKES)
+        .lerp(this.dawn.setHex(blue ? BLUE_TAKES : FIRE_TAKES_AT_DAWN), day)
+        .multiplyScalar(dip);
     this.core.color.setHex(blue ? 0x123a9e : 0xc23c0c).multiplyScalar(strength);
 
     if (moving) this.fly(tick, blue);

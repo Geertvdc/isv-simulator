@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { type LevelMap, conveyorAt, getTile } from '../../../sim/level';
 import { tileHash } from '../../mapShape';
-import { FABRIC } from '../boardroom/models';
 import { type Model, ModelBuilder, tint } from '../kit';
 import { STATION_HEIGHT, WALL_HEIGHT } from '../layout';
 import { PIT_FLOOR_Y } from './levels';
@@ -14,9 +13,9 @@ type V3 = [number, number, number];
 type Quad = readonly [V3, V3, V3, V3];
 
 /** Darker than life: the fire's light stands in the middle of them. */
-const SHELL = [0x8a7852, 0x686a6c, 0x23252b] as const;
+const SHELL = [0x9c8250, 0x766c5e, 0x24272d] as const;
 const BRONZE = 0xa8743c;
-const CARPET = 0x343640;
+const CARPET = 0x2c2624;
 const BLACK = 0x14161b;
 const CABLE = 0x1c1d22;
 
@@ -141,14 +140,14 @@ export function coreGeometry(plan: FirePlan): THREE.BufferGeometry {
 
 // ---- The pit ----
 
-/** MONOLITH's sunken collaboration pit: carpeted steps down all round, a bronze nosing on each, a low rail in front. */
+/** MONOLITH's sunken collaboration pit: carpeted steps down all round, a bronze edge round the top, a low rail in front. */
 export function pitModel(plan: FirePlan): Model {
   const b = new ModelBuilder();
   const { x0, x1, y0, y1 } = plan.pit;
   const { x, z } = plan.middle;
   const box = (w: number, h: number, d: number, c: number, at: V3) => b.box(w, h, d, c, { at }, 0);
   /** A ring of treads from `out` to `inn` in from the edge with its top at `top`, down to the floor. */
-  const ring = (out: number, inn: number, top: number, color: number) => {
+  const ring = (out: number, inn: number, top: number, color: number, nosing = false) => {
     const h = top - PIT_FLOOR_Y + 0.05;
     const y = top - h / 2;
     const t = inn - out;
@@ -157,13 +156,14 @@ export function pitModel(plan: FirePlan): Model {
     for (const s of [-1, 1]) {
       box(w, h, t, color, [x, y, z + s * ((y1 - y0) / 2 - out - t / 2)]);
       box(t, h, d, color, [x + s * ((x1 - x0) / 2 - out - t / 2), y, z]);
-      // The nosing on the tread's inner edge.
+      if (!nosing) continue;
       box(w - t * 2, 0.02, 0.035, BRONZE, [x, top + 0.006, z + s * ((y1 - y0) / 2 - inn + 0.016)]);
       box(0.035, 0.02, d, BRONZE, [x + s * ((x1 - x0) / 2 - inn + 0.016), top + 0.006, z]);
     }
   };
   box(x1 - x0, 0.06, y1 - y0, tint(CARPET, -0.25), [x, PIT_FLOOR_Y - 0.03, z]);
-  ring(0, 0.03, 0, tint(CARPET, -0.1));
+  // One bronze line, round the top; the steps below stay plain carpet.
+  ring(0, 0.03, 0, tint(CARPET, -0.1), true);
   let from = 0.03;
   PIT_STEPS.forEach(({ inset, y }, k) => {
     ring(from, inset, y, tint(CARPET, k * 0.04));
@@ -341,11 +341,11 @@ const LETTERS: Readonly<Record<string, readonly string[]>> = {
 /** MONOLITH, worn, on the belt's side that looks into the fire. World space. */
 export function lettersModel(plan: FirePlan): Model {
   const b = new ModelBuilder();
-  const px = 0.056;
-  const gap = 1.4;
+  const px = 0.05;
+  const gap = 1;
   const word = Array.from('MONOLITH', (c) => LETTERS[c] ?? []);
-  const wide = word.reduce((n, g) => n + (g[0]?.length ?? 0) + gap, -gap);
-  let x = plan.middle.x - (wide * px) / 2;
+  // At the left end, so the pile's tip never pokes the word.
+  let x = plan.pit.x0 + 0.1;
   word.forEach((glyph, k) => {
     glyph.forEach((row, r) => {
       for (let c = 0; c < row.length; c++) {
@@ -364,15 +364,20 @@ export function lettersModel(plan: FirePlan): Model {
 // ---- The folding walls ----
 
 const WALNUT = 0x8a5a38;
-/** Not black: it has to read as a wall's top against the night. */
-const CAP = 0x4a3a30;
+/** A night-blue cap with a pale edge: a wall's top, and nothing like the boards. */
+const CAP = 0x2c2740;
+const CAP_EDGE = 0xb9b2dc;
+const WALL_FABRIC = 0x8d84c4;
 const TRACK = 0x4a4d55;
 const TAPE = 0xb08a3e;
-const AMBER = 0xc4660c;
+/** The warning's yellow, 0xffe45c once the glow's boost is on it. */
+const SIGNAL = 0xcdb74a;
+const SIGNAL_BLACK = 0x15161a;
 
 /**
- * One leaf of 4-2's old wall, 1 thick (the life scales it): walnut, a fabric
- * inset on both faces, a dark cap, castors under it. Its middle at the origin.
+ * One leaf of 4-2's old wall, 1 thick (the life scales it): a wide band of its
+ * violet fabric over walnut, a dark cap with a pale edge, castors under it. Its
+ * middle at the origin.
  */
 export function leafModel(): Model {
   const b = new ModelBuilder();
@@ -380,27 +385,28 @@ export function leafModel(): Model {
   const box = (bw: number, h: number, d: number, c: number, x: number, y: number) =>
     b.box(bw, h, d, c, { at: [x, y, 0] }, 0);
   const foot = 0.05;
-  const cap = 0.08;
+  const cap = 0.1;
+  const edge = 0.04;
   const h = WALL_HEIGHT - foot - cap;
   box(w, h, 0.94, WALNUT, 0, foot + h / 2);
   box(w, 0.09, 0.97, tint(WALNUT, -0.45), 0, foot + 0.045);
-  // Two raised panels: a band of 4-2's violet fabric over plain walnut.
-  box(w - 0.1, 0.44, 0.98, tint(WALNUT, -0.18), 0, 0.42);
-  box(w - 0.1, 0.24, 0.98, tint(FABRIC, -0.3), 0, 0.83);
+  box(w, 0.5, 0.98, WALL_FABRIC, 0, 0.74);
   // The joint's dark edge at one end.
-  box(0.014, h, 0.985, tint(WALNUT, -0.55), w / 2 - 0.007, foot + h / 2);
-  box(w + 0.004, cap, 1, CAP, 0, WALL_HEIGHT - cap / 2);
+  box(0.014, h, 0.99, tint(WALNUT, -0.55), w / 2 - 0.007, foot + h / 2);
+  box(w + 0.004, cap - edge, 1.04, CAP, 0, WALL_HEIGHT - edge - (cap - edge) / 2);
+  box(w + 0.004, edge, 1.1, CAP_EDGE, 0, WALL_HEIGHT - edge / 2);
+  box(w + 0.004, 0.006, 0.62, CAP, 0, WALL_HEIGHT + 0.002);
   for (const x of [-0.17, 0.17]) box(0.07, foot + 0.01, 0.5, 0x17181b, x, foot / 2);
   return b.build();
 }
 
-/** The lamp on the leading leaf's cap: its housing, or its light. Its foot at the origin. */
+/** The lamp on the leading leaf's cap: its black housing, or its light. Its foot at the origin. */
 export function lampModel(lit: boolean): Model {
   const b = new ModelBuilder();
-  if (lit) b.add(new THREE.BoxGeometry(0.15, 0.1, 0.15), AMBER, { at: [0, 0.075, 0] }, 'glow');
+  if (lit) b.add(new THREE.BoxGeometry(0.3, 0.13, 0.3), SIGNAL, { at: [0, 0.12, 0] }, 'glow');
   else {
-    b.box(0.17, 0.03, 0.17, CAP, { at: [0, 0.012, 0] }, 0);
-    b.box(0.13, 0.08, 0.13, 0x6e4a1c, { at: [0, 0.065, 0] }, 0);
+    b.box(0.36, 0.05, 0.36, SIGNAL_BLACK, { at: [0, 0.025, 0] }, 0);
+    b.box(0.28, 0.12, 0.28, 0x5a4a1c, { at: [0, 0.11, 0] }, 0);
   }
   return b.build();
 }
@@ -414,18 +420,17 @@ export function laneModel(length: number): Model {
   return b.build();
 }
 
-/** The same tape lit up, with hazard bars between: the wall is coming here. */
+/** Black and yellow bars across the lane: the wall is coming here. */
 export function laneWarningModel(length: number): Model {
   const b = new ModelBuilder();
-  const flat = (w: number, d: number, x: number, z: number, turn = 0) =>
+  b.box(length, 0.003, 0.56, SIGNAL_BLACK, { at: [length / 2, 0.0125, 0] }, 0);
+  const bars = Math.round(length * 3.5);
+  for (let i = 0; i < bars; i++)
     b.add(
-      new THREE.BoxGeometry(w, 0.004, d),
-      0x8f4a0a,
-      { at: [x, 0.013, z], rot: [0, turn, 0] },
+      new THREE.BoxGeometry(0.14, 0.003, 0.54),
+      SIGNAL,
+      { at: [((i + 0.5) * length) / bars, 0.0155, 0], rot: [0, 0.35, 0] },
       'glow',
     );
-  for (const z of [-0.2, 0.2]) flat(length - 0.04, 0.05, length / 2, z);
-  const bars = Math.round(length * 4);
-  for (let i = 0; i < bars; i++) flat(0.07, 0.38, ((i + 0.5) * length) / bars, 0, 0.6);
   return b.build();
 }

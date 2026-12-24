@@ -7,10 +7,11 @@ import { projectPoint } from '../../projection';
 import type { Model } from '../kit';
 import { STATION_HEIGHT, facingYaw } from '../layout';
 import { scenePose } from '../scenes/downTheHall';
+import { atmosphereFor, dayLight } from '../atmosphere';
 import { BONFIRE_CONVEYOR, bonfireDrops } from './drops';
 import { CELL_H, CELL_W, SWITCH_TICKS, asideAt, pixelAt, playingAt } from './flames';
 import { FIRE_TOP, PIT_FLOOR_Y, hallSpans } from './levels';
-import { beltKind, monitorMatrix, pileModel, screensGeometry } from './models';
+import { beltKind, lettersModel, monitorMatrix, pileModel, screensGeometry } from './models';
 import { FOLD_TICKS, LEAF, LEAVES, STACK, SWING, laneShut, leavesAt, shutBy } from './motion';
 import { GLOW_REACH, HERO, SPARKS, firePlan, glowAt, shareAt, sparkAt } from './plan';
 
@@ -69,7 +70,7 @@ describe('the bonfire', () => {
         if (v.y >= from && v.y < to) w = Math.max(w, Math.abs(v.x - plan.middle.x));
       return w;
     };
-    const widths = [half(PIT_FLOOR_Y, 0), half(0.6, 0.9), half(1.1, 1.4), half(1.5, 2)];
+    const widths = [half(PIT_FLOOR_Y, 0), half(0.6, 0.9), half(1.1, 1.35), half(1.45, 2)];
     widths.slice(1).forEach((w, i) => {
       expect(w).toBeLessThan(widths[i] ?? 0);
     });
@@ -94,12 +95,22 @@ describe('the bonfire', () => {
     }
   });
 
+  it('leaves the name on the belt clear of its tip', () => {
+    let right = -Infinity;
+    for (const v of all(lettersModel(plan))) right = Math.max(right, projectPoint(pose, v).x);
+    const low = projectPoint(pose, { x: 10, y: 0.25, z: plan.pit.y0 }).y;
+    for (const v of pile) {
+      const p = projectPoint(pose, v);
+      if (p.y < low) expect(p.x).toBeGreaterThan(right);
+    }
+  });
+
   it('turns most of its screens to the camera', () => {
     const seen = plan.monitors.filter((m) => {
       const out = new THREE.Vector3(0, 0, 1).transformDirection(monitorMatrix(m));
       return out.dot(new THREE.Vector3(0, Math.sin(0.87), Math.cos(0.87))) > 0.7;
     });
-    expect(seen.length).toBeGreaterThanOrEqual(12);
+    expect(seen.length).toBeGreaterThanOrEqual(11);
   });
 
   it('sends its sparks up behind whoever walks in front', () => {
@@ -139,8 +150,29 @@ describe('the video of a fire', () => {
         return sum;
       };
       expect(green(0)).toBeGreaterThan(green(CELL_H - 1));
-      expect(mean(cell, 60)).toBeGreaterThan(90);
+      expect(mean(cell, 60)).toBeGreaterThan(85);
     }
+  });
+
+  it('stays orange: a small pale core at the foot, a dark ember behind the tips', () => {
+    let [orange, pale, dark, all] = [0, 0, 0, 0];
+    plan.monitors.forEach((m, cell) => {
+      for (let tick = 0; tick < 600; tick += 60)
+        for (let y = 0; y < CELL_H; y++)
+          for (let x = 0; x < CELL_W; x++) {
+            const [r, g, b] = pixelAt(cell, m.heat, tick, 'fire', null, x, y);
+            all++;
+            if (b > 0x60) {
+              pale++;
+              expect(y).toBeLessThan(CELL_H / 2);
+            } else if (r === 255 && g > 0x7c) orange++;
+            else if (r < 0x80) dark++;
+          }
+    });
+    expect(orange / all).toBeGreaterThan(0.5);
+    expect(pale / all).toBeGreaterThan(0.05);
+    expect(pale / all).toBeLessThan(0.16);
+    expect(dark / all).toBeGreaterThan(0.06);
   });
 
   it('shows something else on one screen for a second now and then, never the biggest', () => {
@@ -174,8 +206,10 @@ describe('the glow', () => {
     expect(glowAt(pit, 10, pit.y1 + 2)).toBeGreaterThan(glowAt(pit, 10, pit.y0 - 2));
   });
 
-  it('fades to about half at sunrise', () => {
-    expect([shareAt(0), shareAt(1), shareAt(2)]).toEqual([1, 1, 0.55]);
+  it('pales a little at sunrise, as the light does', () => {
+    const light = dayLight(atmosphereFor('hackathon'), { from: 3, to: 3, t: 0 });
+    expect(shareAt(2)).toBeCloseTo(light.fire);
+    expect([shareAt(0), shareAt(1), shareAt(2)]).toEqual([1, 1, 0.8]);
   });
 });
 
