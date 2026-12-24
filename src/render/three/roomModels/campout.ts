@@ -24,8 +24,8 @@ export const BRONZE = 0x9c7443;
 /** The blankets, and the patches of the quilt: plum, navy, dusty blue. */
 export const BLANKETS = [0x5d4a80, 0x35477c, 0x5b76a0] as const;
 export const QUILT = [0x40375c, 0x2e395b, 0x3f5070] as const;
-export const SERVER_WALL = 0xc6d2dc;
-export const SERVER_CAP = 0x586b7d;
+export const SERVER_WALL = 0x737e88;
+export const SERVER_CAP = 0x414f5c;
 export const SHELL_WALL = 0x8b959f;
 export const SHELL_CAP = 0x4d5763;
 const SHELL_EDGE = 0x6d7884;
@@ -33,11 +33,13 @@ const SHELL_EDGE = 0x6d7884;
 const COLD_LINE = 0x2f6c8c;
 const WARM_BULB = 0xc4924a;
 const CARDBOARD = 0x98795a;
+/** The plan's board on the front wall: duller, so the front edge stays quiet. */
+const PLAN_BOARD = 0x7a624c;
 const MARKER = 0x1f2230;
 const WOOD = 0x8a6a48;
 /** The flight cases' tops and the pool's board: darker than every station top. */
-export const CASE_TOP = 0x626b76;
-export const BOARD_TOP = 0x727c88;
+export const CASE_TOP = 0x4a515a;
+export const BOARD_TOP = 0x5a5048;
 
 // ---- Drawing ----
 
@@ -470,12 +472,13 @@ function serverWall(run: CampRun, hallX: number): Model {
   L(-0.02, 0, 0.06, 0x53636f);
   L(-0.004, 0.06, h - 0.075, SERVER_WALL);
   if (!run.low) strips(b, run.loops, 1, [0.012, 0.06, h - 0.08, 0], tint(SERVER_WALL, -0.25));
-  L(0.006, h - 0.075, h - 0.05, COLD_LINE, true);
+  // One cold line, along the wall between the rooms only.
+  const shared = run.low ? [] : run.tiles.filter((t) => t.x === hallX);
+  if (shared.length > 0) L(0.006, h - 0.068, h - 0.05, COLD_LINE, true);
   L(0.014, h - 0.05, h, tint(SERVER_CAP, 0.1));
   L(-0.05, h, h + 0.003, SERVER_CAP);
   // Toward the hall it is the hall's own panelling.
-  const shared = run.tiles.filter((t) => t.x === hallX);
-  if (shared.length > 0 && !run.low) {
+  if (shared.length > 0) {
     const y0 = Math.min(...shared.map((t) => t.y)) - 0.5;
     const y1 = Math.max(...shared.map((t) => t.y)) + 0.5;
     const x = hallX - 0.5;
@@ -611,33 +614,79 @@ export function blanketModel(run: CampRun, poles: readonly Pt[]): Model {
   return b.build();
 }
 
-/** The fort's low walls: a row of big sofa cushions. */
-export function cushionWallModel(run: CampRun): Model {
+/** How high the fort's front walls stand: well over the quilt, still under the stations. */
+export const BOLSTER_H = 0.36;
+
+/**
+ * A low wall of the fort: one fat rolled-up blanket along the whole run,
+ * tied with cords, its white hem along the front.
+ */
+export function bolsterModel(run: CampRun): Model {
   const b = new ModelBuilder();
   const xs = run.tiles.map((t) => t.x);
   const ys = run.tiles.map((t) => t.y);
-  const [x0, x1] = [Math.min(...xs) - 0.5, Math.max(...xs) + 0.5];
+  const [x0, x1] = [Math.min(...xs) - 0.49, Math.max(...xs) + 0.49];
   const [y0, y1] = [Math.min(...ys) - 0.5, Math.max(...ys) + 0.5];
-  const across = x1 - x0 >= y1 - y0;
-  const len = across ? x1 - x0 : y1 - y0;
-  const n = Math.max(1, Math.round(len / 1.5));
-  const h = FRONT_WALL_HEIGHT;
-  for (let k = 0; k < n; k++) {
-    const l = len / n - 0.03;
-    const at = (k + 0.5) * (len / n);
-    const color = BLANKETS[(k + x0 + 0.5 + y0 + 0.5) % 3] ?? BLANKETS[0];
-    const place = (dy: number): [number, number, number] =>
-      across ? [x0 + at, dy, (y0 + y1) / 2] : [(x0 + x1) / 2, dy, y0 + at];
-    b.box(across ? l : 0.94, h, across ? 0.94 : l, tint(color, -0.06), { at: place(h / 2) }, 0.085);
-    // The piping round its middle.
-    b.box(
-      across ? l + 0.012 : 0.952,
-      0.018,
-      across ? 0.952 : l + 0.012,
-      tint(color, 0.2),
-      { at: place(h / 2) },
-      0,
-    );
+  const across = x1 - x0 >= y1 - y0 - 0.05;
+  const [from, to] = across ? [x0, x1] : [y0 + 0.01, y1 - 0.01];
+  const middle = across ? (y0 + y1) / 2 : (x0 + x1) / 2;
+  const len = to - from;
+  const ties = Math.max(2, Math.round(len / 1.2));
+  const tieAt = (k: number) => from + ((k + 0.5) / ties) * len;
+  const color = tint(BLANKETS[2], -0.16);
+  // The section: a flattened roll with a steep front, from the front's foot over the top to the back's.
+  const steps = 18;
+  const point = (u: number, i: number, swell = 0): THREE.Vector3 => {
+    const a = (i / steps) * Math.PI;
+    const flat = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
+    let pinch = 1;
+    for (let k = 0; k < ties; k++) pinch -= 0.1 * Math.exp(-(((u - tieAt(k)) / 0.07) ** 2));
+    const end = Math.min(1, Math.min(u - from, to - u) / 0.1);
+    pinch *= 0.88 + 0.12 * Math.sqrt(Math.max(0, end));
+    const out = flat(Math.cos(a), 0.45) * 0.47 * pinch + (Math.cos(a) > 0 ? swell : -swell);
+    const y = flat(Math.sin(a), 0.6) * BOLSTER_H * pinch + swell;
+    return across ? new THREE.Vector3(u, y, middle + out) : new THREE.Vector3(middle + out, y, u);
+  };
+  const n = Math.round(len * 16);
+  const rows = Array.from({ length: steps + 1 }, (_, i) =>
+    Array.from({ length: n + 1 }, (_, k) => point(from + (k / n) * len, i)),
+  );
+  if (!across) rows.reverse();
+  // The hem: the band above the front's foot.
+  cloth(b, rows, (_, j) => {
+    const i = across ? j : steps - 1 - j;
+    return i === 1 ? tint(color, 0.45) : i === 0 ? tint(color, -0.35) : color;
+  });
+  // The roll's ends: its layers show as rings.
+  for (const s of [0, 1]) {
+    const u = s === 0 ? from : to;
+    for (const [k, r] of [1, 0.72, 0.44].entries()) {
+      const ring: THREE.Vector3[] = [];
+      for (let i = 0; i <= steps; i++) {
+        const p = point(u, i);
+        const c = across ? p.z : p.x;
+        const v = middle + (c - middle) * r;
+        const y = BOLSTER_H * 0.44 + (p.y - BOLSTER_H * 0.44) * r;
+        const off = u + (s === 0 ? -1 : 1) * 0.002 * k;
+        ring.push(across ? new THREE.Vector3(off, y, v) : new THREE.Vector3(v, y, off));
+      }
+      const foot = Array.from({ length: steps + 1 }, () => {
+        const y = BOLSTER_H * 0.44 * (1 - r);
+        const off = u + (s === 0 ? -1 : 1) * 0.002 * k;
+        return across ? new THREE.Vector3(off, y, middle) : new THREE.Vector3(middle, y, off);
+      });
+      const pair = (s === 0) === across ? [ring, foot] : [foot, ring];
+      cloth(b, pair, () => tint(color, k === 1 ? 0.3 : -0.2));
+    }
+  }
+  for (let k = 0; k < ties; k++) {
+    const u = tieAt(k);
+    const cord = Array.from({ length: steps + 1 }, (_, i) => [
+      point(u - 0.025, i, 0.006),
+      point(u + 0.025, i, 0.006),
+    ]);
+    if (!across) cord.reverse();
+    cloth(b, cord, () => tint(BLANKETS[1], -0.25));
   }
   return b.build();
 }
@@ -646,17 +695,13 @@ export function campWallModel(run: CampRun, poles: readonly Pt[], hallX: number)
   if (run.zone === 'hall') return hallWall(run);
   if (run.zone === 'server') return serverWall(run, hallX);
   if (run.zone === 'lift') return liftShell(run);
-  return run.low ? cushionWallModel(run) : blanketModel(run, poles);
+  return run.low ? bolsterModel(run) : blanketModel(run, poles);
 }
 
-/** The frame's knobs over the blankets, and the doorways' own poles. */
-export function polesModel(knobs: readonly Pt[], doors: readonly Pt[]): Model {
+/** The frame's knobs over the blankets. */
+export function polesModel(knobs: readonly Pt[]): Model {
   const b = new ModelBuilder();
   for (const [x, z] of knobs) b.sphere(0.055, WOOD, { at: [x, WALL_HEIGHT + 0.03, z] });
-  for (const [x, z] of doors) {
-    b.cylinder(0.035, 0.04, WALL_HEIGHT, WOOD, { at: [x, WALL_HEIGHT / 2, z] }, 10);
-    b.sphere(0.065, tint(WOOD, 0.1), { at: [x, WALL_HEIGHT + 0.03, z] });
-  }
   return b.build();
 }
 
@@ -784,10 +829,10 @@ export function bulbModel(): Model {
 export const PLAN = '1 BUILD IT  2 ???  3 PROFIT';
 export function campPlanModel(l: number): Model {
   const b = new ModelBuilder();
-  b.box(l, 0.02, 0.8, CARDBOARD, { at: [l / 2, 0.012, 0] }, 0);
-  b.box(l, 0.004, 0.03, tint(CARDBOARD, -0.18), { at: [l / 2, 0.022, 0.31] }, 0);
-  const w = (l - 0.3) / penWidth(PLAN);
-  write(b, PLAN, sheet([l / 2, 0.025, 0], Math.PI / 2), [0, 0.04], w, 0.46, 0.055, MARKER);
+  b.box(l, 0.02, 0.7, PLAN_BOARD, { at: [l / 2, 0.012, 0] }, 0);
+  b.box(l, 0.004, 0.03, tint(PLAN_BOARD, -0.18), { at: [l / 2, 0.022, 0.28] }, 0);
+  const w = (l - 0.24) / penWidth(PLAN);
+  write(b, PLAN, sheet([l / 2, 0.025, 0], Math.PI / 2), [0, 0.03], w, 0.44, 0.042, 0x12141d);
   return b.build();
 }
 
@@ -818,48 +863,21 @@ export function elevatorSignModel(): Model {
   return b.build();
 }
 
-/** The demo desk's stage: how far it stands out in front of the wall, and how high. */
-export const DEMO = { out: 0.78, h: 0.26 } as const;
+/** The demo desk's name board: its width and length, and how far it leans back. */
+export const DEMO = { w: 1.7, l: 0.44, tilt: 0.75 } as const;
 
-/**
- * The demo desk round the ship hatches, `w` tiles wide, the middle of the
- * wall's front at the origin: a low plinth in front with DEMO across it and
- * a step down to the hall, and a slim bronze frame.
- */
-export function demoStageModel(w: number): Model {
+/** A small DEMO board leaning on the front wall under the ship hatches, the middle of the wall's foot at the origin. */
+export function demoSignModel(): Model {
   const b = new ModelBuilder();
-  const W = w + 0.7;
-  const { out, h } = DEMO;
-  b.box(
-    W + 0.3,
-    h * 0.45,
-    out + 0.2,
-    tint(HALL_CAP, -0.2),
-    { at: [0, h * 0.225, (out + 0.2) / 2] },
-    0.02,
-  );
-  b.box(W, h, out, 0x2f3b63, { at: [0, h / 2, out / 2] }, 0.02);
-  b.box(W + 0.015, 0.03, out + 0.015, BRONZE, { at: [0, h - 0.04, out / 2] }, 0);
-  write(
-    b,
-    'DEMO',
-    sheet([0, h + 0.003, out / 2 + 0.03], Math.PI / 2),
-    [0, 0],
-    0.4,
-    0.48,
-    0.095,
-    0xd8dfe8,
-  );
-  for (const s of [-1, 1]) b.led(0.045, 0x2f9c78, { at: [s * (W / 2 - 0.16), h + 0.01, out / 2] });
-  return b.build();
-}
-
-/** The presenter's spot on the floor behind the ship hatches: a low mat `w` tiles wide, centred at the origin. */
-export function demoMatModel(w: number): Model {
-  const b = new ModelBuilder();
-  const [hw, hd] = [w / 2 - 0.04, 0.4];
-  patch(b, [-hw - 0.05, hw + 0.05, -hd - 0.05, hd + 0.05], 0.0055, BRONZE);
-  patch(b, [-hw, hw, -hd, hd], 0.007, 0x46507a);
+  const { w, l, tilt } = DEMO;
+  const at: [number, number, number] = [
+    0,
+    (l / 2) * Math.cos(tilt),
+    (l / 2) * Math.sin(tilt) + 0.03,
+  ];
+  b.box(w, l, 0.03, 0x2f3b63, { at, rot: [-tilt, 0, 0] }, 0);
+  const face = sheet([0, at[1] + 0.017 * Math.sin(tilt), at[2] + 0.017 * Math.cos(tilt)], tilt);
+  write(b, 'DEMO', face, [0, 0], 0.27, 0.29, 0.06, 0xaab4e0);
   return b.build();
 }
 
@@ -880,7 +898,7 @@ export function campCounter(run: CounterRun): StationModel {
   const b = new ModelBuilder();
   const h = STATION_HEIGHT;
   const [w, d, foot] = [0.94, 0.88, 0.08];
-  const steel = 0x8d97a1;
+  const steel = 0x6f7983;
   const black = 0x272b33;
   for (const x of [-0.34, 0.34])
     for (const z of [-0.3, 0.3])
@@ -970,14 +988,14 @@ export function poolModel(w: number): Model {
       at: [0, y, 0],
     });
   };
-  ring(0.13, 0.13, 0x2c65a8);
+  ring(0.13, 0.13, 0x2f86b4);
   // The upper ring is blown up in panels of two colors.
   const upper = new Ring(hx, hz, 0.3);
   const n = 12;
   for (let k = 0; k < n; k++) {
     const pts = Array.from({ length: 9 }, (_, i) => upper.getPoint(((k + i / 8) / n) % 1));
     const part = new THREE.CatmullRomCurve3(pts);
-    b.add(new THREE.TubeGeometry(part, 10, 0.125, 12), k % 2 === 0 ? 0xa2505a : 0x9aa4b4, {
+    b.add(new THREE.TubeGeometry(part, 10, 0.125, 12), k % 2 === 0 ? 0x2f86b4 : 0x79bfd6, {
       at: [0, 0.35, 0],
     });
   }
@@ -988,12 +1006,12 @@ export function poolModel(w: number): Model {
   // Two boards for the tickets, one on each tile, laid across from ring to ring.
   for (let k = 0; k < w; k++) {
     const x = k - (w - 1) / 2;
-    b.box(0.44, 0.055, 0.86, BOARD_TOP, { at: [x, STATION_HEIGHT - 0.0275, 0.03] }, 0.012);
+    b.box(0.36, 0.055, 0.86, BOARD_TOP, { at: [x, STATION_HEIGHT - 0.0275, 0.03] }, 0.012);
     for (const z of [-0.3, 0.36])
-      b.box(0.38, 0.04, 0.06, tint(BOARD_TOP, -0.4), { at: [x, STATION_HEIGHT - 0.07, z] }, 0);
+      b.box(0.3, 0.04, 0.06, tint(BOARD_TOP, -0.4), { at: [x, STATION_HEIGHT - 0.07, z] }, 0);
   }
   // The overclocked computer: an open frame, its board, one big fan.
-  const [cz, cw, ch] = [-0.2, 0.52, 0.58];
+  const [cz, cw, ch] = [-0.3, 0.52, 0.58];
   const y0 = 0.3;
   const frame = 0x2a2f38;
   for (const s of [-1, 1])
@@ -1015,5 +1033,10 @@ export function poolModel(w: number): Model {
       rot: [0, 0, a - Math.PI / 2 + 0.4],
     });
   }
+  // A rubber duck on the water in front of it: this is a paddling pool.
+  const duck = 0xc9a53a;
+  b.sphere(0.085, duck, { at: [0.02, 0.4, 0.1] }, [1.25, 0.75, 1]);
+  b.sphere(0.058, duck, { at: [0.08, 0.49, 0.12] });
+  b.box(0.05, 0.02, 0.05, 0xb5622a, { at: [0.145, 0.485, 0.135] }, 0);
   return b.build();
 }
