@@ -7,6 +7,7 @@ import {
   DEMO_DAY,
   DOWN_THE_HALL,
   GARAGE,
+  HACKATHON,
   HOT_DESKING,
   HYPERGROWTH,
   LEVELS,
@@ -28,6 +29,7 @@ import onCallDraft from '../../../maps/level-06-on-call.txt?raw';
 import middleManagementDraft from '../../../maps/level-07-middle-management.txt?raw';
 import { LEVEL_LOOKS } from '../mapLook';
 import { atriumPlan } from './atrium/plan';
+import { HALL, hallSpans } from './bonfire/levels';
 import { TOWERS_GROUND_Y, towerSpans, tribeAt } from './towers/levels';
 import { WALL_HEIGHT } from './layout';
 import { type Vec3, fitCamera3d, gridToWorld, projectPoint } from '../projection';
@@ -120,6 +122,7 @@ describe('atmosphereFor', () => {
       THE_REORG.id,
       THE_ATRIUM.id,
       MONOREPO.id,
+      HACKATHON.id,
     ]);
     for (const level of LEVELS) {
       if (lit.has(level.id)) continue;
@@ -319,7 +322,8 @@ describe('the stage wash and the side lights', () => {
       if (id !== 'on-call' && id !== 'hypergrowth')
         expect(washPlacement(other, SHIPPED), id).toBeNull();
       expect(sideLightSpots(other, SHIPPED), id).toEqual([]);
-      expect(other.occlusion, id).toBeUndefined();
+      // The hackathon's dark hall softens its corners.
+      if (id !== 'hackathon') expect(other.occlusion, id).toBeUndefined();
     }
     expect(washPlacement(DEFAULT_ATMOSPHERE, SHIPPED)).toBeNull();
     expect(DEFAULT_ATMOSPHERE.occlusion).toBeUndefined();
@@ -597,6 +601,7 @@ describe('the spring morning (middle-management)', () => {
           'the-reorg',
           'the-atrium',
           'monorepo',
+          'hackathon',
         ].includes(id)
       )
         expect(other.vignette?.saturate, id).toBeUndefined();
@@ -1530,9 +1535,9 @@ describe('summer, all day (the-reorg)', () => {
     expect(atmosphereFor(LEVEL_LOOKS[THE_REORG.id]?.scene)).toBe(ATMOSPHERES['the-reorg']);
     for (const [id, other] of Object.entries(ATMOSPHERES))
       if (id !== 'the-reorg') expect(other, id).not.toBe(a);
-    // Only this level's day passes: every other preset keeps its own sun.
+    // Only this level's day passes, and 5-4's night: every other preset keeps its own sun.
     for (const [id, other] of Object.entries(ATMOSPHERES)) {
-      if (id === 'the-reorg') continue;
+      if (id === 'the-reorg' || id === 'hackathon') continue;
       expect(other.day, id).toBeUndefined();
       const light = dayLight(other, { from: 1, to: 2, t: 0.5 });
       expect(light.sun.color, id).toBe(other.sun.color);
@@ -1989,10 +1994,144 @@ describe('the autumn dusk (monorepo)', () => {
     expect(accentSpots(a, GARAGE.map, []).some((s) => s.accent.anchor === 'merge')).toBe(false);
   });
 
-  it('floods no other level, and no map without a courtyard', () => {
+  it('floods no other level but the hackathon’s hall, and no map without a courtyard', () => {
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (id !== 'monorepo') expect(other.floods, id).toBeUndefined();
+      if (id !== 'monorepo' && id !== 'hackathon') expect(other.floods, id).toBeUndefined();
     expect(floodPlacements(DEFAULT_ATMOSPHERE, map)).toEqual([]);
     expect(floodPlacements(a, GARAGE.map)).toEqual([]);
+  });
+});
+
+describe('a night round the fire (hackathon)', () => {
+  const a = atmosphereFor('hackathon');
+  const map = HACKATHON.map;
+  const rgb = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+  const spans = hallSpans(map);
+  if (!spans) throw new Error('no fire pit');
+  const { pit } = spans;
+  const still = (step: number) => dayLight(a, { from: step, to: step, t: 0 });
+
+  it('gives hackathon its own light, and no other level a fire', () => {
+    expect(atmosphereFor(LEVEL_LOOKS[HACKATHON.id]?.scene)).toBe(ATMOSPHERES.hackathon);
+    for (const [id, other] of Object.entries(ATMOSPHERES)) {
+      if (id === 'hackathon') continue;
+      expect(other, id).not.toBe(a);
+      expect(other.floods?.some((f) => f.fire ?? f.omni) ?? false, id).toBe(false);
+      expect(other.day?.byStep, id).toBeUndefined();
+    }
+    expect(floodPlacements(a, MONOREPO.map).some((f) => f.flood.part === 'fort')).toBe(
+      hallSpans(MONOREPO.map) !== null,
+    );
+    expect(floodPlacements(a, GARAGE.map)).toEqual([]);
+  });
+
+  it('burns in the middle of the pit, orange, low enough to light fronts and gone within eight tiles', () => {
+    const fire = floodPlacements(a, map).find((f) => f.flood.part === 'fire');
+    if (!fire?.flood.omni) throw new Error('no fire');
+    expect(fire.position.x).toBeCloseTo((pit.x0 + pit.x1) / 2);
+    expect(fire.position.z).toBeCloseTo((pit.y0 + pit.y1) / 2);
+    expect(fire.position.y).toBeGreaterThan(WALL_HEIGHT);
+    expect(fire.position.y).toBeLessThan(2.5);
+    expect(fire.flood.color).toBe(HALL.fire);
+    expect(fire.flood.omni.reach).toBeGreaterThan(5);
+    expect(fire.flood.omni.reach).toBeLessThanOrEqual(8);
+    expect(fire.flood.fire?.outage).toBe(HALL.bluescreen);
+    expect(fire.flood.fire?.flicker).toBeLessThanOrEqual(0.08);
+  });
+
+  it('lights the server room cold and bright, the fort dim and warm', () => {
+    const at = (part: string) => {
+      const found = floodPlacements(a, map).find((f) => f.flood.part === part);
+      if (!found) throw new Error(`no ${part}`);
+      return found;
+    };
+    const fort = at('fort');
+    const server = at('server');
+    expect(fort.target.x).toBeLessThan(spans.fortEdge);
+    expect(fort.target.z).toBeLessThan(spans.fortFront);
+    expect(server.target.x).toBeGreaterThan(spans.serverEdge);
+    expect(server.target.z).toBeLessThan(spans.serverFront);
+    for (const { target } of [fort, server])
+      expect(getTile(map, Math.round(target.x), Math.round(target.z))).toBe('floor');
+    expect(rgb(fort.flood.color)[0]).toBeGreaterThan(rgb(fort.flood.color)[2]);
+    expect(rgb(server.flood.color)[2]).toBeGreaterThan(rgb(server.flood.color)[0]);
+    expect(server.flood.intensity).toBeGreaterThan(2 * fort.flood.intensity);
+  });
+
+  it('starts on the preset’s own moon, then only gets brighter and warmer, the fire paler', () => {
+    const [evening, first, sunrise] = [still(1), still(2), still(3)];
+    expect(a.day?.phases).toHaveLength(3);
+    expect(evening.sun.color).toBe(a.sun.color);
+    expect(evening.sun.intensity).toBe(a.sun.intensity);
+    expect(evening.sun.from).toEqual(a.sun.from);
+    expect(evening.fill).toEqual(a.fill);
+    expect(evening.sky).toBe(a.sky.intensity);
+    expect(evening.fire).toBe(1);
+    const warmth = (c: number) => rgb(c)[0] - rgb(c)[2];
+    for (const [p, q] of [
+      [evening, first],
+      [first, sunrise],
+    ] as const) {
+      expect(q.sun.intensity).toBeGreaterThan(p.sun.intensity);
+      expect(q.fill.intensity).toBeGreaterThan(p.fill.intensity);
+      expect(q.sky).toBeGreaterThan(p.sky);
+      expect(q.fire).toBeLessThan(p.fire);
+      expect(warmth(q.sun.color)).toBeGreaterThan(warmth(p.sun.color));
+    }
+    expect(warmth(evening.sun.color)).toBeLessThan(0);
+    expect(sunrise.fire).toBeGreaterThan(0.3);
+  });
+
+  it('keeps the light 37 to 44° up from the left all night, so no wall’s shadow swallows the back row', () => {
+    for (const step of [1, 2, 3]) {
+      const { position: s, target: t } = sunPlacement(
+        { ...a, sun: { ...a.sun, from: still(step).sun.from } },
+        map,
+      );
+      const flat = Math.hypot(s.x - t.x, s.z - t.z);
+      const elevation = Math.atan2(s.y - t.y, flat) * (180 / Math.PI);
+      expect(elevation, `${step}`).toBeGreaterThan(37);
+      expect(elevation, `${step}`).toBeLessThan(44);
+      expect(s.x, `${step}`).toBeLessThan(t.x);
+      // How far a wall's shadow runs toward the camera: well under a tile.
+      const down = (WALL_HEIGHT / Math.tan((elevation * Math.PI) / 180)) * ((t.z - s.z) / flat);
+      expect(down, `${step}`).toBeLessThan(0.5);
+    }
+  });
+
+  it('goes forward only, though the layout goes back to an earlier one', () => {
+    const reorgs = HACKATHON.reorgs ?? [];
+    expect(reorgs).toHaveLength(2);
+    let last = 0;
+    let next = 0;
+    let phase = 1;
+    for (let tick = 0; tick < 180 * 60; tick += 7) {
+      const due = reorgs[next];
+      if (due && tick >= due.atTick) {
+        phase = due.phase;
+        next++;
+      }
+      const clock = dayClock(
+        { tick, reorgPhase: phase, nextReorg: next, settings: { reorgs } },
+        a.day?.byStep,
+      );
+      const now = dayLight(a, clock).sun.intensity;
+      expect(now).toBeGreaterThanOrEqual(last);
+      last = now;
+    }
+    expect(last).toBe(still(3).sun.intensity);
+  });
+
+  it('stands in dark night blue, never black', () => {
+    for (const c of [a.fog?.color, a.backdrop?.inner, a.backdrop?.outer, a.vignette?.color]) {
+      const [r, g, b] = rgb(c ?? 0);
+      expect(b).toBeGreaterThan(g);
+      expect(g).toBeGreaterThan(r);
+      expect(b).toBeGreaterThanOrEqual(0x28);
+      expect(b).toBeLessThanOrEqual(0x38);
+    }
+    expect(a.vignette?.opacity).toBeCloseTo(0.35);
+    expect(a.vignette?.inner).toBeCloseTo(0.7);
+    expect(lampSpots(a, map)).toEqual([]);
   });
 });

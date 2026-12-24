@@ -11,6 +11,7 @@ import { type LevelMap, type Tile, getTile } from '../../sim/level';
 import { withoutReorgTiles } from '../../sim/reorgs';
 import { ATRIUM_FLOOR_Y } from './atrium/levels';
 import { atriumPlan } from './atrium/plan';
+import { HALL, hallSpans } from './bonfire/levels';
 import { TOWERS_GROUND_Y, towerSpans } from './towers/levels';
 import { type CameraPose, VIEW3D_PITCH, type Vec3, gridToWorld, projectPoint } from '../projection';
 
@@ -488,7 +489,8 @@ export interface Atmosphere {
    * (`towerSpans`, see `floodPlacements`): a warm one over the front end, a
    * cool one over the back end, the yard's own down in the drop. Spot lights
    * with no shadows, on every quality, so `low` keeps the two halves. None
-   * on a map without a courtyard.
+   * on a map without a courtyard. In a hall round a fire pit (`hallSpans`):
+   * the fire itself, and one light over each side room.
    */
   floods?: Flood[];
 }
@@ -502,17 +504,36 @@ export interface Atmosphere {
  * units round that, standing `from` grid units off the point it is aimed at.
  * `height` is world units over the play floor for the towers and over the
  * campus ground for the rest, whose floods hang under the play floor and
- * never light it.
+ * never light it. In a hall round a fire pit the parts are the pit (`fire`)
+ * and the rooms left and right of the hall (`fort`, `server`), `height` over the
+ * play floor.
  */
 export interface Flood {
-  part: 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
+  part: TowerPart | HallPart;
   color: number;
   intensity: number;
   radius: number;
   height: number;
   from: { x: number; y: number };
   shift?: { x: number; y: number };
+  /**
+   * Shines all round from its place instead of down in a cone (`radius`
+   * unused), out to `reach` world units, fading with the distance to the
+   * power `decay`: a fire that lights whatever faces it. Still on `low`,
+   * unlike the lamps.
+   */
+  omni?: { reach: number; decay: number };
+  /**
+   * A fire of screens (see `WorldFx`): flickers by the share `flicker`, off
+   * the sim's tick and steady on `low`; fades with the day (`DayLight.fire`);
+   * and while the belts are out it burns `outage` instead, `boost` times as strong.
+   */
+  fire?: { flicker: number; outage: number; boost: number };
 }
+
+/** The parts of a map with two towers, and of a hall round a fire pit (`Flood.part`). */
+type TowerPart = 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
+type HallPart = 'fire' | 'fort' | 'server';
 
 /**
  * Where an accent light hangs: over the inbox tiles, pulled `out` toward the
@@ -561,6 +582,8 @@ export interface DayLight {
   fill: { color: number; intensity: number };
   /** The sky's (hemisphere's) strength; the preset's `sky.intensity` without. On low, `lowSky` scales with it. */
   sky?: number;
+  /** The strength of a fire's light (`Flood.fire`) as a share of its own; 1 without. */
+  fire?: number;
 }
 
 /** Marks what `Stage` hides on `low`: the ambient motion of `Atmosphere.ambient`. */
@@ -1612,6 +1635,93 @@ const AUTUMN_DUSK: Atmosphere = {
   ],
 };
 
+/** 5-4's evening: a dim blue moon, about 41° up from the left and a little in front: hypot(6, 2.2) × tan 41° ≈ 5.55. */
+const HACKATHON_EVENING: DayLight = {
+  sun: {
+    color: 0xb2c6ff,
+    intensity: 1.6,
+    from: { x: -6, y: 2.2, height: 5.55, perMapSize: false },
+  },
+  fill: { color: 0xc0ccf0, intensity: 0.75 },
+};
+
+/** 5-4's night (see `CAMPOUT_NIGHT`): the evening, first light and sunrise, each a step brighter. */
+const HACKATHON_NIGHT: DayLight[] = [
+  HACKATHON_EVENING,
+  // First light: a rose-mauve lift, still night.
+  {
+    sun: {
+      color: 0xe6b4d4,
+      intensity: 2.3,
+      from: { x: -6.4, y: 0.8, height: 5.3, perMapSize: false },
+    },
+    fill: { color: 0xd2c6e8, intensity: 0.9 },
+    sky: 0.85,
+    fire: 0.9,
+  },
+  // Sunrise: low gold, about 38° up from the left and a little behind, as if through the windows: hypot(6.4, 1.6) × tan 38° ≈ 5.15.
+  {
+    sun: {
+      color: 0xffc67a,
+      intensity: 4.2,
+      from: { x: -6.4, y: -1.6, height: 5.15, perMapSize: false },
+    },
+    fill: { color: 0xe0d6ec, intensity: 1.2 },
+    sky: 1.05,
+    fire: 0.55,
+  },
+];
+
+/**
+ * A night in MONOLITH's great hall, camping round a bonfire of old monitors
+ * (`hackathon`): the fire in the pit is the heart, orange on everything that
+ * faces it and gone about five tiles out, on every quality; round it cool,
+ * dark blue. The moon is a dim key from the side. The server room is a pool
+ * of cold, bright light, the blanket fort one of dim warm string light. The
+ * night passes with the folding walls (`day`, by the reorgs done, so it never
+ * goes back): evening, first light, sunrise, the fire paler against the sun.
+ */
+const CAMPOUT_NIGHT: Atmosphere = {
+  sun: { ...HACKATHON_EVENING.sun, reach: 0.8, softness: 5 },
+  day: { phases: HACKATHON_NIGHT, byStep: true },
+  sky: { sky: 0xb8c6ee, ground: 0x5a5670, intensity: 0.7 },
+  fill: HACKATHON_EVENING.fill,
+  // Dark corners under full occlusion would go black: this dark is blue.
+  occlusion: 2.4,
+  environment: 0.12,
+  backdrop: { inner: 0x141d38, outer: 0x0d1428 },
+  fog: { color: 0x141d38, start: 3, span: 26 },
+  vignette: {
+    color: 0x0d1428,
+    opacity: 0.35,
+    inner: 0.7,
+    saturate: 1.05,
+    exposure: 1.55,
+  },
+  floods: [
+    {
+      part: 'fire',
+      color: HALL.fire,
+      intensity: 32,
+      radius: 0,
+      height: 1.5,
+      from: { x: 0, y: 0 },
+      omni: { reach: 7.5, decay: 1.4 },
+      fire: { flicker: 0.05, outage: HALL.bluescreen, boost: 1.7 },
+    },
+    // The fort's string lights: dim, and yellow rather than orange.
+    { part: 'fort', color: 0xffdca4, intensity: 0.7, radius: 3.2, height: 7, from: { x: 0, y: 2 } },
+    {
+      part: 'server',
+      color: 0xd4e8ff,
+      intensity: 2.2,
+      radius: 3.4,
+      height: 7,
+      from: { x: 0.5, y: 2 },
+    },
+  ],
+};
+
 /** Presets per `MapLook.scene` id. */
 export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   garage: GOLDEN_HOUR,
@@ -1628,6 +1738,7 @@ export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   'the-reorg': SUMMER_DAY,
   'the-atrium': AUTUMN_MORNING,
   monorepo: AUTUMN_DUSK,
+  hackathon: CAMPOUT_NIGHT,
 };
 
 /** The light and air for a scene id; the default for none or an unknown one. */
@@ -1728,15 +1839,38 @@ export function poolPlacements(
 /** How far outside the map's left and right edge the campus floods are aimed, in grid units. */
 const CAMPUS_OUT = 5;
 
-/** The two towers' floodlights (`Atmosphere.floods`): each spot's position, target and half-angle. */
+/** The floodlights (`Atmosphere.floods`): each light's position, target and half-angle. None for a part the map lacks. */
 export function floodPlacements(
   atmosphere: Atmosphere,
   map: Pick<LevelMap, 'width' | 'height'> & Partial<Pick<LevelMap, 'tiles'>>,
 ): { position: Vec3; target: Vec3; angle: number; flood: Flood }[] {
-  const spans = atmosphere.floods && map.tiles ? towerSpans(map as LevelMap) : null;
-  if (!spans) return [];
+  const { floods } = atmosphere;
+  if (!floods || !map.tiles) return [];
+  const full = map as LevelMap;
+  const inHall = floods.some(({ part }) => part === 'fire' || part === 'fort' || part === 'server');
+  const middle: Partial<Record<Flood['part'], { x: number; y: number; ground: number }>> = inHall
+    ? hallMiddles(full)
+    : towerMiddles(full);
+  return floods.flatMap((flood) => {
+    const at = middle[flood.part];
+    if (!at) return [];
+    const x = at.x + (flood.shift?.x ?? 0);
+    const y = at.y + (flood.shift?.y ?? 0);
+    const target = gridToWorld(x, y, at.ground);
+    const position = gridToWorld(x + flood.from.x, y + flood.from.y, at.ground + flood.height);
+    const distance = Math.hypot(flood.from.x, flood.from.y, flood.height);
+    return [{ position, target, angle: Math.atan2(flood.radius, distance), flood }];
+  });
+}
+
+/** The middle of each part of a map with two towers round a courtyard; empty without one. */
+function towerMiddles(
+  map: LevelMap,
+): Partial<Record<TowerPart, { x: number; y: number; ground: number }>> {
+  const spans = towerSpans(map);
+  if (!spans) return {};
   const { yard } = spans;
-  const middle = {
+  return {
     fe: { x: (yard.x0 - 0.5) / 2, y: (map.height - 1) / 2, ground: 0 },
     be: { x: (yard.x1 + map.width - 0.5) / 2, y: (map.height - 1) / 2, ground: 0 },
     yard: { x: (yard.x0 + yard.x1) / 2, y: (yard.y0 + yard.y1) / 2, ground: TOWERS_GROUND_Y },
@@ -1744,15 +1878,25 @@ export function floodPlacements(
     facade: { x: (yard.x0 - 0.5) / 2, y: map.height - 0.5, ground: TOWERS_GROUND_Y },
     east: { x: map.width - 0.5 + CAMPUS_OUT, y: (map.height - 1) / 2, ground: TOWERS_GROUND_Y },
   };
-  return (atmosphere.floods ?? []).map((flood) => {
-    const at = middle[flood.part];
-    const x = at.x + (flood.shift?.x ?? 0);
-    const y = at.y + (flood.shift?.y ?? 0);
-    const target = gridToWorld(x, y, at.ground);
-    const position = gridToWorld(x + flood.from.x, y + flood.from.y, at.ground + flood.height);
-    const distance = Math.hypot(flood.from.x, flood.from.y, flood.height);
-    return { position, target, angle: Math.atan2(flood.radius, distance), flood };
-  });
+}
+
+/** The middle of the fire pit and of the rooms left and right of the hall; empty without a pit. */
+function hallMiddles(
+  map: LevelMap,
+): Partial<Record<HallPart, { x: number; y: number; ground: number }>> {
+  const spans = hallSpans(map);
+  if (!spans) return {};
+  const { pit, fortEdge, fortFront, serverEdge, serverFront } = spans;
+  const serverX = (serverEdge + map.width - 1) / 2;
+  // The server room's back wall is lower on the map than the hall's.
+  let serverBack = 0;
+  while (serverBack < serverFront && getTile(map, Math.round(serverX), serverBack) === 'void')
+    serverBack++;
+  return {
+    fire: { x: (pit.x0 + pit.x1) / 2, y: (pit.y0 + pit.y1) / 2, ground: 0 },
+    fort: { x: fortEdge / 2, y: fortFront / 2, ground: 0 },
+    server: { x: serverX, y: (serverBack + serverFront) / 2, ground: 0 },
+  };
 }
 
 /**
@@ -1858,10 +2002,7 @@ export interface DayState {
  * switch's tick, when the layout's phase becomes `to`; in between reorgs `t` is 0.
  * With `byStep` it counts the reorgs done (1 before the first) instead of the layouts.
  */
-export function dayClock(
-  state: DayState,
-  byStep = false,
-): { from: number; to: number; t: number } {
+export function dayClock(state: DayState, byStep = false): { from: number; to: number; t: number } {
   const from = byStep ? state.nextReorg + 1 : state.reorgPhase;
   const step = state.settings.reorgs?.[state.nextReorg];
   if (!step) return { from, to: from, t: 0 };
@@ -1885,6 +2026,7 @@ export function dayLight(
     },
     fill: atmosphere.fill,
     sky: atmosphere.sky.intensity,
+    fire: 1,
   };
   const at = (phase: number): DayLight =>
     phases[Math.min(Math.max(phase, 1), phases.length) - 1] ?? own;
@@ -1908,6 +2050,7 @@ export function dayLight(
       intensity: mix(a.fill.intensity, b.fill.intensity),
     },
     sky: mix(a.sky ?? own.sky, b.sky ?? own.sky),
+    fire: mix(a.fire ?? 1, b.fire ?? 1),
   };
 }
 
