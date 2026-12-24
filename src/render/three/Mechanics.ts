@@ -57,11 +57,11 @@ const PUDDLE_LIFT = 0.012;
 /** A joined puddle (`RoomDressing.wetJoined`): dry it hardly shows, wet it is strong, with a bright rim. */
 const JOINED_DRY = { color: 0x3f7fa8, opacity: 0.25 } as const;
 const JOINED_WET_OPACITY = 0.76;
-const RIM = { color: 0xb4ecfb, opacity: 0.9 } as const;
+const RIM = { color: 0xb4ecfb, opacity: 0.5 } as const;
 /** How wide the rim is, in tiles. */
-const RIM_WIDTH = 0.04;
+const RIM_WIDTH = 0.03;
 /** Half the width of the trickle between a joined puddle and what leaks: far too thin to be a wet tile. */
-const TRICKLE = 0.06;
+const TRICKLE = 0.08;
 
 /** Kinds of floor marks that can get wet. */
 const WET_KINDS = new Set(['wet', 'spillZone', 'mopRoute']);
