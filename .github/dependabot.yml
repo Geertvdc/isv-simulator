@@ -28,6 +28,14 @@ updates:
       # Stay on the Node LTS that CI and the Dockerfile use; bump by hand.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # typescript-eslint refuses to start on TypeScript 7 (peer range <6.1.0).
+      # Remove once it supports TypeScript 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # postprocessing 6.39.6 only allows three below 0.188, so npm ci fails.
+      # Remove once a postprocessing release allows it.
+      - dependency-name: three
+        versions: ['>=0.188.0']
     groups:
       security:
         applies-to: security-updates
