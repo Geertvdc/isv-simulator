@@ -1675,7 +1675,7 @@ const HACKATHON_NIGHT: DayLight[] = [
       from: { x: 6.3, y: 0.2, height: 5.3, perMapSize: false },
     },
     fill: { color: 0xd2c6e8, intensity: 0.9 },
-    sky: 0.85,
+    sky: 0.98,
     fire: 0.9,
   },
   // Sunrise: low gold, about 38° up from behind the right, where it comes up in the windows: hypot(5.8, 2.6) × tan 38° ≈ 4.97.
@@ -1686,8 +1686,8 @@ const HACKATHON_NIGHT: DayLight[] = [
       from: { x: 5.8, y: -2.6, height: 4.97, perMapSize: false },
     },
     fill: { color: 0xc8d2f8, intensity: 1.05 },
-    sky: 1.1,
-    fire: 0.8,
+    sky: 1.3,
+    fire: 0.72,
     wash: 1.05,
     server: 0.28,
     bars: 1,
@@ -1707,7 +1707,7 @@ const HACKATHON_NIGHT: DayLight[] = [
 const CAMPOUT_NIGHT: Atmosphere = {
   sun: { ...HACKATHON_EVENING.sun, reach: 0.8, softness: 5 },
   day: { phases: HACKATHON_NIGHT, byStep: true },
-  sky: { sky: 0xb8c6ee, ground: 0x5a5670, intensity: 0.7 },
+  sky: { sky: 0xb8c6ee, ground: 0x5a5670, intensity: 0.82 },
   fill: HACKATHON_EVENING.fill,
   // Dark corners under full occlusion would go black: this dark is blue.
   occlusion: 2.4,
@@ -1734,20 +1734,20 @@ const CAMPOUT_NIGHT: Atmosphere = {
     {
       part: 'fire',
       // Yellower than the fire's own orange: on brown boards, tone mapped, this is what reads as it.
-      color: 0xffc24a,
-      intensity: 6,
+      color: 0xffa640,
+      intensity: 11,
       radius: 0,
       height: 1.5,
       from: { x: 0, y: 0 },
-      omni: { reach: 6, decay: 1.4 },
-      fire: { flicker: 0.05, outage: HALL.bluescreen, boost: 4.2 },
+      omni: { reach: 7.5, decay: 1.1 },
+      fire: { flicker: 0.05, outage: HALL.bluescreen, boost: 2.6 },
     },
     // The fort's string lights: dim, and yellow rather than orange.
     { part: 'fort', color: 0xffdca4, intensity: 1.1, radius: 3.2, height: 7, from: { x: 0, y: 2 } },
     {
       part: 'server',
       color: 0xa4ceff,
-      intensity: 1.3,
+      intensity: 1.15,
       radius: 3.4,
       height: 7,
       from: { x: 0.5, y: 2 },

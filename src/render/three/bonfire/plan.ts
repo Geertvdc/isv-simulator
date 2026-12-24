@@ -24,8 +24,8 @@ export interface Monitor {
   yaw: number;
   lean: number;
   roll: number;
-  /** Which plastic: 0 beige, 1 grey, 2 dark. */
-  shell: 0 | 1 | 2;
+  /** Which plastic: 0 light grey, 1 slate, 2 near-black, 3 the odd beige one. */
+  shell: 0 | 1 | 2 | 3;
   /** How hot its flames burn: 1 in the heart of the fire, 0 at its tips. */
   heat: number;
 }
@@ -50,18 +50,18 @@ export const HERO = 0;
 
 // prettier-ignore
 const PILE: readonly Row[] = [
-  ['crt', 0.02, 0.14, 0.58, 1.04, 0.88, 0.7, 0.03, 0.44, 0.04, 0, 1],
+  ['crt', 0.02, 0.14, 0.58, 1.04, 0.88, 0.7, 0.03, 0.44, 0.04, 0, 1.5],
   // The foot: big CRTs, shoulder to shoulder.
   ['crt', -1.26, -0.44, 0.55, 0.96, 0.84, 0.7, -0.36, 0.5, 0.12, 1, 0.75],
   ['crt', -0.43, -0.5, 0.86, 0.88, 0.78, 0.7, -0.08, 0.46, -0.06, 0, 1],
   ['crt', 0.48, -0.5, 0.86, 0.94, 0.78, 0.7, 0.1, 0.48, 0.07, 1, 1],
-  ['crt', 1.28, -0.44, 0.5, 0.92, 0.84, 0.7, 0.4, 0.5, -0.13, 0, 0.75],
+  ['crt', 1.28, -0.44, 0.5, 0.92, 0.84, 0.7, 0.4, 0.5, -0.13, 3, 0.75],
   ['crt', -1.42, -0.52, -0.12, 0.8, 0.7, 0.6, -0.85, 0.45, 0.2, 0, 0.5],
   ['crt', 1.42, -0.52, -0.12, 0.8, 0.7, 0.6, 0.85, 0.45, -0.2, 1, 0.5],
   // The shoulders: smaller ones either side of the big one.
   ['crt', -0.72, 0.18, 0.26, 0.76, 0.66, 0.55, -0.32, 0.5, -0.16, 1, 0.75],
   ['crt', 0.74, 0.15, 0.26, 0.74, 0.66, 0.55, 0.36, 0.5, 0.18, 0, 0.75],
-  ['crt', -0.3, 0.72, 0.14, 0.62, 0.56, 0.45, -0.18, 0.5, 0.12, 0, 0.7],
+  ['crt', -0.3, 0.72, 0.14, 0.62, 0.56, 0.45, -0.18, 0.5, 0.12, 3, 0.7],
   ['crt', 0.31, 0.69, 0.14, 0.62, 0.56, 0.45, 0.2, 0.5, -0.1, 1, 0.7],
   // The tip: two flat screens, the small one leaning on the other.
   ['flat', 0.01, 1.1, 0.02, 0.6, 0.42, 0.06, -0.05, 0.46, 0.09, 2, 0.6],
@@ -132,9 +132,9 @@ export function glowAt(pit: Rect, x: number, z: number): number {
   return u * u * (1.6 - 0.6 * u);
 }
 
-/** What the fire still gives against the daylight `night` (`nightAt`): all of it until first light, 0.8 at sunrise, as the light itself (`DayLight.fire`). */
+/** What the fire still gives against the daylight `night` (`nightAt`): all of it until first light, 0.72 at sunrise, as the light itself (`DayLight.fire`). */
 export function shareAt(night: number): number {
-  return 1 - 0.2 * Math.min(1, Math.max(0, night - 1));
+  return 1 - 0.28 * Math.min(1, Math.max(0, night - 1));
 }
 
 // ---- Sparks ----
@@ -152,7 +152,8 @@ export function sparkAt(i: number, tick: number): { x: number; y: number; z: num
   const turn = tileHash(Math.floor(at / life) + 5, i + 17);
   const side = ((turn % 100) / 100 - 0.5) * 2;
   return {
-    x: side * 0.4 * (1 - u * 0.35) + 0.1 * Math.sin(u * 7 + i),
+    // To the right of the tip, clear of MONOLITH's name on the left.
+    x: 0.36 + side * 0.18 + u * 0.12 + 0.05 * Math.sin(u * 7 + i),
     y: 1.15 + 0.2 * (1 - Math.abs(side)) + u * SPARK_RISE,
     z: -0.05,
     s: 0.062 * (1 - u * u),
