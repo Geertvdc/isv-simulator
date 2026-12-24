@@ -160,7 +160,7 @@ export const FLOOR_COLORS: Readonly<Record<FloorTheme, readonly [number, number]
   // lighter than it looks: it lies on the shadow side at dusk and must not turn into a hole.
   monorepoFloors: [0xa4b5c4, 0x4a545f],
   // The great hall at night: dark timber; the second the server room's pale tiles.
-  campoutFloors: [0x6a5040, 0x4c5b68],
+  campoutFloors: [0x654c3d, 0x4c5b68],
 };
 
 /** Wall colors per theme: face and top. Caps stay darker than stations, so the eye goes to the stations. */

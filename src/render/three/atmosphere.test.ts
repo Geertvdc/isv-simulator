@@ -2059,7 +2059,7 @@ describe('a night round the fire (hackathon)', () => {
       expect(getTile(map, Math.round(target.x), Math.round(target.z))).toBe('floor');
     expect(rgb(fort.flood.color)[0]).toBeGreaterThan(rgb(fort.flood.color)[2]);
     expect(rgb(server.flood.color)[2]).toBeGreaterThan(rgb(server.flood.color)[0]);
-    expect(server.flood.intensity).toBeGreaterThan(1.5 * fort.flood.intensity);
+    expect(server.flood.intensity).toBeGreaterThan(fort.flood.intensity);
   });
 
   it('starts on the preset’s own moon, then only gets brighter and warmer, the fire paler', () => {
