@@ -72,6 +72,25 @@ function lampLight(cloth: number, light: number, at: V3, reach: number, peak = 0
   };
 }
 
+/**
+ * Cloth with a lamp under it: `low` of its light at the foot and in the
+ * middle, falling to `high` at the ridge `h` up and dimmer toward the sides
+ * `half` out, the hue deepening to `deep` on the way.
+ */
+function lantern(light: number, deep: number, h: number, half: number, low: number, high: number) {
+  return (x: number, y: number): number => {
+    const u = Math.min(1, Math.max(0, y / h));
+    const k =
+      (high + (low - high) * (1 - u) ** 1.35) * (1 - 0.3 * Math.min(1, Math.abs(x) / half) ** 2);
+    return new THREE.Color(light)
+      .lerp(new THREE.Color(deep), u * 0.7)
+      .multiplyScalar(k)
+      .getHex();
+  };
+}
+/** Poles and seams: dark against the lit cloth. */
+const POLE = 0x1a1524;
+
 /** A four-cornered sheet (corners counter-clockwise seen from outside), split fine enough to shade. */
 function sheet(a: V3, c: V3, d: V3, e: V3, n = 8): THREE.BufferGeometry {
   const at = (u: number, v: number): V3 => {
@@ -252,7 +271,7 @@ export const garageTent: SetPiece = looks([2, 1.8], 1, (b) => {
   const { w, h, d } = GARAGE_TENT;
   const X = w / 2;
   const Z = d / 2;
-  const cloth = lampLight(0x5a3a18, 0xffbe4a, [0, 0.5, 0.2], 1.6, 0.95);
+  const cloth = lantern(0xffd070, 0xf08430, h, X * 1.6, 0.95, 0.1);
   const eave = 0.22;
   for (const s of [-1, 1]) {
     const a: V3 = [s * X, eave, s * Z];
@@ -260,11 +279,11 @@ export const garageTent: SetPiece = looks([2, 1.8], 1, (b) => {
     shaded(b, sheet(a, c, [0, h, -s * Z], [0, h, s * Z]), cloth);
     shaded(b, sheet([s * X, 0, s * Z], [s * X, 0, -s * Z], c, a), cloth);
     // Rafters under the canvas, and the guy ropes' pegs.
-    for (const z of [-Z, 0, Z]) bar(b, [s * X, eave, z], [0, h, z], 0.06, 0x4a3c26);
+    for (const z of [-Z, 0, Z]) bar(b, [s * X, eave, z], [0, h, z], 0.06, 0x2a1c10);
   }
-  bar(b, [0, h, -Z - 0.05], [0, h, Z + 0.08], 0.09, 0x6a5232);
-  // The gable, dimmer than the open door in it.
-  const gable = lampLight(0x6a4620, 0xffbe4a, [0, 0.4, Z], 1.25, 0.6);
+  bar(b, [0, h, -Z - 0.05], [0, h, Z + 0.08], 0.09, 0x2a1c10);
+  // The gable, with the open door in it.
+  const gable = lantern(0xffd070, 0xf08430, h, X * 1.6, 0.95, 0.1);
   shaded(b, sheet([-X, 0, Z], [X, 0, Z], [X, eave, Z], [-X, eave, Z]), gable);
   shaded(b, sheet([-X, eave, Z], [X, eave, Z], [0, h, Z], [0, h, Z], 10), gable);
   // The roll-up door: its frame, the light under it, five slats and a handle.
@@ -291,22 +310,23 @@ export const garageTent: SetPiece = looks([2, 1.8], 1, (b) => {
   );
 });
 
-export const STARTUP_TENT = { w: 2, h: 1.45, d: 1.8 } as const;
+export const STARTUP_TENT = { w: 1.76, h: 1.28, d: 1.58 } as const;
 
-/** The startup's: a black dome, violet light at its door and seams, a strip of LED wall with `YOTTA` across it. */
-export const startupTent: SetPiece = looks([2, 1.8], 1, (b) => {
+/** Somebody sitting up with a laptop, as the lamp throws them on the cloth: head, shoulders, the screen. */
+const inSitter = (x: number, y: number) =>
+  Math.hypot(x + 0.1, (y - 0.12) * 0.95) < 0.2 ||
+  (y < -0.02 && y > -0.75 && Math.abs(x + 0.1) < 0.4 - 0.32 * Math.max(0, y + 0.3) ** 0.6) ||
+  (y < -0.22 && y > -0.62 && Math.abs(x - 0.5 - (y + 0.42) * 0.3) < 0.045);
+
+/** The startup's: a dome lit violet, dark poles, a strip of LED wall with `YOTTA` across it, somebody still at it inside. */
+export const startupTent: SetPiece = looks([1.76, 1.58], 1, (b) => {
   const s: Dome = { a: STARTUP_TENT.w / 2, h: STARTUP_TENT.h, d: STARTUP_TENT.d / 2 };
-  shaded(b, domeSkin(s), lampLight(0x241c44, TENT.startup, [0, 0.3, 0.45], 1.35, 0.95));
-  for (const t of [Math.PI / 4, -Math.PI / 4]) rib(b, s, t, 0.022, TENT.startup, 'glow');
-  // The door: a glowing arch.
-  for (let k = 0; k < 7; k++) {
-    const y = k * 0.08;
-    const w = 0.34 * Math.sqrt(1 - (y / 0.6) ** 2);
-    b.add(onSkin(s, -w, w, y, y + 0.081, 0.025, 3), 0xc9b4ff, {}, 'glow');
-  }
+  shaded(b, domeSkin(s), lantern(0xb08cff, 0x7a40ff, s.h, s.a * 1.4, 1, 0.24));
+  for (const t of [Math.PI / 3.4, -Math.PI / 3.4]) rib(b, s, t, 0.024, POLE, 'body');
+  print(b, s, inSitter, 0.42, 0.02, 0.27, 0x2a1c58, 'glow');
   // The strip of LED wall: a dark band round the front, its pixels lit.
-  b.add(onSkin(s, -0.8, 0.8, 0.68, 1.12, 0.035, 14), 0x0d0a18, {});
-  stamp(b, s, word('YOTTA', 0.074, 0.066), 0.07, 0.06, 0, 0.9, 0xe6dcff, 'glow', 0.05);
+  b.add(onSkin(s, -0.66, 0.66, 0.5, 0.84, 0.035, 14), 0x0d0a18, {});
+  stamp(b, s, word('YOTTA', 0.063, 0.052), 0.061, 0.049, 0, 0.67, 0xe6dcff, 'glow', 0.05);
 });
 
 export const BIG_TENT = { w: 3.3, h: 2.35, d: 1.84 } as const;
@@ -390,15 +410,14 @@ export const bigTechTent: SetPiece = looks([3.3, 1.84], 1, (b) => {
   shaded(
     b,
     domeSkin(s, -Math.PI / 2, Math.PI),
-    lampLight(0x8fa6cc, 0x9cd0ff, [-0.75, 0.7, 0.7], 1.6, 1),
+    lantern(0xa8d4ff, 0x64a0ff, s.h, s.a * 1.4, 0.85, 0.16),
   );
   shaded(
     b,
     domeSkin(s, Math.PI / 2, Math.PI),
-    lampLight(0x1f262c, TENT.bigTechDark, [0.75, 0.3, 0.75], 1.5, 0.85),
+    lantern(0x8ae89c, 0x3c9a5c, s.h, s.a * 1.4, 1, 0.12),
   );
-  rib(b, s, -Math.PI / 3.2, 0.024, 0xd4e8ff, 'glow');
-  rib(b, s, Math.PI / 3.2, 0.024, TENT.bigTechDark, 'glow');
+  for (const t of [-1, 1]) rib(b, s, (t * Math.PI) / 3.2, 0.026, POLE, 'body');
   // The zip: a dark tape over the top, big teeth in turns, the slider with its tag near the foot.
   const teeth = 21;
   for (let k = 0; k <= teeth; k++) {
@@ -428,14 +447,14 @@ export const ENTERPRISE_TENT = { w: 1.9, h: 1.45, d: 1.7 } as const;
 /** Enterprise's: a glass meeting room with a sleeping bag in it; the red sign over its door says it is taken. */
 export const enterpriseTent: SetPiece = looks([1.9, 1.7], 1, (b) => {
   const { w, h, d } = ENTERPRISE_TENT;
-  const FRAME = 0x59617a;
+  const FRAME = 0x2c3044;
   const X = w / 2;
   const Z = d / 2;
   // The carpet, lit red from the sign's side.
   shaded(
     b,
     sheet([-X, 0.03, Z], [X, 0.03, Z], [X, 0.03, -Z], [-X, 0.03, -Z]),
-    lampLight(0x4a2430, 0xff7a68, [0.1, 0, 0.3], 1.4, 0.75),
+    lampLight(0x7a2438, 0xff7a80, [0.1, 0, 0.3], 1.4, 0.95),
   );
   for (const x of [-X, X]) for (const z of [-Z, Z]) flat(b, 0.09, h, 0.09, FRAME, [x, h / 2, z]);
   for (const y of [0.04, h]) {
@@ -446,7 +465,7 @@ export const enterpriseTent: SetPiece = looks([1.9, 1.7], 1, (b) => {
   shaded(
     b,
     sheet([-X, 0, -Z + 0.02], [X, 0, -Z + 0.02], [X, h, -Z + 0.02], [-X, h, -Z + 0.02]),
-    lampLight(0x2c1c2c, TENT.enterprise, [0, 0.2, -Z], 1.4, 0.55),
+    lantern(0xff6a70, 0xd02c44, h, X * 1.4, 0.95, 0.16),
   );
   for (const s of [-1, 1]) {
     b.pane(0.02, h, d, 0xffb0a8, { at: [s * X, h / 2, 0] });
@@ -477,56 +496,54 @@ export const enterpriseTent: SetPiece = looks([1.9, 1.7], 1, (b) => {
   line('SESSION', 0.064, -0.16);
 });
 
-export const SCALE_UP_TENT = { w: 1.46, h: 1.3, d: 1.5 } as const;
+export const SCALE_UP_TENT = { w: 1.46, h: 1.34, d: 1.1 } as const;
 
 /**
- * Scale-Up's: a fort of flat-packed desks, never opened: wide thin cartons
- * on edge for walls and two laid over them for a roof, a desk printed on
- * each, amber light through the cracks and the hand holes.
+ * Scale-Up's: five flat-packed desks, never opened, piled up askew round a
+ * lamp: amber light in every gap and through the one hand hole each box
+ * has, a strip of tape on each, `YOTTA` stencilled on the top one.
  */
-export const scaleUpTent: SetPiece = looks([1.46, 1.5], 1, (b) => {
-  const { w, d } = SCALE_UP_TENT;
-  const X = w / 2;
-  const Z = d / 2;
-  const BOX = 0x9c7a56;
-  const INK = 0x3a2a1e;
-  const AMBER = 0xffb25a;
-  // The light inside: seen in every gap.
-  lit(b, w - 0.24, 0.86, d - 0.24, AMBER, [0, 0.43, 0]);
-  // The crack between the two cartons of the roof.
-  lit(b, w - 0.1, 0.05, 0.12, AMBER, [0, 1.2, -0.03]);
-  const carton = (cw: number, ch: number, at: V3, rot: V3, shade = 0) => {
-    b.box(cw, ch, 0.15, tint(BOX, shade), { at, rot }, 0.012);
-  };
-  // Side walls, back wall, and the front in two with a doorway left between.
-  carton(d, 0.94, [-X + 0.06, 0.47, 0], [0, -Math.PI / 2, 0], -0.12);
-  carton(d, 0.94, [X - 0.06, 0.47, 0], [0, Math.PI / 2, 0], -0.06);
-  carton(w - 0.36, 0.94, [0, 0.47, -Z + 0.08], [0, 0, 0]);
-  carton(0.5, 0.94, [-X + 0.29, 0.47, Z - 0.06], [-0.05, 0, 0.02], 0.04);
-  carton(0.5, 0.94, [X - 0.29, 0.47, Z - 0.06], [-0.05, 0, -0.03], -0.04);
-  for (const s of [-1, 1]) {
-    // Each front carton: the desk printed on it, the hand hole lit through.
-    const x = s * (X - 0.29);
-    const z = Z + 0.028;
-    flat(b, 0.34, 0.05, 0.012, INK, [x, 0.5, z]);
-    for (const k of [-0.13, 0.13]) flat(b, 0.045, 0.22, 0.012, INK, [x + k, 0.38, z]);
-    lit(b, 0.2, 0.07, 0.012, 0xffc070, [x, 0.76, z + 0.002]);
-  }
-  // The roof: two big cartons, the front one tipped to the camera with the logo stencilled on it.
-  carton(w + 0.02, 0.68, [0, 1.16, -0.45], [-Math.PI / 2 + 0.08, 0, 0.02], -0.06);
-  const tilt = 1.02;
-  const at: V3 = [0, 1.06, 0.4];
-  carton(w + 0.1, 0.78, at, [-tilt, 0, -0.015], 0.08);
-  const n = 0.08;
-  letters(
-    b,
-    word('YOTTA', 0.072, 0.086),
-    0.072,
-    0.086,
-    INK,
-    [0, at[1] + Math.sin(tilt) * n + 0.03, at[2] + Math.cos(tilt) * n],
-    tilt,
-  );
+export const scaleUpTent: SetPiece = looks([1.46, 1.1], 1, (b) => {
+  const BOX = [0x96745a, 0xa8866a, 0x8c6a50, 0xa07e60, 0xb0906e] as const;
+  const TAPE = 0xd8c49c;
+  const AMBER = 0xffbe62;
+  const INK = 0x2e2018;
+  const high = 0.16;
+  const gap = 0.12;
+  // Width, depth, how far off the middle in x and z, the turn: lower boxes stick out further.
+  const pile = [
+    [1.4, 1.04, 0.0, 0.05, 0.03],
+    [1.3, 0.98, -0.07, 0.03, -0.1],
+    [1.36, 0.9, 0.05, 0.01, 0.08],
+    [1.3, 0.84, -0.06, -0.03, 0.13],
+    [1.28, 0.84, 0.03, -0.07, -0.07],
+  ] as const;
+  pile.forEach(([w, d, x, z, turn], k) => {
+    const y = gap + k * (high + gap);
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    /** A point on box `k`, from its bottom middle. */
+    const on = (u: number, v: number, n: number): V3 => [
+      x + u * cos + n * sin,
+      y + v,
+      z - u * sin + n * cos,
+    ];
+    const rot: V3 = [0, turn, 0];
+    b.box(w, high, d, BOX[k] ?? BOX[0], { at: on(0, high / 2, 0), rot }, 0.012);
+    // The lamp's light in the gap under it.
+    lit(b, w - 0.05, gap, d - 0.03, AMBER, on(0, -gap / 2, 0), rot);
+    const side = k % 2 ? -1 : 1;
+    lit(b, 0.24, 0.075, 0.012, AMBER, on(side * 0.3, high / 2, d / 2 + 0.004), rot);
+    if (k < pile.length - 1) {
+      // Its tape shows where the box above leaves an edge free, and down its front.
+      flat(b, 0.13, high + 0.006, 0.012, TAPE, on(-side * 0.22, high / 2, d / 2 + 0.003), rot);
+      return;
+    }
+    flat(b, w + 0.012, 0.01, 0.1, TAPE, on(0, high + 0.002, -0.27), rot);
+    const { x0, z0 } = { x0: 0, z0: 0.1 };
+    for (const [px, py] of word('YOTTA', 0.062, 0.086))
+      flat(b, 0.064, 0.012, 0.088, INK, on(x0 + px, high + 0.002, z0 - py), rot);
+  });
 });
 
 // ---- Sleepers ----
@@ -605,24 +622,30 @@ export function phoneModel(ringing: boolean): Model {
   return b.build();
 }
 
-/** The sleepwalker without legs, facing +z: striped pyjamas, a nightcap, eyes shut, both arms out, a mug in one hand. */
+/** The sleepwalker without legs, facing +z: striped pyjamas, bed hair, a sleeping mask, both arms out, a mug in one hand. */
 export function walkerModel(): Model {
   const b = new ModelBuilder();
-  const PJ = 0x7f92bd;
-  b.capsule(0.14, 0.2, PJ, { at: [0, 0.46, 0] });
-  for (const y of [0.36, 0.46, 0.56])
-    b.cylinder(0.146, 0.146, 0.025, 0xc4cee4, { at: [0, y, 0] }, 16);
+  const PJ = 0x8ea2d0;
+  b.capsule(0.14, 0.22, PJ, { at: [0, 0.46, 0] });
+  for (const y of [0.34, 0.44, 0.54])
+    b.cylinder(0.147, 0.147, 0.03, 0xd8e0f2, { at: [0, y, 0] }, 16);
   for (const s of [-1, 1]) {
-    bar(b, [s * 0.15, 0.58, 0], [s * 0.12, 0.57, 0.3], 0.09, PJ);
-    b.sphere(0.05, SKIN[2], { at: [s * 0.12, 0.57, 0.34] });
-    flat(b, 0.05, 0.012, 0.01, 0x2a2024, [s * 0.05, 0.78, 0.148]);
+    bar(b, [s * 0.15, 0.58, 0], [s * 0.11, 0.56, 0.27], 0.09, PJ);
+    b.sphere(0.052, SKIN[2], { at: [s * 0.11, 0.56, 0.31] });
   }
-  b.cylinder(0.065, 0.055, 0.12, 0xe4e0d6, { at: [0.12, 0.63, 0.37] }, 12);
+  // A big mug in both hands' reach.
+  b.cylinder(0.092, 0.08, 0.17, 0xf4f0e6, { at: [0.11, 0.65, 0.37] }, 14);
+  b.torus(0.05, 0.018, 0xf4f0e6, { at: [0.21, 0.65, 0.37] });
+  // Bed hair standing on end, and a sleeping mask over the eyes.
   b.sphere(0.155, SKIN[2], { at: [0, 0.78, 0] });
-  // The cap falls to one side, a bobble at its end.
-  b.cone(0.15, 0.3, 0x9a5f7a, { at: [0.05, 0.96, -0.03], rot: [-0.2, 0, -0.45] }, 12);
-  b.torus(0.14, 0.03, 0xc4cee4, { at: [0, 0.85, -0.01], rot: [Math.PI / 2, 0, 0] });
-  b.sphere(0.045, 0xe4e0d6, { at: [0.13, 1.09, -0.06] });
+  b.sphere(0.162, HAIR[1], { at: [0, 0.83, -0.035] }, [1.03, 0.85, 1]);
+  for (const [x, z, a] of [
+    [-0.08, -0.02, 0.5],
+    [0.02, 0.0, -0.1],
+    [0.1, -0.04, -0.6],
+  ] as const)
+    b.cone(0.05, 0.15, HAIR[1], { at: [x, 0.98, z], rot: [-0.2, 0, a] }, 6);
+  b.cylinder(0.163, 0.163, 0.075, 0x4c3f86, { at: [0, 0.775, 0.006] }, 18);
   return b.build();
 }
 
@@ -638,14 +661,17 @@ export function walkerLegModel(): Model {
 
 export const DEN = { w: 1.7, d: 1.2, h: 1.0 } as const;
 
-/** The interns' den: a bedsheet over two office chairs, a warm lamp and a laptop under it, two pairs of feet out. */
+/** The interns' den: a bedsheet over two office chairs, a warm lamp under it, two pairs of feet out. */
 export const internsDen: SetPiece = looks([1.7, 1.4], 1, (b) => {
   const X = DEN.w / 2;
   const seat = 0.55;
-  const cloth = lampLight(0x8a86b0, 0xffc884, [0, 0.6, 0.3], 0.95, 1);
+  const glow = lampLight(0x57557c, 0xffb45c, [0, 0.62, 0.3], 0.85, 0.95);
+  // The bulb itself against the sheet: a round bright shape.
+  const cloth = (x: number, y: number, z: number) =>
+    mix(glow(x, y, z), 0xfff6d8, Math.min(1, Math.max(0, (0.2 - Math.hypot(x, z - 0.24)) / 0.05)));
   // The sheet: hung over the two backs, sagging between them, its hem lifted at the front.
-  const nx = 28;
-  const nz = 20;
+  const nx = 60;
+  const nz = 44;
   const at = (i: number, j: number): V3 => {
     const x = (i / nx) * 2 - 1;
     const t = (j / nz) * 2 - 1;
@@ -685,7 +711,14 @@ export const internsDen: SetPiece = looks([1.7, 1.4], 1, (b) => {
       b.sphere(0.05, 0x2a2e3c, { at: [x + Math.cos(a) * 0.24, 0.05, 0.25 + Math.sin(a) * 0.24] });
     }
   }
-  // Inside: the glow, and a laptop's screen.
+  // Their backs stand up behind the sheet, which hangs over their front.
+  for (const s of [-1, 1]) {
+    const x = s * 0.55;
+    b.box(0.46, 0.5, 0.09, 0x2b3350, { at: [x, 0.9, -0.42], rot: [-0.12, 0, 0] }, 0.04);
+    b.box(0.34, 0.36, 0.02, 0x46517c, { at: [x, 0.92, -0.365], rot: [-0.12, 0, 0] }, 0);
+    b.box(0.07, 0.5, 0.05, 0x2b3350, { at: [x, 0.6, -0.48] }, 0);
+  }
+  // Inside: the lamp's light.
   lit(b, 1.0, 0.48, 0.02, 0xffb050, [0, 0.26, 0.12]);
   // Two pairs of feet in socks.
   for (const [x, c] of [
