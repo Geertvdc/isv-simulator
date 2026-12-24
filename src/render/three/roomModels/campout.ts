@@ -31,6 +31,9 @@ export const SHELL_CAP = 0x4d5763;
 const SHELL_EDGE = 0x6d7884;
 /** Dimmed: the glow material draws them 2.5 times as bright. */
 const COLD_LINE = 0x2f6c8c;
+const COLD_FOOT = 0x6fa9bb;
+/** What's printed on the server room's floor. */
+const PRINT = 0x6f93ab;
 const WARM_BULB = 0xc4924a;
 const CARDBOARD = 0x98795a;
 /** The plan's board on the front wall: duller, so the front edge stays quiet. */
@@ -392,6 +395,109 @@ export function serverFloorModel(tiles: readonly Piece[]): Model {
       FLOOR_Y,
       tint(SERVER_FLOOR, [0, -0.04, 0.03][p.k] ?? 0),
     );
+  return b.build();
+}
+
+/** The cold line at the foot of the server room's walls (dimmed: the glow material brightens it). */
+const LINE_W = 0.05;
+export function coldLineModel(line: readonly { from: Pt; to: Pt }[]): Model {
+  const b = new ModelBuilder();
+  for (const { from, to } of line) {
+    const [x0, x1] = [Math.min(from[0], to[0]) - LINE_W / 2, Math.max(from[0], to[0]) + LINE_W / 2];
+    const [y0, y1] = [Math.min(from[1], to[1]) - LINE_W / 2, Math.max(from[1], to[1]) + LINE_W / 2];
+    b.screen(x1 - x0, y1 - y0, COLD_FOOT, {
+      at: [(x0 + x1) / 2, 0.009, (y0 + y1) / 2],
+      rot: [-Math.PI / 2, 0, 0],
+    });
+  }
+  return b.build();
+}
+
+/** The network as the interns know it, printed on the floor round the origin: a cloud, and three computers on it. */
+export function networkModel(): Model {
+  const b = new ModelBuilder();
+  const y = 0.0065;
+  const w = 0.07;
+  const line = (pts: readonly Pt[]) => {
+    pts.forEach((p, i) => {
+      b.add(new THREE.CircleGeometry(w / 2, 10).applyMatrix4(FLAT), PRINT, { at: [p[0], y, p[1]] });
+      const q = pts[i + 1];
+      if (!q) return;
+      const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+      const g = new THREE.PlaneGeometry(Math.hypot(dx, dy), w)
+        .applyMatrix4(FLAT)
+        .rotateY(-Math.atan2(dy, dx));
+      b.add(g, PRINT, { at: [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2] });
+    });
+  };
+  // The cloud's outline: puffs over a flat foot, each drawn where no other covers it.
+  const foot = -0.12;
+  const puffs = [
+    [-0.75, -0.42, 0.3],
+    [-0.2, -0.68, 0.46],
+    [0.42, -0.56, 0.36],
+    [0.82, -0.4, 0.28],
+  ] as const;
+  for (const [k, [cx, cy, r]] of puffs.entries()) {
+    let run: Pt[] = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2 + Math.PI / 2;
+      const p: Pt = [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+      const covered =
+        puffs.some(([x, z, q], j) => j !== k && Math.hypot(p[0] - x, p[1] - z) < q) ||
+        (p[1] > cy && p[0] > -0.75 && p[0] < 0.82);
+      if (!covered) run.push(p);
+      if (covered || i === 64) {
+        if (run.length > 1) line(run);
+        run = [];
+      }
+    }
+  }
+  line([
+    [-0.75, foot],
+    [0.82, foot],
+  ]);
+  // Down to a bus, and from there to three screens on their feet.
+  line([
+    [0, foot],
+    [0, 0.62],
+  ]);
+  line([
+    [-1.1, 0.62],
+    [-1.1, 0.3],
+    [1.1, 0.3],
+    [1.1, 0.62],
+  ]);
+  for (const x of [-1.1, 0, 1.1]) {
+    line([
+      [x - 0.3, 0.62],
+      [x + 0.3, 0.62],
+      [x + 0.3, 1.02],
+      [x - 0.3, 1.02],
+      [x - 0.3, 0.62],
+    ]);
+    line([
+      [x - 0.16, 1.16],
+      [x + 0.16, 1.16],
+    ]);
+  }
+  return b.build();
+}
+
+/** The vents of the cold aisle: one flush run of slats `l` long in a cap, centred at the origin. */
+export function ventsModel(l: number): Model {
+  const b = new ModelBuilder();
+  const [bed, slat] = [tint(SERVER_CAP, -0.42), tint(SERVER_CAP, -0.14)];
+  const n = Math.max(1, Math.round(l / 1.5));
+  for (let k = 0; k < n; k++) {
+    const w = l / n - 0.08;
+    const cx = (k + 0.5 - n / 2) * (l / n);
+    patch(b, [cx - w / 2, cx + w / 2, -0.33, 0.33], 0.002, bed);
+    for (let r = 0; r < 5; r++) {
+      const z = -0.26 + r * 0.13;
+      patch(b, [cx - w / 2 + 0.05, cx + w / 2 - 0.05, z - 0.035, z + 0.035], 0.005, slat);
+    }
+  }
   return b.build();
 }
 

@@ -4,7 +4,6 @@ import { BONFIRE_CONVEYOR, bonfireDrops, bonfireWalls, hallLives } from '../bonf
 import type { Model } from '../kit';
 import { FRONT_WALL_HEIGHT, WALL_HEIGHT } from '../layout';
 import {
-  POOL_BLUE,
   boardsModel,
   bulbModel,
   callPlateModel,
@@ -18,7 +17,10 @@ import {
   polesModel,
   poolModel,
   quiltModel,
+  coldLineModel,
+  networkModel,
   serverFloorModel,
+  ventsModel,
   stringLightsModel,
 } from '../roomModels/campout';
 import { noModel } from '../roomModels/twinTowers';
@@ -27,6 +29,8 @@ import { type CampoutRoom, campoutRoom } from './campoutRoom';
 import type { RoomDressing } from './types';
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
+/** The pool's water on the dark boards: deeper than in the pool, so its rim shows. */
+const SPILL = 0x1c6a9e;
 /** Things on a wall stand just over its cap. */
 const TOP_LIFT = 0.004;
 
@@ -59,7 +63,7 @@ export const CAMPOUT_ROOM: RoomDressing<CampoutRoom> = {
     tone: () => 1,
   },
   counter: campCounter,
-  wet: POOL_BLUE,
+  wet: SPILL,
   wetJoined: true,
   drops: bonfireDrops,
   conveyor: BONFIRE_CONVEYOR,
@@ -74,6 +78,18 @@ export const CAMPOUT_ROOM: RoomDressing<CampoutRoom> = {
     if (plan.quilt.length > 0) world('floorGraphic:quilt', () => quiltModel(plan.quilt));
     if (plan.serverTiles.length > 0)
       world('floorGraphic:server', () => serverFloorModel(plan.serverTiles));
+    const { network, vents } = plan;
+    if (plan.coldLine.length > 0) world('floorGraphic:cold', () => coldLineModel(plan.coldLine));
+    if (network)
+      place('floorGraphic:network', networkModel, {
+        at: gridToWorld(network[0], network[1]),
+        yaw: 0,
+      });
+    if (vents)
+      place('floorVents', () => ventsModel(vents.x1 - vents.x0), {
+        at: gridToWorld((vents.x0 + vents.x1) / 2, vents.y, FRONT_WALL_HEIGHT + TOP_LIFT),
+        yaw: 0,
+      });
     const hallX = plan.spans?.serverEdge ?? 0;
     plan.runs.forEach((run, k) => {
       world(`run:${k}`, () => campWallModel(run, plan.poles, hallX));
