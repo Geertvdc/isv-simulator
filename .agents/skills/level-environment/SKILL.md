@@ -104,7 +104,7 @@ Use the template in `prompts.md`: one agent, no edits, at most **12 issues**, fe
 
 ## 7. Round 2: the same agents
 
-Resume the round 1 builders with `SendMessage` and give each its share of the critic's issues: keep-list, regions, numbers. They know their files already; fresh agents spent 20 to 40 tool calls finding out. Give Light's fixes to the Centrepiece track, so three agents are enough, and let it tune the light last, when the other two are committed. Start a fresh agent only if the old one can't be resumed.
+Resume the round 1 builders with `SendMessage` and give each its share of the critic's issues: keep-list, regions, numbers. They know their files already; fresh agents spent 20 to 40 tool calls finding out. Watch the critic's numbers: a mean over an area gets met the cheap way (5-4 darkened the floor instead of brightening the fire, and lost its warmth), so pass on a relation between two things and the look it must keep. Give Light's fixes to the Centrepiece track, so three agents are enough, and let it tune the light last, when the other two are committed. Start a fresh agent only if the old one can't be resumed.
 
 Fix every issue the critic raised, or list it under leftovers with the reason. Compare the new shot with the critic's list yourself before you go on.
 
@@ -114,7 +114,8 @@ The user wants to know what the level scores now. When round 2 is committed, lig
 
 - It takes its own fresh shots and scores before it checks its old list, so that a list of ticked fixes doesn't set the score. A score may stay the same or go down.
 - It returns the new score next to the old ones, which issues are really fixed, what got worse, and at most **5** remaining issues.
-- **Under 7, or something got worse:** one more small round on those issues with the agents that own them, then the critic scores again. Never more than one extra round: after that, report the score as it is.
+- **Under 7, something got worse, or the critic says the one image itself is still weak:** one more round, then the critic scores again. Never more than one extra round: after that, report the score as it is.
+- **Make the extra round short and aimed.** Ask the critic for at most 6 issues "chosen for what would move the score most, not for tidiness". In 5-4 round 2 worked through 12 defects and gained 0.3; round 3 did 6 things for the picture and gained 0.4 (3 → 7.2 → 7.5 → 7.9, and 8.0 after three small touch-ups). It put a fourth round at 0.1 to 0.2, within its own margin.
 - **7 or higher:** fix what is quick, list the rest under leftovers. If a late fix visibly changes the picture, have the critic score again, so the rating is of what ships.
 - Report the critic's number as given. Never estimate or round it up yourself.
 
@@ -122,7 +123,7 @@ The user wants to know what the level scores now. When round 2 is committed, lig
 
 - `npm run check` with everything in.
 - Final shots: every phase on high, the level on low, and at 1440×900 (the user plays on a MacBook too). Two other levels against shots you took of them before you started, with `look.py diff`: 1.5 to 3 is animation noise, more needs a look. Don't compare with the docs images, they are 3 to 4 off by themselves.
-- Watch it live once in the browser for motion and console errors. Then stop every server you started.
+- Watch it live once in the browser for motion and console errors: menus need keys held for half a second, and a hidden browser pane draws about 2 frames a second, so ask for it to be shown if you want to judge motion. Then stop every server you started.
 - Images: `docs/game/images/levels/<id>.webp` (and one per phase), before and after in `docs/plan/images/<level>-environment/`.
 - Docs: the brief (table, status, rounds, numbers, leftovers, ticked boxes); the storyline entry, its gags row, its row in "One image per level" and the list of briefs; `docs/game/levels.md` if the map or its text changed.
 - Send before and after. Say the critic's scores as "before → round 1 → final" with its one-paragraph reason, what was not checked (a real GPU, playing it), and what is left over. Then offer to ship.
