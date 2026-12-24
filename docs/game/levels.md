@@ -551,7 +551,7 @@ X.....####SS####.....X
 
 ![Hackathon](images/levels/hackathon.webp)
 
-The finale: a big hall with a U belt round a pit, a design room and a server room, and a callback to every chapter: hatches, a spill in front of the snack table, a lift into the server room and a partition that closes one lane, then the other. Every other incident is a belt outage.
+The finale: a big hall with a U belt round a pit, a design room and a server room, and a callback to every chapter: hatches, a spill in front of the counters by the pit, a lift into the server room and a partition that closes one lane, then the other. Every other incident is a belt outage.
 
 - **New here:** Everything at once, belt outages.
 - **Extras:** design 30%, full-stack 40%, pairing, incidents (every other one a belt outage), 2 reorgs

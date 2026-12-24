@@ -8,24 +8,24 @@ Where a level already has an environment brief, that brief is the detailed versi
 
 ## The arc in one table
 
-| Level                 | Where YOTTA is                                           | When                        | The joke                                                     | Why the mechanic exists                                      |
-| --------------------- | -------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| 1-1 The Garage        | Mom's garage in the suburbs                              | late summer, golden hour    | changing the world next to the lawnmower                     | the basics: it's just the two of you                         |
-| 1-2 Open Plan Office  | Unit 4, a tired business park on the ring road           | autumn, Monday morning      | "open plan" because the money ran out before the walls did   | no walls, so a desk divider: throw it over                   |
-| 1-3 Down the Hall     | two rooms at either end of a corridor in a biscuit works | autumn, evening             | every review means a walk past the yoga studio               | the first hire insists on code reviews                       |
-| 2-1 Seed Round        | a rooftop loft with their logo in lights                 | winter, blue hour           | launch night, and prod is on fire already                    | real customers, so real incidents                            |
-| 2-2 Demo Day          | on stage at the LAUNCHPAD accelerator                    | winter, a hall under lights | the product is built live in front of investors              | the haze machine leaks: spills                               |
-| 2-3 On Call           | the loft building's basement server room                 | winter, 3 AM, snowing       | Demo Day went viral and the servers didn't                   | the night cleaner's mop robot keeps its route, come what may |
-| 3-1 Middle Management | a whole floor of a mid-rise                              | spring, morning             | investors demanded "adult supervision": meet Derek           | the manager walks around                                     |
-| 3-2 Hypergrowth       | two floors and one tiny lift                             | spring, rainy day           | they hire faster than the desks arrive                       | lifts and a mail chute                                       |
-| 3-3 Hot Desking       | three floors, nobody has a desk                          | spring, Friday afternoon    | the desk-booking app is down and the stairwell is closed     | two managers, three floors, one lift                         |
-| 4-1 Back to Back      | YOTTA Tower, their own HQ                                | summer heatwave, morning    | meeting rooms named after the places they came from          | calendar invites                                             |
-| 4-2 Synergy           | the boardroom floor                                      | summer, afternoon           | MONOLITH's executives come round to "explore synergies"      | the boardroom's walls fold away                              |
-| 4-3 The Reorg         | the same floor, reorganised twice before lunch           | summer, all day             | consultants move every wall; the logo goes lowercase         | reorgs and turnstiles                                        |
-| 5-1 The Atrium        | MONOLITH's old campus, now theirs                        | autumn again, morning       | the David that ate Goliath moves into Goliath's house        | gaps, belts, a travelator                                    |
-| 5-2 Design Sprint     | the design studio and the pairing hall                   | autumn, afternoon           | eleven designers, one logo, and they want the cardboard back | design and pairing, a revolving door                         |
-| 5-3 Monorepo          | the front-end tower and the back-end tower               | autumn, dusk                | one tower in light mode, one in dark mode, one repo          | merge, a shuttle over the courtyard                          |
-| 5-4 Hackathon         | the campus's great hall, overnight                       | autumn, night into dawn     | every chapter at once, and the winning hack starts it again  | everything                                                   |
+| Level                 | Where YOTTA is                                           | When                        | The joke                                                                                          | Why the mechanic exists                                                  |
+| --------------------- | -------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1-1 The Garage        | Mom's garage in the suburbs                              | late summer, golden hour    | changing the world next to the lawnmower                                                          | the basics: it's just the two of you                                     |
+| 1-2 Open Plan Office  | Unit 4, a tired business park on the ring road           | autumn, Monday morning      | "open plan" because the money ran out before the walls did                                        | no walls, so a desk divider: throw it over                               |
+| 1-3 Down the Hall     | two rooms at either end of a corridor in a biscuit works | autumn, evening             | every review means a walk past the yoga studio                                                    | the first hire insists on code reviews                                   |
+| 2-1 Seed Round        | a rooftop loft with their logo in lights                 | winter, blue hour           | launch night, and prod is on fire already                                                         | real customers, so real incidents                                        |
+| 2-2 Demo Day          | on stage at the LAUNCHPAD accelerator                    | winter, a hall under lights | the product is built live in front of investors                                                   | the haze machine leaks: spills                                           |
+| 2-3 On Call           | the loft building's basement server room                 | winter, 3 AM, snowing       | Demo Day went viral and the servers didn't                                                        | the night cleaner's mop robot keeps its route, come what may             |
+| 3-1 Middle Management | a whole floor of a mid-rise                              | spring, morning             | investors demanded "adult supervision": meet Derek                                                | the manager walks around                                                 |
+| 3-2 Hypergrowth       | two floors and one tiny lift                             | spring, rainy day           | they hire faster than the desks arrive                                                            | lifts and a mail chute                                                   |
+| 3-3 Hot Desking       | three floors, nobody has a desk                          | spring, Friday afternoon    | the desk-booking app is down and the stairwell is closed                                          | two managers, three floors, one lift                                     |
+| 4-1 Back to Back      | YOTTA Tower, their own HQ                                | summer heatwave, morning    | meeting rooms named after the places they came from                                               | calendar invites                                                         |
+| 4-2 Synergy           | the boardroom floor                                      | summer, afternoon           | MONOLITH's executives come round to "explore synergies"                                           | the boardroom's walls fold away                                          |
+| 4-3 The Reorg         | the same floor, reorganised twice before lunch           | summer, all day             | consultants move every wall; the logo goes lowercase                                              | reorgs and turnstiles                                                    |
+| 5-1 The Atrium        | MONOLITH's old campus, now theirs                        | autumn again, morning       | the David that ate Goliath moves into Goliath's house                                             | gaps, belts, a travelator                                                |
+| 5-2 Design Sprint     | the design studio and the pairing hall                   | autumn, afternoon           | eleven designers, one logo, and they want the cardboard back                                      | design and pairing, a revolving door                                     |
+| 5-3 Monorepo          | the front-end tower and the back-end tower               | autumn, dusk                | one tower in light mode, one in dark mode, one repo                                               | merge, a shuttle over the courtyard                                      |
+| 5-4 Hackathon         | the campus's great hall, overnight                       | autumn, night into dawn     | the whole company camps round a bonfire of old monitors, and the winning hack starts it all again | MONOLITH's mail belt runs round the fire pit; one piece of every chapter |
 
 Two years go round in the campaign: late summer in the garage, autumn in the first offices, winter for the startup, spring for the scale-up, a summer heatwave at HQ, and autumn again on the campus. Use the season in the outside world (leaves, snow, rain, heat haze), not inside the play area.
 
@@ -44,11 +44,34 @@ These come back level after level. They are the cheapest way to make sixteen dif
 - **Moppy, the mop robot.** The night cleaner's robot from On Call. It keeps its route whatever is on fire. It turns up again on the campus, now one of a fleet.
 - **The plan.** A whiteboard that says `1. Build it  2. ???  3. Profit`. In every level it's somewhere on a wall, slightly more corporate: sticky notes, a roadmap, a slide, an OKR poster, a framed print in the lobby.
 
+## One image per level
+
+Every strong level is one picture you remember. An environment pass starts by finding its own (see the [level-environment skill](../../.agents/skills/level-environment/SKILL.md)), and it may not be one that is already here. Keep this table up to date with what was built.
+
+| Level | Its one image                                                                           | Colours that carry it                         |
+| ----- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1-1   | a garage office stuck to Mom's house, the evicted car outside                           | sunlit concrete, lawn green                   |
+| 1-2   | a blue-carpet unit in a tired business park, one desk row across it                     | carpet blue, grey roof                        |
+| 1-3   | two rooms in a red-brick factory with a canal along the front                           | brick red, canal teal                         |
+| 2-1   | a white loft on a roof at night under its own lit logo                                  | night blue, warm white                        |
+| 2-2   | a black stage under one giant LED wall                                                  | black, violet                                 |
+| 2-3   | a grey basement with black racks in the middle, stairs and a boiler glowing at the side | concrete grey, sodium orange                  |
+| 3-1   | a blue office floor behind glass, cherry blossom far below                              | carpet blue, blossom pink                     |
+| 3-2   | two floors side by side with a lift shaft between them, in the rain                     | wet grey, warm rooms                          |
+| 3-3   | a building cut open: three floors round one lift                                        | steel, dark teal floor                        |
+| 4-1   | glass offices high over a hazy city, a closed terrace in front                          | straw haze, slate, violet rugs                |
+| 4-2   | a walnut boardroom in the middle that folds open, black suits waiting behind glass      | walnut, violet                                |
+| 4-3   | an office on wheels: white partitions round a boardroom, the new logo being hoisted     | carpet grey, teal, lit violet                 |
+| 5-1   | an oak wing and a black-carpet wing across a deep atrium, a tree growing out of it      | oak against charcoal                          |
+| 5-2   | still open: on the shipped map it has the chapter's plain look                          | —                                             |
+| 5-3   | a light-mode tower and a dark-mode tower forced to merge in the middle                  | white and blue, charcoal and green            |
+| 5-4   | planned: a dark hall full of glowing tents round a bonfire of old monitors              | night blue, fire orange, five lantern colours |
+
 ## How to use this page
 
 For a level design or an environment pass:
 
-1. Read the level's entry below: where, when, the joke, the mechanic in the story, the inbox and the ship hatch, the outside, and the running gags.
+1. Look up the level's image in the table above, and find one if it has none. Then read the level's entry below: where, when, the joke, the mechanic in the story, the inbox and the ship hatch, the outside, and the running gags.
 2. The **inbox** is where work comes from in the story and the **ship hatch** is where shipped work goes. Build both as doors in the world (the garage's kitchen door and roll-up door are the pattern).
 3. The **mechanic must make sense in the story**: the divider exists because walls cost money, the spill is a leaking haze machine, the walls move because consultants said so. When a layout idea can be told as part of the story, prefer it.
 4. Place at least two running gags in every level, including the logo and the cat, and keep them out of the play area and out from under the HUD.
@@ -247,34 +270,59 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 
 ### 5-4 Hackathon (`hackathon`)
 
-- **Where and when:** the campus's great hall, overnight: from evening through the night into dawn.
-- **The joke:** every chapter at once. The hall is full of booths that call back to every place YOTTA has been: a garage-door booth, a vinyl banner, a stage with an LED wall, a lift, a folding wall. And the winning hack, at dawn, is by two interns who quit the next morning to start a company. In their mom's garage.
-- **Mechanic in the story:** a long belt runs round the middle and everything from earlier chapters comes back; the belt has an outage.
-- **Inbox and ship:** the inbox is the hackathon's idea wall; the ship hatch is the judges' demo screen.
-- **Outside:** the campus at night turning to dawn, sleeping bags in corners, Mom at the judges' table.
-- **Running gags:** every logo from the campaign on the booths, Prod's tree through the windows, Segfault asleep on the winners' trophy, the plan on the idea wall in the interns' handwriting: `1. Build it  2. ???  3. Profit`.
-- **Level design hooks:** a big hall with a belt loop round a pit and side rooms; one callback per earlier chapter.
+- **The one image:** a dark hall at night, and in the middle of it **a bonfire of old monitors**, every screen playing a video of a fire. The whole company camps round it in glowing tents. Behind the tall windows the sky goes from night to dawn. Squint and you see an orange heart, a ring of small coloured lanterns and dark blue all round.
+- **Where and when:** the campus's great hall, one night of autumn. The round starts in the evening and ends at sunrise.
+- **The joke:** every chapter at once, and the biggest tech company in the country is happiest camping on the floor. And the winning hack, at dawn, is by two interns who quit the next morning to start a company. In their mom's garage.
+- **Mechanic in the story:**
+  - **The pit** is MONOLITH's sunken "collaboration pit". The company piled up every screen it ever owned in there and pressed play. A ticket that falls in goes on the fire.
+  - **The belt** is MONOLITH's old mail belt from 5-1, running round the fire and out to a counter.
+  - **A belt outage** is a blue screen: all the monitors turn from fire to blue at once and the belt stops. Shipping the incident lights the fire again.
+  - **The spill** is a paddling pool: somebody is water-cooling an overclocked computer in it, by the counter in front of the fire, and it leaks.
+  - **The lift** goes sideways, from the hall to the server room next door. It's a hack called ELEVATOR PITCH: get in, the doors shut, you have two seconds.
+  - **The partition** is a last piece of 4-2's walnut folding wall on 4-3's castors. It keeps moving the queue for the judges from one lane to the other.
+- **Inbox and ship:** the inbox is the idea wall, notes round a big light bulb. The ship hatch is the demo desk: press the button and your hack is on the judges' screen.
+- **Five tents, one per chapter,** and no other callbacks. Each is a tent-sized shape with one lantern colour, standing round the hall outside the play area. They replace the booths of the older plan: many small booths would be props, five lanterns are a picture.
+  1. **Garage:** a canvas tent with a little roll-up door, warm yellow.
+  2. **Startup:** a black dome with a strip of LED wall across it, violet.
+  3. **Scale-Up:** a fort of unopened desk boxes, lit from inside, amber.
+  4. **Enterprise:** a glass meeting room with a sleeping bag in it and its light on "in session", red.
+  5. **Big Tech:** one tent, half white and half charcoal, zipped together down the middle, blue and green.
+- **Rooms:** the hall has a dark timber floor with the fire's glow on it. The design room on the left is a blanket fort with string lights along its back wall. The server room on the right is the one cold, bright place: white floor, racks, the event's servers.
+- **Outside:** there is no lawn. The level stands inside the great hall, so all round it is more hall: dark floor, tents, sleeping bags with people asleep in them, one sleepwalker with a mug. The hall's back wall is tall windows; through them the campus by night, 5-1's Atrium as a lantern and 5-3's two towers, one light and one dark.
+- **Light:** night, and the light comes from things you can see: the fire, the tents, the screens. In three steps, at each move of the partition, the windows go from night to first light to sunrise. Stations and tickets stay as clear as in any other level.
+- **Small things that move:** the fire flickers screen by screen; a sleeping bag snores; a robot, Moppy's cousin, goes round a sleeper; a tent zip opens and a hand puts out an empty mug; a phone alarm lights up and is hit; the interns' lamp is still on at dawn.
+- **Running gags:** the logo five times, one on each tent in its own era's style, and a sixth on a piece of cardboard in marker pen, on **the interns' den**: a bedsheet over two chairs. Prod's tree in the Atrium through the windows. Mom at the judges' table. Segfault asleep in the trophy on it. The plan on the idea wall in the interns' handwriting: `1. Build it  2. ???  3. Profit`.
+- **Level design hooks:** a big hall with a belt loop round a pit and side rooms; the partition closes one lane, then the other.
 - **How it ends (epilogue, for the credits):** a garage across the street from Mom's, the light on, a cardboard sign in marker pen. Segfault has moved in.
+
+**For the environment pass** (checked against the shipped shot and the code):
+
+- **Four order cards** cover 0–920 × 0–140 here, so the design room's back wall and the idea wall sit right under them. What shows at the top is the right part, about 920–1370 × 0–160: the windows, the towers and the sunrise go there.
+- **On the 1440×810 shot:** the pit is about 610–830 × 350–470 with the belt round it, 560–890 × 295–500. The map leaves two empty corners outside the walls: back right, about 1040–1310 × 150–255, for the interns' den; front right, about 1085–1320 × 640–750, for the judges' table with Mom, Segfault and the trophy (low, clear of the timer).
+- **The fire stays in the pit.** Its top may not cover the belt behind it. Project it before building it.
+- **The lift needs walls first,** which is a map change in both phases: see the note in [the redesign doc](../plan/phase-23-level-redesign.md#5-4-hackathon-hackathon).
+- **The light needs a new feature.** `Atmosphere.day` follows the reorg's phase, and this level goes 1, 2, 1: the last minute would be evening again. It has to follow the number of reorgs done (`nextReorg`).
+- **Hooks that exist:** `drops` (the pit), `conveyor` (the belt), `movingTiles` (the partition), `campus` (what moves in the pit), `liftCars.ts` (the lift). The outage only shows as blinking plates on the belt today; the fire has to read it from the state. Add screenshot scenes for phase 2, the partition mid-move and an outage.
 
 ## Running gags per level
 
 A quick lookup for set dressing. "—" means it's not in that level.
 
-| Level | Logo                       | Prod                    | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
-| ----- | -------------------------- | ----------------------- | ---------------------- | --------------------------- | ------------------------ | ----------------- |
-| 1-1   | cardboard, marker pen      | cutting in a mug        | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
-| 1-2   | vinyl over ghost lettering | windowsill              | in a moving box        | wagon dropping off boxes    | —                        | —                 |
-| 1-3   | A4 printout on each door   | filing cabinet          | radiator in the hall   | —                           | —                        | —                 |
-| 2-1   | lit letters on the roof    | huge planter            | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
-| 2-2   | LED pitch slide            | on a stage monitor      | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
-| 2-3   | sticker on a cage rack     | by the storage cage     | warmest server         | —                           | —                        | —                 |
-| 3-1   | vinyl beside reception     | reception               | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
-| 3-2   | banner over the lift shaft | stair landing           | on the lift car roof   | —                           | —                        | almost done       |
-| 3-3   | on the locker doors        | reserved terrace desk   | open locker            | —                           | —                        | finished, TO LET  |
-| 4-1   | steel letters in the lobby | terrace planter, a tree | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
-| 4-2   | side by side with MONOLITH | sticky-note parking     | flip chart             | board portrait, name card   | executives visiting      | —                 |
-| 4-3   | rebrand to `yotta.`        | on a removal dolly      | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
-| 5-1   | cherry-picker logo swap    | fig tree in the atrium  | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
-| 5-2   | cardboard, framed          | cutting on a desk       | swatch basket          | —                           | —                        | —                 |
-| 5-3   | two fonts, two towers      | lit in the Atrium       | on the light/dark line | —                           | —                        | —                 |
-| 5-4   | every logo on the booths   | tree through glass      | on the trophy          | judging                     | —                        | —                 |
+| Level | Logo                                        | Prod                    | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
+| ----- | ------------------------------------------- | ----------------------- | ---------------------- | --------------------------- | ------------------------ | ----------------- |
+| 1-1   | cardboard, marker pen                       | cutting in a mug        | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
+| 1-2   | vinyl over ghost lettering                  | windowsill              | in a moving box        | wagon dropping off boxes    | —                        | —                 |
+| 1-3   | A4 printout on each door                    | filing cabinet          | radiator in the hall   | —                           | —                        | —                 |
+| 2-1   | lit letters on the roof                     | huge planter            | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
+| 2-2   | LED pitch slide                             | on a stage monitor      | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
+| 2-3   | sticker on a cage rack                      | by the storage cage     | warmest server         | —                           | —                        | —                 |
+| 3-1   | vinyl beside reception                      | reception               | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
+| 3-2   | banner over the lift shaft                  | stair landing           | on the lift car roof   | —                           | —                        | almost done       |
+| 3-3   | on the locker doors                         | reserved terrace desk   | open locker            | —                           | —                        | finished, TO LET  |
+| 4-1   | steel letters in the lobby                  | terrace planter, a tree | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
+| 4-2   | side by side with MONOLITH                  | sticky-note parking     | flip chart             | board portrait, name card   | executives visiting      | —                 |
+| 4-3   | rebrand to `yotta.`                         | on a removal dolly      | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
+| 5-1   | cherry-picker logo swap                     | fig tree in the atrium  | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
+| 5-2   | cardboard, framed                           | cutting on a desk       | swatch basket          | —                           | —                        | —                 |
+| 5-3   | two fonts, two towers                       | lit in the Atrium       | on the light/dark line | —                           | —                        | —                 |
+| 5-4   | one per tent; cardboard on the interns' den | in the Atrium, by night | in the trophy          | judging                     | its hall, pit and belt   | —                 |
