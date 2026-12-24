@@ -100,7 +100,8 @@ function unlikeNeighbours(
 /** The level in 3D, and `update` for what moves on it (the belts). */
 export interface MapView {
   root: THREE.Group;
-  update(timeMs: number): void;
+  /** `beltsStopped`: a belt outage, the belts hold still. */
+  update(timeMs: number, beltsStopped?: boolean): void;
 }
 
 /** Grid steps to the four neighbours, with the yaw that turns a model's front (+z) toward each. */
@@ -332,11 +333,16 @@ export function buildMap(map: LevelMap, look: MapLook): MapView {
   }
   const belts = beltTops(map, dressing?.conveyor?.chevron);
   if (belts) root.add(belts.mesh);
+  let beltMs = 0;
+  let lastMs = 0;
   return {
     root,
-    update(timeMs) {
-      // The stripes run along every belt toward its arrow.
-      if (belts) belts.texture.offset.y = (timeMs / 1000) * BELT_STRIPE_SPEED;
+    update(timeMs, beltsStopped = false) {
+      // The stripes run along every belt toward its arrow, and hold still in a belt outage.
+      if (!belts) return;
+      if (!beltsStopped) beltMs += Math.max(0, timeMs - lastMs);
+      lastMs = timeMs;
+      belts.texture.offset.y = (beltMs / 1000) * BELT_STRIPE_SPEED;
     },
   };
 }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import { beltsStopped } from '../../sim/campus';
 import type { Graphics } from '../../flow/save';
 import { type LevelMap, getTile, isWorkSurface } from '../../sim/level';
 import { type PlayerId, targetTile } from '../../sim/state';
@@ -192,7 +193,7 @@ export class ThreeRoundRenderer implements RoundRenderer {
     if (frame) this.overlays.sync(frame.view, frame.hints, frame.hintsVisible, timeMs, project);
     this.overlays.place(project, timeMs);
     this.surroundings.update(timeMs, this.stage.currentQuality !== 'low');
-    this.mapView.update(timeMs);
+    this.mapView.update(timeMs, frame !== null && beltsStopped(frame.view.state));
     this.stage.render(this.world, deltaMs);
   }
 

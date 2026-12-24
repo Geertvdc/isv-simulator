@@ -133,12 +133,38 @@ const REORG_SCENES: Scene[] = REORG_LEVEL
     ]
   : [];
 
+const HACKATHON_LEVEL = LEVELS.find((l) => l.id === 'hackathon');
+
+/** `scene` with an incident open that has every belt stopped. */
+function withOutage(scene: Scene): Scene {
+  return {
+    ...scene,
+    setup(state) {
+      scene.setup(state);
+      openOrder(state, 'incident', "It's DNS", { left: 0.9 });
+      const order = state.orders[state.orders.length - 1];
+      if (order) order.beltOutage = true;
+    },
+  };
+}
+
+/** Hackathon at first light and at sunrise, its folding walls changing lanes, and a belt outage. */
+const HACKATHON_SCENES: Scene[] = HACKATHON_LEVEL
+  ? [
+      reorgScene('level-hackathon-first-light', HACKATHON_LEVEL, 2, 1, 75),
+      reorgScene('level-hackathon-sunrise', HACKATHON_LEVEL, 1, 2, 150),
+      reorgScene('hackathon-folding', HACKATHON_LEVEL, 1, 0, 60 - 25 / 60),
+      withOutage(reorgScene('hackathon-outage', HACKATHON_LEVEL, 1, 0, 40)),
+    ]
+  : [];
+
 // ---- Every scene ----
 
 export const SCENES: readonly Scene[] = [
   ...LEVELS.map(levelScene),
   ...SYNERGY_SCENES,
   ...REORG_SCENES,
+  ...HACKATHON_SCENES,
   castScene('cast-mixed', ['generalist', 'frontend', 'backend', 'qa']),
   castScene('cast-platform', ['platform', 'qa', 'frontend', 'backend']),
   castScene('cast-duplicates', ['generalist', 'generalist', 'generalist', 'generalist']),

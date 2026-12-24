@@ -159,6 +159,8 @@ export const FLOOR_COLORS: Readonly<Record<FloorTheme, readonly [number, number]
   // The two towers: light mode's pale blue-grey tiles; the second dark mode's rubber,
   // lighter than it looks: it lies on the shadow side at dusk and must not turn into a hole.
   monorepoFloors: [0xa4b5c4, 0x4a545f],
+  // The great hall at night: dark timber; the second the server room's pale tiles.
+  campoutFloors: [0x6a5040, 0x9fb2c4],
 };
 
 /** Wall colors per theme: face and top. Caps stay darker than stations, so the eye goes to the stations. */
@@ -194,6 +196,8 @@ export const WALL_COLORS: Readonly<Record<WallTheme, { face: number; top: number
   campus: { face: 0xb9b5ad, top: 0x7a8088 },
   // The front-end tower's glossy white panels; the back-end tower brings its own charcoal steel.
   twinTowers: { face: 0xdde5ec, top: 0x83a0bd },
+  // The hall's own dark panelling; the fort's blankets and the server room's steel are the room's.
+  campout: { face: 0x3d4560, top: 0x39415c },
 };
 
 /** Marks the room's warm lamps, which only `medium` and `high` quality light (see `Stage`). */

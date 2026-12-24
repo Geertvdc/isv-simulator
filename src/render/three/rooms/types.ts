@@ -131,6 +131,8 @@ export interface RoomDressing<P extends RoomPlan = RoomPlan> {
   floor?: FloorDressing;
   /** The foundation under every tile (in place of the wooden slab), in `looks` looks. */
   foundation?: { model(look: number): Model; looks: number };
+  /** The color of water on the floor (wet tiles); left out, the usual purple-blue. */
+  wet?: number;
   /** The counter model for a tile from its run (in place of the plain counter). */
   counter?: (run: CounterRun) => StationModel;
   /** Models for `RoomPlan.swaps`, by name. */
