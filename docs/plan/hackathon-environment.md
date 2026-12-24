@@ -1,15 +1,15 @@
 # Hackathon environment pass
 
-**Status:** round 1. Level 5-4 (`hackathon`, "Hackathon"), the last level of Big Tech and of the campaign, gets a hand-built world.
+**Status:** done: three building rounds, 8.0/10 from the closing critic. Level 5-4 (`hackathon`, "Hackathon"), the last level of Big Tech and of the campaign, gets a hand-built world.
 
-|        | Evening, high                                 | Evening, low | Sunrise, high |
-| ------ | --------------------------------------------- | ------------ | ------------- |
-| Before | ![](images/hackathon-environment/before.webp) |              |               |
-| After  |                                               |              |               |
+|        | Evening, high                                 | Evening, low                                      | Sunrise, high                                        |
+| ------ | --------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------- |
+| Before | ![](images/hackathon-environment/before.webp) | ![](images/hackathon-environment/before-low.webp) |                                                      |
+| After  | ![](images/hackathon-environment/after.webp)  | ![](images/hackathon-environment/after-low.webp)  | ![](images/hackathon-environment/after-sunrise.webp) |
 
-| Critic's score | Before | Round 1 | Final |
-| -------------- | ------ | ------- | ----- |
-| out of 10      |        |         |       |
+| Critic's score | Before | Round 1 | Round 2 | Round 3 | With the last touch-ups |
+| -------------- | ------ | ------- | ------- | ------- | ----------------------- |
+| out of 10      | 3      | 7.2     | 7.5     | 7.9     | 8.0                     |
 
 **Goal:** a stranger looks at the shot for two seconds and says "they're all camping indoors, round a bonfire made of computer screens". Squint and there is an orange heart, a ring of small coloured lanterns, and dark blue all round.
 
@@ -128,14 +128,38 @@ The flames, screen by screen, and now and then one screen that shows a cursor or
 
 ## Done when
 
-- [ ] Squinting shows an orange heart, small coloured lanterns round it and dark blue.
-- [ ] The storyline beat reads with no explanation: a company camping indoors round its old screens.
-- [ ] It doesn't look like any other level, and not like a set of tiles.
-- [ ] Both lift cabins are walled in and open only to the front, in both phases.
-- [ ] An outage turns the whole fire blue, and the partition's change of lane reads before it happens.
-- [ ] The night goes from evening to sunrise and never back.
-- [ ] The running gags and the moving things are in place, findable, not distracting.
-- [ ] Stations are the brightest, most saturated things in the play area, in all three stages of the night.
-- [ ] Other levels unchanged (5-3 and 2-1 checked).
-- [ ] The closing critic has given a final rating.
-- [ ] `npm run check` passes.
+- [x] Squinting shows an orange heart, small coloured lanterns round it and dark blue.
+- [x] The storyline beat reads with no explanation: a company camping indoors round its old screens.
+- [x] It doesn't look like any other level, and not like a set of tiles.
+- [x] Both lift cabins are walled in and open only to the front, in both phases.
+- [x] An outage turns the whole fire blue, and the partition's change of lane reads before it happens.
+- [x] The night goes from evening to sunrise and never back.
+- [x] The running gags and the moving things are in place, findable, not distracting.
+- [x] Stations are the brightest, most saturated things in the play area, in all three stages of the night.
+- [x] Other levels unchanged (5-3 and 2-1 checked, and Demo Day's spills).
+- [x] The closing critic has given a final rating.
+- [x] `npm run check` passes.
+
+## How it went
+
+**Round 1** (four tracks in parallel: Room, Fire, World, Light). **Critic: 7.2/10.** The picture passed all four first-look questions. Against it: the floor outshone the fire, sunrise was one orange sheet, the tents were painted instead of lit, the front of the fort and the folding walls didn't look solid, the server room was too pale.
+
+**Round 2** (the same agents, Fire took over the light). **7.5/10.** It fixed most of the list: solid bolsters, readable folding walls, a paddling pool that isn't a life ring, a sunrise told by the windows. But the score hardly moved. The numbers asked for were area means, and they were met by making the floor darker, which cost the hall its warmth, while the pit had turned as orange as the fire in it.
+
+![Round 2](images/hackathon-environment/round-2.webp)
+
+**Round 3** (an extra round, at the user's request; six issues chosen for what would move the score). **7.9/10.** Screens in dark frames in a dark pit, unlit lantern cloth with someone's shadow in it, the warm pool of light back, four campers awake round the fire, a real puddle that leaks from the pool, a cloud diagram on the server room's floor. The critic: this round "finally delivered the brief's one image, because its list was short and aimed at the picture instead of at defects"; a fourth would bring 0.1 to 0.2, no more than its own margin.
+
+**Touch-ups** after that rating, by the lead: the fire lights its own pit, a thinner edge on the puddle, Enterprise a little calmer.
+
+**Reusable:** `day.byStep` (light that goes one way, a step per phase), `floods` parts `fire`, `fort` and `server`, `mullions`, `RoomDressing.wet` and `wetJoined` (a spill as one puddle), belt chevrons that stand still in an outage, a painted view standing right behind the windows, a hall floor flush with the play floor.
+
+**Measured** (1440×810, SwiftShader, evening): frame mean 75 high; fire's middle screen 175 to 183, the floor in front of the pit 128 to 135, the pit's walls 42 to 48; hall floor 96, server floor 94; light-topped stations 143 to 191 against counters 78 to 125. 5-3 and 2-1 differ from their shots before this pass by 1.75 and 1.55, which is animation noise.
+
+## Leftovers
+
+- The frame's mean is 75 in the evening and 87 at sunrise, the lower end of the target and under it. Lifting it takes the dark from between the lanterns.
+- On low at sunrise the light bars on the floor hardly show; the windows tell the morning.
+- The campers are small and at the very edge of the frame.
+- The spill has no dry state on this level: the sim keeps it slippery all the time, so it always shows its wet look.
+- Started and watched in a real round without errors, but in a hidden browser pane at about 2 frames a second: how smooth it runs is not measured, and nobody has played it yet.

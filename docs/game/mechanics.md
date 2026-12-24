@@ -126,6 +126,8 @@ On a reorg level the floor plan changes during the round: partitions (`=`) fold 
 
 ![Synergy's folding walls coming back out of their closets half a second before the boardroom closes](images/mechanics/synergy-folding.webp)
 
+![Hackathon's folding walls changing lanes, their lamps blinking](images/mechanics/hackathon-folding.webp)
+
 ![The Reorg's partitions rolling in on their castors for Matrix, the turnstiles about to flip](images/mechanics/the-reorg-closing.webp)
 
 ## Gaps and odd shapes (from chapter 5, Big Tech)
@@ -143,6 +145,8 @@ Levels don't have to be a rectangle any more. Blank tiles in a map are **void**:
 ## The campus (from chapter 5, Big Tech)
 
 A **travelator** (`Q`) carries you along at 3 tiles per second: walking with it is quick, against it slow, and a ticket left on it rides to the end. A **revolving door** (`*`) takes one person at a time, and a thrown ticket bounces off its glass. The **campus shuttle** (`Y`) waits 3 s at one stop, crosses the courtyard and comes back: stand on the stop to ride along. On Hackathon every other incident is a **belt outage**: every belt stops (and blinks red) until the hotfix ships.
+
+![Hackathon's belt outage: the belt stops and the bonfire of monitors shows a blue screen](images/mechanics/hackathon-outage.webp)
 
 ## Design at the whiteboard (from Design Sprint)
 
