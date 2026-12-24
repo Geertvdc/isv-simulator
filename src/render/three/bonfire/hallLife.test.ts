@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { createGame } from '../../../sim/state';
 import { HACKATHON } from '../../../sim/levels';
 import { hackathonPlan } from '../scenes/hackathon';
-import { alarmAt, hallLife, mopAt, mugOut, skyGeometry, VIEW, walkAt } from './hallLife';
+import {
+  alarmAt,
+  hallLife,
+  mopAt,
+  mugOut,
+  nodAt,
+  sipAt,
+  skyGeometry,
+  VIEW,
+  walkAt,
+} from './hallLife';
 import { BAG } from '../setDressing/hackathon';
 import { WINDOW_TOP } from './levels';
 
@@ -91,6 +101,13 @@ describe('the camp', () => {
       expect(Math.abs(now.x - last.x)).toBeLessThan(0.05);
       expect(Math.abs(now.yaw - last.yaw)).toBeLessThan(0.3);
       last = now;
+    }
+  });
+
+  it('lets the campers sip and nod, and mostly sit still', () => {
+    for (const move of [sipAt, nodAt]) {
+      expect(Math.max(...times.map(move))).toBeGreaterThan(0.95);
+      expect(times.filter((t) => move(t) > 0.01).length / times.length).toBeLessThan(0.4);
     }
   });
 

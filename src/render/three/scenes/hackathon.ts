@@ -74,6 +74,8 @@ export interface HackathonPlan {
   sleepers: (Spot & { yaw: number; look: number })[];
   snorer: Spot;
   alarm: Spot;
+  /** Who is still up, in two pairs, turned to the fire; the first of each pair has a mug. */
+  campers: (Spot & { yaw: number })[];
   /** The sleepwalker's beat, along x. */
   walk: { x0: number; x1: number; z: number };
 }
@@ -120,6 +122,12 @@ export function hackathonPlan(map: LevelMap): HackathonPlan {
     ],
     snorer: { x: 3.1, z: front + 1.02 },
     alarm: { x: 7.4, z: front + 0.68 },
+    campers: [
+      { x: left - 1.02, z: 8.95, yaw: 1.05 },
+      { x: left - 0.66, z: 8.1, yaw: 1.2 },
+      { x: right + 0.95, z: 8.95, yaw: -1.05 },
+      { x: right + 0.85, z: 8.0, yaw: -1.2 },
+    ],
     walk: { x0: left - 1.05, x1: left - 0.72, z: 3.85 },
   };
 }

@@ -11,6 +11,8 @@ import { type HackathonPlan, hackathonPlan, WINDOW_Z } from '../scenes/hackathon
 import {
   armModel,
   BAG_COLORS,
+  camperModel,
+  camperMugModel,
   GARAGE_DOOR,
   phoneModel,
   sleeper,
@@ -48,6 +50,7 @@ class HallLife implements CampusLook {
   private readonly mug: THREE.Group;
   private readonly phones: { off: THREE.Group; on: THREE.Group };
   private readonly slap: THREE.Group;
+  private readonly campers: { body: THREE.Group; mug: THREE.Group | null }[];
   private readonly walker: THREE.Group;
   private readonly legs: THREE.Group[];
 
@@ -111,6 +114,37 @@ class HallLife implements CampusLook {
     this.slap = this.add(armModel(false, BAG_COLORS[2]), alarm.x - 0.55, alarm.z + 0.2, 0.14);
     this.slap.rotation.order = 'YXZ';
 
+    // Painted by the fire already: drawn as they are, at any quality.
+    const painted = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    const own = { ...this.materials, glow: painted };
+    const shade = new THREE.Mesh(
+      new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color: 0x05070c,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+      }),
+    );
+    this.campers = plan.campers.map((c, k) => {
+      const seat = new THREE.Group();
+      seat.position.set(c.x, HALL_FLOOR_Y, c.z);
+      seat.rotation.y = c.yaw;
+      const dark = shade.clone();
+      dark.position.y = 0.014;
+      const body = meshOf(camperModel(k % 2 ? 1 : 0), own);
+      seat.add(dark, body);
+      seat.scale.setScalar(CAMPER_SIZE);
+      this.group.add(seat);
+      let mug: THREE.Group | null = null;
+      if (k % 2 === 0) {
+        mug = meshOf(camperMugModel(), own);
+        mug.position.set(0.17, 0.46, 0.2);
+        body.add(mug);
+      }
+      return { body, mug };
+    });
+
     this.walker = this.add(walkerModel(), plan.walk.x0, plan.walk.z);
     this.walker.scale.setScalar(WALK.size);
     this.legs = [-1, 1].map((s) => {
@@ -170,6 +204,13 @@ class HallLife implements CampusLook {
     this.slap.rotation.y = -1.25;
     this.slap.rotation.x = -alarm.arm * 1.1;
     this.slap.position.x = this.plan.alarm.x - 0.45 - alarm.reach * 0.32;
+
+    this.campers.forEach(({ body, mug }, k) => {
+      const sip = sipAt(t + k * 3.7);
+      // One lifts the mug and leans back a little; the other nods along.
+      body.rotation.x = mug ? -sip * 0.09 : nodAt(t + k * 1.9) * 0.13;
+      mug?.rotation.set(-sip * 0.95, -0.35, 0);
+    });
 
     const walk = walkAt(this.plan.walk, t);
     this.walker.position.x = walk.x;
@@ -231,6 +272,21 @@ export function alarmAt(t: number): { lit: boolean; arm: number; reach: number }
   return { lit: false, arm: 0, reach };
 }
 
+const CAMPER_SIZE = 0.88;
+
+/** How high the mug is (0 in the lap, 1 at the mouth): a sip every nine seconds. */
+export function sipAt(t: number): number {
+  const u = ((t % 9) + 9) % 9;
+  const k = Math.min(1, Math.max(0, Math.min(u / 0.9, (2.6 - u) / 0.9)));
+  return k * k * (3 - 2 * k);
+}
+
+/** Two slow nods every seven seconds. */
+export function nodAt(t: number): number {
+  const u = ((t % 7) + 7) % 7;
+  return u < 2.4 ? Math.sin((u / 2.4) * Math.PI * 2) ** 2 : 0;
+}
+
 const WALK = { speed: 0.12, turn: 1.8, size: 1.15 } as const;
 
 /** The sleepwalker, up and down their beat with a slow turn at each end. */
@@ -253,18 +309,31 @@ export function walkAt(
 
 // ---- The tents' light on the floor ----
 
+/** How far a tent's halo reaches past its foot. */
+const HALO = 1.2;
+
 /** A soft round pool per lantern, fading to nothing: added to the floor, so it works without lamps (on `low`). */
 function poolGeometry(plan: HackathonPlan): THREE.BufferGeometry {
   const { tents, den, left, right } = plan;
   const pos: number[] = [];
   const col: number[] = [];
-  const pool = (x: number, z: number, rx: number, rz: number, color: number, k: number) => {
+  /** `inner` is the share of it that is the tent's own foot: from there it fades out. */
+  const pool = (
+    x: number,
+    z: number,
+    rx: number,
+    rz: number,
+    color: number,
+    k: number,
+    inner = 0,
+  ) => {
     const c = new THREE.Color(color).multiplyScalar(k);
-    const rings = 7;
+    const rings = 12;
     const sides = 32;
     const at = (r: number, a: number) => {
       const u = r / rings;
-      const fade = (1 - u) ** 2 * (1 + 2 * u);
+      const v = Math.max(0, (u - inner) / (1 - inner));
+      const fade = (1 - v) ** 2 * (1 + 2 * v);
       const th = (a / sides) * Math.PI * 2;
       return [x + Math.cos(th) * u * rx, z + Math.sin(th) * u * rz, fade] as const;
     };
@@ -278,12 +347,18 @@ function poolGeometry(plan: HackathonPlan): THREE.BufferGeometry {
         }
       }
   };
-  pool(tents.garage.x, tents.garage.z + 1.0, 1.1, 0.75, TENT.garage, 0.21);
-  pool(tents.startup.x, tents.startup.z + 0.9, 1.0, 0.75, TENT.startup, 0.15);
-  pool(tents.bigTech.x - 0.8, tents.bigTech.z + 0.8, 0.9, 0.65, TENT.bigTechLight, 0.2);
-  pool(tents.bigTech.x + 0.9, tents.bigTech.z + 0.8, 0.9, 0.65, TENT.bigTechDark, 0.2);
-  pool(tents.enterprise.x, tents.enterprise.z + 1.0, 1.0, 0.75, TENT.enterprise, 0.21);
-  pool(tents.scaleUp.x, tents.scaleUp.z + 0.6, 1.0, 0.75, TENT.scaleUp, 0.2);
+  /** A soft halo round a foot `w` by `d`. */
+  const halo = (at: { x: number; z: number }, w: number, d: number, color: number, k: number) => {
+    const [rx, rz] = [w / 2 + HALO, d / 2 + HALO];
+    pool(at.x, at.z, rx, rz, color, k, (w / 2 / rx) * 0.9);
+  };
+  halo(tents.garage, 2, 1.8, TENT.garage, 0.2);
+  halo(tents.startup, 1.76, 1.58, TENT.startup, 0.22);
+  const { x, z } = tents.bigTech;
+  halo({ x: x - 0.85, z }, 1.6, 1.8, TENT.bigTechLight, 0.17);
+  halo({ x: x + 0.85, z }, 1.6, 1.8, TENT.bigTechDark, 0.17);
+  halo(tents.enterprise, 1.9, 1.7, TENT.enterprise, 0.21);
+  halo(tents.scaleUp, 1.4, 1.05, TENT.scaleUp, 0.2);
   pool(den.x, den.z + 0.75, 1.0, 0.75, 0xffb866, 0.24);
   // The windows' own light on the floor at each end of the hall.
   pool(left - 3, 0.3, 4, 1.6, 0x5a78c8, 0.12);
