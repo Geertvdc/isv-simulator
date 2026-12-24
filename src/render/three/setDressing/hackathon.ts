@@ -107,7 +107,7 @@ const LAMP = {
   startup: { hot: 0xb79bff, own: TENT.startup, k: [1, 0.95, 0.28] },
   bigLight: { hot: 0xbfe0ff, own: TENT.bigTechLight, k: [0.44, 0.42, 0.15] },
   bigDark: { hot: 0x8ff0a4, own: TENT.bigTechDark, k: [0.66, 0.6, 0.16] },
-  enterprise: { hot: 0xff6455, own: 0xff4a40, k: [0.88, 0.75, 0.3] },
+  enterprise: { hot: 0xff6455, own: 0xff4a40, k: [0.7, 0.58, 0.25] },
 } as const satisfies Record<string, Lamp>;
 
 /** Poles and seams: dark against the lit cloth. */

@@ -208,8 +208,9 @@ export function floorGlowGeometry(plan: FirePlan): THREE.BufferGeometry {
   return painted(pos, col);
 }
 
-/** The pit's dark, before any glow, and the name on it. */
+/** The pit's dark, the ember the screens give it close by, and the name on it. */
 const PIT_DARK = 0x2c1a2a;
+const PIT_EMBER = 0x7a3220;
 const LETTER = 0xffd9a0;
 
 /** Adds one quad, a colour to each corner. */
@@ -391,9 +392,15 @@ export function pitFaceGeometry(plan: FirePlan): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const c = new THREE.Color();
-  pitFaces(plan, (q, _, shade) => {
-    c.setHex(PIT_DARK).multiplyScalar(shade);
-    push(pos, col, q, [c, c, c, c]);
+  const dark = new THREE.Color(PIT_DARK);
+  const ember = new THREE.Color(PIT_EMBER);
+  pitFaces(plan, (q, glow, shade) => {
+    const lit = (g: number) =>
+      dark
+        .clone()
+        .lerp(ember, Math.min(1, 0.15 + g * 1.4))
+        .multiplyScalar(shade);
+    push(pos, col, q, [lit(glow[0]), lit(glow[1]), lit(glow[2]), lit(glow[3])]);
   });
   const h = LETTER_PX / 2;
   const z = plan.pit.y0 + 0.02;
