@@ -55,7 +55,7 @@ Reusable agent workflows live in `.agents/skills/<name>/SKILL.md` (the cross-age
 
 - `ship`: open a PR, wait for CI, rebase-merge into main, pull main.
 - `screenshots`: retake the docs screenshots, check them and commit them.
-- `level-environment`: give one level a hand-built, story-telling world (Room / World / Light agents, critic, second round); the garage was the pilot.
+- `level-environment`: give one level a hand-built, story-telling world round one unmistakable image (parallel builder agents, a critic, a second round, a final rating); 5-3 Monorepo is the model.
 
 ## Working on phases
 
