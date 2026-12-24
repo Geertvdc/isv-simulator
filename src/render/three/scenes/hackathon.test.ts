@@ -180,6 +180,23 @@ describe('hackathonScene', () => {
       }
   });
 
+  it('seats the campers beside the level, whole and clear of the HUD', () => {
+    for (const { x, z } of plan.campers) {
+      expect(x + 0.35 < plan.left || x - 0.35 > plan.right, `${x}`).toBe(true);
+      for (const [dx, y, dz] of [
+        [-0.33, 0, 0.3],
+        [0.33, 0, 0.3],
+        [-0.2, 0.95, 0],
+        [0.2, 0.95, 0],
+      ] as const) {
+        const s = projectPoint(pose, { x: x + dx, y, z: z + dz });
+        expect(s.x).toBeGreaterThan(0);
+        expect(s.x).toBeLessThan(VIEW.w);
+        expect(s.y).toBeLessThan(619);
+      }
+    }
+  });
+
   it('keeps the den and the judges together in the front corner, clear of the HUD', () => {
     for (const piece of [internsDen, denSign, judgesTable, momJudge, trophyCat]) {
       const b = box(pointsOf(piece));

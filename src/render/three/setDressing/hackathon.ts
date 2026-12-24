@@ -44,22 +44,29 @@ export function mix(a: number, c: number, t: number): number {
   return new THREE.Color(a).lerp(new THREE.Color(c), Math.min(1, Math.max(0, t))).getHex();
 }
 
-/** Adds `geometry` with a color of its own per vertex: `color(x, y, z)` in the piece's space. */
+/** The glow layer of the world outside is drawn at 0.55 (`Surroundings`): light that must come out as given is divided by it. */
+const FULL = 1 / 0.55;
+
+/** Adds `geometry` with a color of its own per vertex: `color(x, y, z, normal)` in the piece's space, `gain` times as bright. */
 function shaded(
   b: ModelBuilder,
   geometry: THREE.BufferGeometry,
-  color: (x: number, y: number, z: number) => number,
+  color: (x: number, y: number, z: number, n: V3) => number | THREE.Color,
   layer: 'body' | 'glow' = 'glow',
+  gain = 1,
 ): void {
   const g = geometry.index ? geometry.toNonIndexed() : geometry;
   if (g !== geometry) geometry.dispose();
   // `add` keeps `g` itself (it isn't indexed), so its flat color can be painted over.
   b.add(g, 0, {}, layer);
   const pos = g.getAttribute('position');
+  const nor = g.getAttribute('normal');
   const colors = g.getAttribute('color');
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
-    c.setHex(color(pos.getX(i), pos.getY(i), pos.getZ(i)));
+    c.set(
+      color(pos.getX(i), pos.getY(i), pos.getZ(i), [nor.getX(i), nor.getY(i), nor.getZ(i)]),
+    ).multiplyScalar(gain);
     colors.setXYZ(i, c.r, c.g, c.b);
   }
 }
@@ -72,22 +79,37 @@ function lampLight(cloth: number, light: number, at: V3, reach: number, peak = 0
   };
 }
 
-/**
- * Cloth with a lamp under it: `low` of its light at the foot and in the
- * middle, falling to `high` at the ridge `h` up and dimmer toward the sides
- * `half` out, the hue deepening to `deep` on the way.
- */
-function lantern(light: number, deep: number, h: number, half: number, low: number, high: number) {
-  return (x: number, y: number): number => {
-    const u = Math.min(1, Math.max(0, y / h));
-    const k =
-      (high + (low - high) * (1 - u) ** 1.35) * (1 - 0.3 * Math.min(1, Math.abs(x) / half) ** 2);
-    return new THREE.Color(light)
-      .lerp(new THREE.Color(deep), u * 0.7)
-      .multiplyScalar(k)
-      .getHex();
-  };
+/** A lantern's light: its hot spot, its own color, and how much of each shows (linear), down to the top. */
+interface Lamp {
+  hot: number;
+  own: number;
+  k: readonly [hot: number, own: number, top: number];
 }
+
+/**
+ * Cloth with a lamp behind it, as light and not as paint: the hot spot low in
+ * the middle, the tent's own color round it, dim at the top. `up` runs from 0
+ * at the foot to 1 at the ridge, `out` from 0 in the middle to 1 at the side.
+ */
+function lantern({ hot, own, k }: Lamp, up: number, out: number): THREE.Color {
+  const t = Math.min(1, Math.hypot(Math.max(0, up - 0.16) * 1.15, out * 0.55));
+  const c = new THREE.Color(hot).multiplyScalar(k[0]);
+  const mid = new THREE.Color(own).multiplyScalar(k[1]);
+  const ease = (u: number) => u * u * (3 - 2 * u);
+  if (t < 0.5) return c.lerp(mid, ease(t / 0.5));
+  return mid.lerp(new THREE.Color(own).multiplyScalar(k[2]), ease((t - 0.5) / 0.5));
+}
+
+const LAMP = {
+  garage: { hot: 0xffe08a, own: TENT.garage, k: [0.78, 0.56, 0.14] },
+  /** Its slopes face the camera wide open: less there, or they outshine the fire. */
+  garageSlope: { hot: 0xffe08a, own: TENT.garage, k: [0.42, 0.44, 0.14] },
+  startup: { hot: 0xb79bff, own: TENT.startup, k: [1, 0.95, 0.28] },
+  bigLight: { hot: 0xbfe0ff, own: TENT.bigTechLight, k: [0.44, 0.42, 0.15] },
+  bigDark: { hot: 0x8ff0a4, own: TENT.bigTechDark, k: [0.66, 0.6, 0.16] },
+  enterprise: { hot: 0xff6455, own: 0xff4a40, k: [0.88, 0.75, 0.3] },
+} as const satisfies Record<string, Lamp>;
+
 /** Poles and seams: dark against the lit cloth. */
 const POLE = 0x1a1524;
 
@@ -258,6 +280,18 @@ function stamp(
 
 // ---- The five tents ----
 
+/** The shadows people throw on the cloth. */
+const SHADOW = { garage: 0x3a200a, startup: 0x2a1c58, bigTech: 0x0c3020 } as const;
+
+/** Somebody sitting up with a laptop, as the lamp throws them on the cloth: head, shoulders, the screen. */
+const inSitter = (x: number, y: number) =>
+  Math.hypot(x + 0.1, (y - 0.12) * 0.95) < 0.2 ||
+  (y < -0.02 && y > -0.75 && Math.abs(x + 0.1) < 0.4 - 0.32 * Math.max(0, y + 0.3) ** 0.6) ||
+  (y < -0.22 && y > -0.62 && Math.abs(x - 0.5 - (y + 0.42) * 0.3) < 0.045);
+
+/** The same person without the laptop. */
+const inBust = (x: number, y: number) => x < 0.38 && inSitter(x, y);
+
 export const GARAGE_TENT = { w: 2, h: 1.55, d: 1.8 } as const;
 
 /** Where the garage tent's door is, from its foot: the hand with the empty mug comes out here. */
@@ -271,21 +305,28 @@ export const garageTent: SetPiece = looks([2, 1.8], 1, (b) => {
   const { w, h, d } = GARAGE_TENT;
   const X = w / 2;
   const Z = d / 2;
-  const cloth = lantern(0xffd070, 0xf08430, h, X * 1.6, 0.95, 0.1);
+  const slope = (_x: number, y: number, z: number) =>
+    lantern(LAMP.garageSlope, y / h, Math.abs(z) / Z);
+  const gable = (x: number, y: number) => lantern(LAMP.garage, y / h, Math.abs(x) / X);
   const eave = 0.22;
   for (const s of [-1, 1]) {
     const a: V3 = [s * X, eave, s * Z];
     const c: V3 = [s * X, eave, -s * Z];
-    shaded(b, sheet(a, c, [0, h, -s * Z], [0, h, s * Z]), cloth);
-    shaded(b, sheet([s * X, 0, s * Z], [s * X, 0, -s * Z], c, a), cloth);
-    // Rafters under the canvas, and the guy ropes' pegs.
-    for (const z of [-Z, 0, Z]) bar(b, [s * X, eave, z], [0, h, z], 0.06, 0x2a1c10);
+    shaded(b, sheet(a, c, [0, h, -s * Z], [0, h, s * Z], 16), slope, 'glow', FULL);
+    shaded(b, sheet([s * X, 0, s * Z], [s * X, 0, -s * Z], c, a), slope, 'glow', FULL);
+    // Rafters under the canvas; the middle one on the right is left out for whoever sits there.
+    for (const z of s > 0 ? [-Z, Z] : [-Z, 0, Z])
+      bar(b, [s * X, eave, z], [0, h, z], 0.06, 0x2a1c10);
   }
   bar(b, [0, h, -Z - 0.05], [0, h, Z + 0.08], 0.09, 0x2a1c10);
   // The gable, with the open door in it.
-  const gable = lantern(0xffd070, 0xf08430, h, X * 1.6, 0.95, 0.1);
-  shaded(b, sheet([-X, 0, Z], [X, 0, Z], [X, eave, Z], [-X, eave, Z]), gable);
-  shaded(b, sheet([-X, eave, Z], [X, eave, Z], [0, h, Z], [0, h, Z], 10), gable);
+  shaded(b, sheet([-X, 0, Z], [X, 0, Z], [X, eave, Z], [-X, eave, Z]), gable, 'glow', FULL);
+  shaded(b, sheet([-X, eave, Z], [X, eave, Z], [0, h, Z], [0, h, Z], 10), gable, 'glow', FULL);
+  // Somebody sits inside: their shadow on the right slope, upright on screen.
+  const n = new THREE.Vector3(h - eave, X, 0).normalize();
+  const ridge = new THREE.Vector3(0, h, 0);
+  const seat = new THREE.Vector3(0.5, eave + ((h - eave) * (X - 0.5)) / X, -0.1);
+  print(b, castOnPlane(seat, ridge, n), inBust, 0.5, SHADOW.garage, 'glow', 0.02);
   // The roll-up door: its frame, the light under it, five slats and a handle.
   const dw = 0.96;
   const dh = 0.78;
@@ -312,18 +353,12 @@ export const garageTent: SetPiece = looks([2, 1.8], 1, (b) => {
 
 export const STARTUP_TENT = { w: 1.76, h: 1.28, d: 1.58 } as const;
 
-/** Somebody sitting up with a laptop, as the lamp throws them on the cloth: head, shoulders, the screen. */
-const inSitter = (x: number, y: number) =>
-  Math.hypot(x + 0.1, (y - 0.12) * 0.95) < 0.2 ||
-  (y < -0.02 && y > -0.75 && Math.abs(x + 0.1) < 0.4 - 0.32 * Math.max(0, y + 0.3) ** 0.6) ||
-  (y < -0.22 && y > -0.62 && Math.abs(x - 0.5 - (y + 0.42) * 0.3) < 0.045);
-
 /** The startup's: a dome lit violet, dark poles, a strip of LED wall with `YOTTA` across it, somebody still at it inside. */
 export const startupTent: SetPiece = looks([1.76, 1.58], 1, (b) => {
   const s: Dome = { a: STARTUP_TENT.w / 2, h: STARTUP_TENT.h, d: STARTUP_TENT.d / 2 };
-  shaded(b, domeSkin(s), lantern(0xb08cff, 0x7a40ff, s.h, s.a * 1.4, 1, 0.24));
+  shaded(b, domeSkin(s), (x, y) => lantern(LAMP.startup, y / s.h, Math.abs(x) / s.a), 'glow', FULL);
   for (const t of [Math.PI / 3.4, -Math.PI / 3.4]) rib(b, s, t, 0.024, POLE, 'body');
-  print(b, s, inSitter, 0.42, 0.02, 0.27, 0x2a1c58, 'glow');
+  print(b, castOnDome(s, 0.02, 0.27), inSitter, 0.42, SHADOW.startup, 'glow');
   // The strip of LED wall: a dark band round the front, its pixels lit.
   b.add(onSkin(s, -0.66, 0.66, 0.5, 0.84, 0.035, 14), 0x0d0a18, {});
   stamp(b, s, word('YOTTA', 0.063, 0.052), 0.061, 0.049, 0, 0.67, 0xe6dcff, 'glow', 0.05);
@@ -351,40 +386,55 @@ const inPrompt = (x: number, y: number) =>
 const LOOK = new THREE.Vector3(0, -Math.sin(0.8727), -Math.cos(0.8727));
 const UP = new THREE.Vector3(0, Math.cos(0.8727), -Math.sin(0.8727));
 
-/** Where (x, y) on screen from the point `c` lands on a dome's skin, `out` off it: prints stay undistorted. */
-function castOnDome(s: Dome, c: THREE.Vector3, x: number, y: number, out: number): V3 {
+/** Where (x, y) on screen, from a middle, lands on a cloth, `out` off it. */
+type Cast = (x: number, y: number, out: number) => V3;
+
+/** Casts from the screen onto a dome's front, round (cx, cy) on it: prints stay undistorted. */
+function castOnDome(s: Dome, cx: number, cy: number): Cast {
+  const c = new THREE.Vector3(...onDome(s, cx, cy).at);
   const size = new THREE.Vector3(s.a, s.h, s.d);
-  const from = c
-    .clone()
-    .addScaledVector(UP, y)
-    .setX(c.x + x);
-  const o = from.clone().divide(size);
-  const v = LOOK.clone().divide(size);
-  const a = v.dot(v);
-  const h = o.dot(v);
-  const t = (-h - Math.sqrt(Math.max(0, h * h - a * (o.dot(o) - 1)))) / a;
-  const p = from.addScaledVector(LOOK, t);
-  const n = p.clone().divide(size).divide(size).normalize();
-  p.addScaledVector(n, out);
-  return [p.x, p.y, p.z];
+  return (x, y, out) => {
+    const from = c
+      .clone()
+      .addScaledVector(UP, y)
+      .setX(c.x + x);
+    const o = from.clone().divide(size);
+    const v = LOOK.clone().divide(size);
+    const a = v.dot(v);
+    const h = o.dot(v);
+    const t = (-h - Math.sqrt(Math.max(0, h * h - a * (o.dot(o) - 1)))) / a;
+    const p = from.addScaledVector(LOOK, t);
+    const n = p.clone().divide(size).divide(size).normalize();
+    p.addScaledVector(n, out);
+    return [p.x, p.y, p.z];
+  };
 }
 
-/** Prints a shape on a dome's front, `size` high round (cx, cy), in cells too small to see. */
+/** The same onto a flat cloth through `on` with normal `n`, round the point `c`. */
+function castOnPlane(c: THREE.Vector3, on: THREE.Vector3, n: THREE.Vector3): Cast {
+  return (x, y, out) => {
+    const p = c
+      .clone()
+      .addScaledVector(UP, y)
+      .setX(c.x + x);
+    p.addScaledVector(LOOK, on.clone().sub(p).dot(n) / LOOK.dot(n)).addScaledVector(n, out);
+    return [p.x, p.y, p.z];
+  };
+}
+
+/** Prints a shape on a cloth, `size` high, in cells too small to see. */
 function print(
   b: ModelBuilder,
-  s: Dome,
+  cast: Cast,
   inside: (x: number, y: number) => boolean,
   size: number,
-  cx: number,
-  cy: number,
   color: number,
   layer: 'body' | 'glow',
   out = 0.03,
 ): void {
   const n = 40;
   const step = 1.5 / n;
-  const c = new THREE.Vector3(...onDome(s, cx, cy).at);
-  const at = (x: number, y: number) => castOnDome(s, c, x * size, y * size, out);
+  const at = (x: number, y: number) => cast(x * size, y * size, out);
   for (let j = 0; j < n; j++) {
     const y0 = -0.75 + j * step;
     for (let i = 0; i < n; i++) {
@@ -407,16 +457,10 @@ function print(
 export const bigTechTent: SetPiece = looks([3.3, 1.84], 1, (b) => {
   const s: Dome = { a: BIG_TENT.w / 2, h: BIG_TENT.h, d: BIG_TENT.d / 2 };
   // SphereGeometry turns from −x round by +z: the halves meet in the plane x = 0.
-  shaded(
-    b,
-    domeSkin(s, -Math.PI / 2, Math.PI),
-    lantern(0xa8d4ff, 0x64a0ff, s.h, s.a * 1.4, 0.85, 0.16),
-  );
-  shaded(
-    b,
-    domeSkin(s, Math.PI / 2, Math.PI),
-    lantern(0x8ae89c, 0x3c9a5c, s.h, s.a * 1.4, 1, 0.12),
-  );
+  const half = (lamp: Lamp) => (x: number, y: number) =>
+    lantern(lamp, y / s.h, Math.abs(Math.abs(x) - 0.6) / (s.a - 0.6));
+  shaded(b, domeSkin(s, -Math.PI / 2, Math.PI), half(LAMP.bigLight), 'glow', FULL);
+  shaded(b, domeSkin(s, Math.PI / 2, Math.PI), half(LAMP.bigDark), 'glow', FULL);
   for (const t of [-1, 1]) rib(b, s, (t * Math.PI) / 3.2, 0.026, POLE, 'body');
   // The zip: a dark tape over the top, big teeth in turns, the slider with its tag near the foot.
   const teeth = 21;
@@ -437,9 +481,11 @@ export const bigTechTent: SetPiece = looks([3.3, 1.84], 1, (b) => {
   const tag = onDome(s, 0, 0.94, 0.13);
   b.box(0.14, 0.3, 0.05, 0xf0c860, tag, 0.02);
   // The logos, one a half.
-  print(b, s, inBubble, 0.78, -0.72, 1.36, 0x1f58c4, 'glow');
-  print(b, s, inDots, 0.78, -0.72, 1.36, 0xf2f6ff, 'glow', 0.045);
-  print(b, s, inPrompt, 0.74, 0.68, 1.38, 0xa8f8b4, 'glow');
+  print(b, castOnDome(s, -0.7, 1.42), inBubble, 0.72, 0x174cb4, 'glow');
+  print(b, castOnDome(s, -0.7, 1.42), inDots, 0.72, 0xf2f6ff, 'glow', 0.045);
+  print(b, castOnDome(s, 0.66, 1.66), inPrompt, 0.62, 0xe2ffe6, 'glow');
+  // Somebody up late in the dark half.
+  print(b, castOnDome(s, 0.5, 0.82), inSitter, 0.62, SHADOW.bigTech, 'glow');
 });
 
 export const ENTERPRISE_TENT = { w: 1.9, h: 1.45, d: 1.7 } as const;
@@ -465,7 +511,9 @@ export const enterpriseTent: SetPiece = looks([1.9, 1.7], 1, (b) => {
   shaded(
     b,
     sheet([-X, 0, -Z + 0.02], [X, 0, -Z + 0.02], [X, h, -Z + 0.02], [-X, h, -Z + 0.02]),
-    lantern(0xff6a70, 0xd02c44, h, X * 1.4, 0.95, 0.16),
+    (x, y) => lantern(LAMP.enterprise, y / h, Math.abs(x) / X),
+    'glow',
+    FULL,
   );
   for (const s of [-1, 1]) {
     b.pane(0.02, h, d, 0xffb0a8, { at: [s * X, h / 2, 0] });
@@ -529,9 +577,26 @@ export const scaleUpTent: SetPiece = looks([1.46, 1.1], 1, (b) => {
       z - u * sin + n * cos,
     ];
     const rot: V3 = [0, turn, 0];
-    b.box(w, high, d, BOX[k] ?? BOX[0], { at: on(0, high / 2, 0), rot }, 0.012);
+    // Cardboard that catches the light: bright along the gaps, brown between them; the top box dark on top.
+    const box = new THREE.BoxGeometry(w, high, d, 10, 6, 8).rotateY(turn);
+    const [bx, by, bz] = on(0, high / 2, 0);
+    const card = new THREE.Color(BOX[k] ?? BOX[0]).multiplyScalar(0.5);
+    const glow = new THREE.Color(AMBER).multiplyScalar(0.64);
+    const last = k === pile.length - 1;
+    shaded(
+      b,
+      box.translate(bx, by, bz),
+      (_x, py, _z, face) => {
+        const v = (py - y) / high;
+        const near = last ? 1 - v : Math.max(1 - v, v);
+        const spill = face[1] > 0.5 ? (last ? 0 : 0.5) : Math.max(0, near * 2 - 1) ** 2.5;
+        return card.clone().lerp(glow, spill * 0.85);
+      },
+      'glow',
+      FULL,
+    );
     // The lamp's light in the gap under it.
-    lit(b, w - 0.05, gap, d - 0.03, AMBER, on(0, -gap / 2, 0), rot);
+    lit(b, w - 0.05, gap, d - 0.03, 0xffd08a, on(0, -gap / 2, 0), rot);
     const side = k % 2 ? -1 : 1;
     lit(b, 0.24, 0.075, 0.012, AMBER, on(side * 0.3, high / 2, d / 2 + 0.004), rot);
     if (k < pile.length - 1) {
@@ -654,6 +719,86 @@ export function walkerLegModel(): Model {
   const b = new ModelBuilder();
   bar(b, [0, 0, 0], [0, -0.26, 0], 0.11, 0x7f92bd);
   b.sphere(0.07, 0xb98aa0, { at: [0, -0.28, 0.03] }, [0.9, 0.6, 1.4]);
+  return b.build();
+}
+
+// ---- Two who are still up ----
+
+/** The fire's light on whoever faces it. */
+const RIM = 0xff9a4a;
+
+/** Their look: a blanket each, greyed like everyone outside. */
+const CAMPERS = [
+  { blanket: 0x7d6a9c, hair: 0x4a352c, skin: 0xb99c88, roll: 0x4c7078 },
+  { blanket: 0x5f8088, hair: 0x7a6248, skin: 0x8a6c5a, roll: 0x7a5468 },
+] as const;
+
+/**
+ * Someone awake at the fire, sitting on a rolled-up sleeping bag in a
+ * blanket, facing +z where the fire is: its light on their front is painted
+ * on, so it shows without a lamp. About 0.95 high, the foot at the origin.
+ * Their mug arm is `camperMugModel`.
+ */
+export function camperModel(look: 0 | 1): Model {
+  const { blanket, hair, skin, roll } = CAMPERS[look];
+  const b = new ModelBuilder();
+  const part = (g: THREE.BufferGeometry, color: number, at: V3, edge = 0.75) => {
+    const base = new THREE.Color(color);
+    const rim = new THREE.Color(RIM);
+    shaded(b, g.translate(...at), (_x, _y, _z, n) => {
+      const k = 0.3 + 0.24 * Math.max(0, n[1]);
+      return base
+        .clone()
+        .multiplyScalar(k)
+        .lerp(rim, edge * Math.max(0, (n[2] - 0.3) / 0.7) ** 2);
+    });
+  };
+  part(
+    new THREE.CylinderGeometry(0.17, 0.17, 0.74, 16).rotateZ(Math.PI / 2),
+    roll,
+    [0, 0.17, -0.1],
+  );
+  for (const x of [-0.24, 0.24])
+    part(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16).rotateZ(Math.PI / 2), 0xc8c4d4, [
+      x,
+      0.17,
+      -0.1,
+    ]);
+  // The blanket: round shoulders, falling over the knees to the floor.
+  const shape = [
+    [0.36, 0.0],
+    [0.35, 0.18],
+    [0.31, 0.36],
+    [0.26, 0.52],
+    [0.17, 0.62],
+    [0.05, 0.66],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  part(new THREE.LatheGeometry(shape, 24).scale(0.92, 1, 1), blanket, [0, 0.03, 0.06]);
+  part(new THREE.SphereGeometry(0.18, 16, 12).scale(1.35, 0.8, 1), blanket, [0, 0.25, 0.26]);
+  for (const s of [-1, 1])
+    part(new THREE.SphereGeometry(0.075, 12, 8).scale(1, 0.8, 1.5), 0xb4b0c4, [
+      s * 0.12,
+      0.06,
+      0.46,
+    ]);
+  part(new THREE.SphereGeometry(0.175, 18, 14), skin, [0, 0.82, 0.08], 0.5);
+  part(new THREE.SphereGeometry(0.186, 18, 14).scale(1.04, 0.95, 1), hair, [0, 0.88, 0.02], 0.3);
+  if (look === 0) part(new THREE.SphereGeometry(0.085, 12, 10), hair, [0, 1.05, -0.03], 0.3);
+  return b.build();
+}
+
+/** A forearm with a mug, its elbow at the origin, reaching along +z. */
+export function camperMugModel(): Model {
+  const b = new ModelBuilder();
+  const arm = new THREE.CapsuleGeometry(0.06, 0.2, 4, 10).rotateX(Math.PI / 2);
+  shaded(b, arm.translate(0, 0, 0.12), (_x, _y, _z, n) =>
+    mix(0x3e3552, RIM, 0.6 * Math.max(0, n[2])),
+  );
+  shaded(
+    b,
+    new THREE.CylinderGeometry(0.085, 0.075, 0.16, 14).translate(0, 0.04, 0.3),
+    (_x, _y, _z, n) => mix(0x9a98a8, 0xffc890, Math.max(0, n[2])),
+  );
   return b.build();
 }
 
