@@ -88,12 +88,31 @@ describe('campout room', () => {
   });
 
   it('keeps the front low', () => {
-    for (const key of ['demoStage', 'inlay:plan', 'top:cushions'])
+    for (const key of ['demoSign', 'inlay:plan'])
       for (const b of boxes(key)) {
         expect(boxes(key).length).toBeGreaterThan(0);
         expect(b.max.y).toBeLessThan(FRONT_WALL_HEIGHT + 0.4);
       }
-    for (const b of boxes('demoStage')) expect(b.max.y).toBeLessThan(0.4);
+    for (const b of boxes('demoSign')) expect(b.max.y).toBeLessThan(0.4);
+  });
+
+  it('gives the fort front walls that stand well over the quilt', () => {
+    const low = plan.runs.flatMap((r, k) => (r.zone === 'fort' && r.low ? [k] : []));
+    expect(low.length).toBeGreaterThan(0);
+    for (const k of low)
+      for (const b of boxes(`run:${k}`)) {
+        expect(b.max.y).toBeGreaterThan(0.33);
+        expect(b.max.y).toBeLessThan(STATION_HEIGHT);
+      }
+  });
+
+  it('keeps the servers inside the wall they stand in', () => {
+    const [box] = boxes('servers');
+    const at = plan.servers;
+    expect(box && at).toBeTruthy();
+    if (!box || !at) return;
+    expect(box.min.x).toBeGreaterThanOrEqual(at[0] - 0.5);
+    expect(box.max.x).toBeLessThanOrEqual(at[0] + 0.5);
   });
 
   it('makes one pool of the wide counter, its boards at station height', () => {

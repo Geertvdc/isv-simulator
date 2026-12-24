@@ -12,8 +12,7 @@ import {
   campFloorModel,
   campPlanModel,
   campWallModel,
-  demoMatModel,
-  demoStageModel,
+  demoSignModel,
   elevatorSignModel,
   ideaCardModel,
   polesModel,
@@ -23,7 +22,7 @@ import {
   stringLightsModel,
 } from '../roomModels/campout';
 import { noModel } from '../roomModels/twinTowers';
-import { cushionHeap, floorLamp, serverBank } from '../setDressing/campoutWallTops';
+import { floorLamp, serverBank } from '../setDressing/campoutWallTops';
 import { type CampoutRoom, campoutRoom } from './campoutRoom';
 import type { RoomDressing } from './types';
 
@@ -61,6 +60,7 @@ export const CAMPOUT_ROOM: RoomDressing<CampoutRoom> = {
   },
   counter: campCounter,
   wet: POOL_BLUE,
+  wetJoined: true,
   drops: bonfireDrops,
   conveyor: BONFIRE_CONVEYOR,
   movingTiles: bonfireWalls,
@@ -78,16 +78,14 @@ export const CAMPOUT_ROOM: RoomDressing<CampoutRoom> = {
     plan.runs.forEach((run, k) => {
       world(`run:${k}`, () => campWallModel(run, plan.poles, hallX));
     });
-    if (plan.poles.length > 0) world('poles', () => polesModel(plan.poles, plan.doorPoles));
-    const { lights, heap, lamp, bulb, planCap, demo, servers } = plan;
+    if (plan.poles.length > 0) world('poles', () => polesModel(plan.poles));
+    const { lights, lamp, bulb, planCap, demo, servers } = plan;
     if (lights) world('stringLights', () => stringLightsModel(lights));
     const top = (key: string, [x, y]: readonly [number, number], h: number, model: () => Model) => {
       place(key, model, { at: gridToWorld(x, y, h + TOP_LIFT), yaw: 0 });
     };
-    if (heap) top('top:cushions', heap, FRONT_WALL_HEIGHT, cushionHeap);
     if (lamp) top('top:lamp', lamp, WALL_HEIGHT - 0.1, floorLamp);
-    if (servers)
-      place('servers', serverBank, { at: gridToWorld(servers[0] + 0.18, servers[1]), yaw: 0 });
+    if (servers) place('servers', serverBank, { at: gridToWorld(servers[0], servers[1]), yaw: 0 });
     if (bulb) top('top:bulb', [bulb[0], bulb[1] + 0.36], WALL_HEIGHT, bulbModel);
     plan.cards.forEach(([x, y], k) => {
       place(`ideaCard:${k}`, () => ideaCardModel(k), { at: gridToWorld(x, y), yaw: 0 });
@@ -96,11 +94,11 @@ export const CAMPOUT_ROOM: RoomDressing<CampoutRoom> = {
       top('inlay:plan', [planCap.x0, planCap.y], FRONT_WALL_HEIGHT, () =>
         campPlanModel(planCap.x1 - planCap.x0),
       );
-    if (demo) {
-      const [w, x] = [demo.x1 - demo.x0 + 1, (demo.x0 + demo.x1) / 2];
-      place('demoStage', () => demoStageModel(w), { at: gridToWorld(x, demo.y + 0.5), yaw: 0 });
-      place('floorGraphic:demo', () => demoMatModel(w), { at: gridToWorld(x, demo.y - 1), yaw: 0 });
-    }
+    if (demo)
+      place('demoSign', demoSignModel, {
+        at: gridToWorld((demo.x0 + demo.x1) / 2, demo.y + 0.5),
+        yaw: 0,
+      });
     for (const p of plan.pools)
       place(`pool:${p.x1 - p.x0}`, () => poolModel(p.x1 - p.x0 + 1), {
         at: gridToWorld((p.x0 + p.x1) / 2, p.y),

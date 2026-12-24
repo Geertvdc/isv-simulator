@@ -41,13 +41,11 @@ export interface CampoutRoom extends RoomPlan {
   boards: Piece[];
   quilt: Piece[];
   serverTiles: Piece[];
-  /** Frame poles under the fort's blankets (hidden but for their knobs), and the free ones at its doorways. */
+  /** Frame poles under the fort's blankets (hidden but for their knobs). */
   poles: Pt[];
-  doorPoles: Pt[];
   /** The string lights along the fort's back wall: from x0 to x1 at row y. */
   lights: { x0: number; x1: number; y: number; poles: number[] } | null;
-  /** Where the big cushions are piled up on the fort's front wall, and the floor lamp on its outer wall. */
-  heap: Pt | null;
+  /** The floor lamp on the fort's outer wall. */
   lamp: Pt | null;
   /** The light bulb beside the inbox, on the back wall's cap. */
   bulb: Pt | null;
@@ -75,9 +73,7 @@ const EMPTY: CampoutRoom = {
   quilt: [],
   serverTiles: [],
   poles: [],
-  doorPoles: [],
   lights: null,
-  heap: null,
   lamp: null,
   bulb: null,
   cards: [],
@@ -134,6 +130,9 @@ function connected(tiles: readonly GridPoint[]): GridPoint[][] {
   }
   return out;
 }
+
+/** How long the plan's board is at most. */
+const PLAN_L = 3.85;
 
 /** How wide the hall's boards are, and about how long. */
 export const BOARD_W = 0.5;
@@ -286,26 +285,6 @@ export function campoutRoom(map: LevelMap): CampoutRoom {
           ]);
       });
   }
-  // Both sides of the fort's doorways get a pole of their own where the wall there is low.
-  const doorPoles: Pt[] = [];
-  const doorSide = (x: number, y: number, at: Pt) => {
-    if (lowWall(map, x, y)) doorPoles.push(at);
-  };
-  for (let y = 1; y < spans.fortFront; y++)
-    if (getTile(map, spans.fortEdge, y) === 'floor') {
-      doorSide(spans.fortEdge, y - 1, [spans.fortEdge, y - 0.6]);
-      doorSide(spans.fortEdge, y + 1, [spans.fortEdge, y + 0.6]);
-    }
-  for (let x = 1; x < spans.fortEdge; x++)
-    if (getTile(map, x, spans.fortFront) === 'floor') {
-      doorSide(x - 1, spans.fortFront, [x - 0.6, spans.fortFront]);
-      doorSide(x + 1, spans.fortFront, [x + 0.6, spans.fortFront]);
-    }
-
-  const lowFort = runs
-    .filter((r) => r.zone === 'fort' && r.low)
-    .sort((a, b) => b.tiles.length - a.tiles.length)[0];
-  const heapTile = lowFort && lowFort.tiles.length >= 3 ? lowFort.tiles[1] : undefined;
   const outer = walls.filter((w) => w.x === 0 && zoneOf(w) === 'fort' && !lowWall(map, 0, w.y));
   const lampTile = outer[outer.length - 1];
 
@@ -331,7 +310,11 @@ export function campoutRoom(map: LevelMap): CampoutRoom {
   if (demo) {
     let x = demo.x1;
     while (isWall(map, x + 1, demo.y)) x++;
-    if (x - demo.x1 >= 3) planCap = { x0: demo.x1 + HALF + 0.12, x1: x + HALF - 0.12, y: demo.y };
+    if (x - demo.x1 >= 3) {
+      const middle = (demo.x1 + x) / 2 + HALF;
+      const l = Math.min(PLAN_L, x - demo.x1 - 0.2);
+      planCap = { x0: middle - l / 2, x1: middle + l / 2, y: demo.y };
+    }
   }
 
   const pools: CampoutRoom['pools'] = [];
@@ -380,9 +363,7 @@ export function campoutRoom(map: LevelMap): CampoutRoom {
     quilt: fortQuilt(spans),
     serverTiles: serverFloor(map, spans),
     poles,
-    doorPoles,
     lights,
-    heap: heapTile ? [heapTile.x, heapTile.y] : null,
     lamp: lampTile ? [lampTile.x, lampTile.y] : null,
     bulb,
     cards,
