@@ -4,22 +4,34 @@ import type { LevelMap } from '../../../sim/level';
 import type { GameState } from '../../../sim/state';
 import { fireWave } from '../WorldFx';
 import { AMBIENT_KEY, LOW_OPACITY_KEY, dayClock } from '../atmosphere';
-import { GLOW_BOOST_KEY } from '../kit';
 import type { CampusLook } from '../rooms/types';
 import { disposeTree } from '../stage';
 import { CELL_H, CELL_W, FRAME_TICKS, SWITCH_TICKS, asideAt, pixelAt, playingAt } from './flames';
 import { HALL, nightAt } from './levels';
-import { coreGeometry, floorGlowGeometry, screensGeometry, wallGlowGeometry } from './models';
+import {
+  coreGeometry,
+  floorGlowGeometry,
+  pitFaceGeometry,
+  screensGeometry,
+  wallGlowGeometry,
+} from './models';
 import { type FirePlan, HERO, SPARKS, firePlan, shareAt, sparkAt } from './plan';
 
 /** The glow lies over the floor and its boards, under the puddles. */
 const GLOW_Y = 0.008;
-/** The screens over white, enough to bloom at the core and not so much that orange goes yellow. */
-const SCREEN_BOOST = 1.14;
+/** The level's exposure (1.66) comes on top of this off `low`: any more and orange goes cream. */
+const SCREEN_BOOST = 0.95;
+const BLUE_BOOST = 1.14;
 /** What the fire's glow takes out of the boards' own colour at the pit's edge (red, green, blue), and what the blue one does. */
-const FIRE_TAKES = 0x30a4d4;
-const FIRE_TAKES_AT_DAWN = 0x84bcdc;
+const FIRE_TAKES = 0x1484c4;
+const FIRE_TAKES_AT_DAWN = 0x5090c0;
 const BLUE_TAKES = 0xbc8c00;
+/** The pool on the boards: amber, clearer than the fire's own orange. */
+const AMBER = 0xffa640;
+/** The pit's faces against the level's exposure, off `low`. */
+const PIT_SHARE = 0.62;
+/** How much more of the blue glow than of the orange one the pit's faces take. */
+const BLUE_PIT = 15;
 /** How much the glow follows `fireWave`. */
 const FLICKER = 0.05;
 /** The moment of the video `low` stands still at. */
@@ -42,7 +54,10 @@ class Fire implements CampusLook {
   private readonly probe = new THREE.Object3D();
   private readonly pixels: Uint8Array;
   private readonly texture: THREE.DataTexture;
+  private readonly screens: THREE.MeshBasicMaterial;
   private readonly core: THREE.MeshBasicMaterial;
+  private readonly pit: THREE.MeshBasicMaterial;
+  private readonly walls: THREE.MeshBasicMaterial;
   private readonly glows: THREE.MeshBasicMaterial[] = [];
   private readonly shades: THREE.MeshBasicMaterial[] = [];
   private readonly sparks: THREE.InstancedMesh;
@@ -66,10 +81,8 @@ class Fire implements CampusLook {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.magFilter = THREE.NearestFilter;
     this.texture.minFilter = THREE.NearestFilter;
-    const screens = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false });
-    screens.color.setScalar(SCREEN_BOOST);
-    screens.userData[GLOW_BOOST_KEY] = SCREEN_BOOST;
-    this.group.add(new THREE.Mesh(screensGeometry(plan), screens));
+    this.screens = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false });
+    this.group.add(new THREE.Mesh(screensGeometry(plan), this.screens));
 
     this.core = new THREE.MeshBasicMaterial({ toneMapped: false });
     this.group.add(new THREE.Mesh(coreGeometry(plan), this.core));
@@ -101,7 +114,17 @@ class Fire implements CampusLook {
       mesh.renderOrder = k - 3;
       this.group.add(mesh);
     });
-    this.group.add(new THREE.Mesh(wallGlowGeometry(plan), this.glow({ high: 0.6, low: 0.55 })));
+    this.pit = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    this.group.add(new THREE.Mesh(pitFaceGeometry(plan), this.pit));
+    this.walls = this.glow({ high: 0.07, low: 0.12 });
+    const walls = new THREE.Mesh(wallGlowGeometry(plan), this.walls);
+    // A hair toward the camera, off the faces it lies on.
+    walls.position.set(0, 0.002, 0.003);
+    this.group.add(walls);
 
     this.sparks = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-0.87),
@@ -146,8 +169,11 @@ class Fire implements CampusLook {
     // Blue shows less on brown boards than orange does: it takes more.
     const night = nightAt(dayClock(state, true));
     const glow = strength * shareAt(night) * (blue ? 1.4 : 1);
-    for (const m of this.glows)
-      m.color.setHex(blue ? HALL.bluescreen : HALL.fire).multiplyScalar(glow);
+    for (const m of this.glows) m.color.setHex(blue ? HALL.bluescreen : AMBER).multiplyScalar(glow);
+    this.screens.color.setScalar(moving ? (blue ? BLUE_BOOST : SCREEN_BOOST) : 1);
+    // The pit stays dark against the screens; in an outage the blue fills it.
+    if (blue) this.walls.color.multiplyScalar(BLUE_PIT);
+    this.pit.color.setHex(blue ? 0xa8bcff : 0xffffff).multiplyScalar(moving ? PIT_SHARE : 1);
     // The sunrise lights the boards too, so the fire's pool takes more out of them then.
     const day = Math.min(1, Math.max(0, night - 1));
     for (const m of this.shades)

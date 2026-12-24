@@ -11,7 +11,7 @@ import { atmosphereFor, dayLight } from '../atmosphere';
 import { BONFIRE_CONVEYOR, bonfireDrops } from './drops';
 import { CELL_H, CELL_W, SWITCH_TICKS, asideAt, pixelAt, playingAt } from './flames';
 import { FIRE_TOP, PIT_FLOOR_Y, hallSpans } from './levels';
-import { beltKind, lettersModel, monitorMatrix, pileModel, screensGeometry } from './models';
+import { beltKind, lettersBox, monitorMatrix, pileModel, screensGeometry } from './models';
 import { FOLD_TICKS, LEAF, LEAVES, STACK, SWING, laneShut, leavesAt, shutBy } from './motion';
 import { GLOW_REACH, HERO, SPARKS, firePlan, glowAt, shareAt, sparkAt } from './plan';
 
@@ -39,9 +39,9 @@ describe('the bonfire', () => {
     expect(firePlan(map)).toEqual(plan);
     const keys: string[] = [];
     bonfireDrops(map, (key) => keys.push(key));
-    expect(keys).toEqual(['bonfire:pit', 'bonfire:pile', 'bonfire:letters']);
+    expect(keys).toEqual(['bonfire:pit', 'bonfire:pile']);
     bonfireDrops(GARAGE.map, (key) => keys.push(key));
-    expect(keys).toHaveLength(3);
+    expect(keys).toHaveLength(2);
   });
 
   it('is a pile of 14 to 20 monitors with the biggest in the middle', () => {
@@ -96,12 +96,11 @@ describe('the bonfire', () => {
   });
 
   it('leaves the name on the belt clear of its tip', () => {
-    let right = -Infinity;
-    for (const v of all(lettersModel(plan))) right = Math.max(right, projectPoint(pose, v).x);
-    const low = projectPoint(pose, { x: 10, y: 0.25, z: plan.pit.y0 }).y;
+    const { x1, y0, z } = lettersBox(plan);
+    const foot = projectPoint(pose, { x: x1, y: y0, z });
     for (const v of pile) {
       const p = projectPoint(pose, v);
-      if (p.y < low) expect(p.x).toBeGreaterThan(right);
+      if (p.x < foot.x) expect(p.y).toBeGreaterThan(foot.y);
     }
   });
 
@@ -118,7 +117,8 @@ describe('the bonfire', () => {
       for (let tick = 0; tick < 400; tick += 7) {
         const s = sparkAt(i, tick);
         expect(s.z).toBeLessThan(0);
-        expect(Math.abs(s.x)).toBeLessThan(0.6);
+        expect(s.x).toBeGreaterThan(0.1);
+        expect(s.x).toBeLessThan(0.8);
         expect(s.s).toBeGreaterThanOrEqual(0);
       }
   });
@@ -154,7 +154,7 @@ describe('the video of a fire', () => {
     }
   });
 
-  it('stays orange: a small pale core at the foot, a dark ember behind the tips', () => {
+  it('burns in bands: white-hot at the foot, orange, red tips on near-black', () => {
     let [orange, pale, dark, all] = [0, 0, 0, 0];
     plan.monitors.forEach((m, cell) => {
       for (let tick = 0; tick < 600; tick += 60)
@@ -169,9 +169,9 @@ describe('the video of a fire', () => {
             else if (r < 0x80) dark++;
           }
     });
-    expect(orange / all).toBeGreaterThan(0.5);
-    expect(pale / all).toBeGreaterThan(0.05);
-    expect(pale / all).toBeLessThan(0.16);
+    expect(orange / all).toBeGreaterThan(0.25);
+    expect(pale / all).toBeGreaterThan(0.2);
+    expect(pale / all).toBeLessThan(0.4);
     expect(dark / all).toBeGreaterThan(0.06);
   });
 
@@ -209,7 +209,7 @@ describe('the glow', () => {
   it('pales a little at sunrise, as the light does', () => {
     const light = dayLight(atmosphereFor('hackathon'), { from: 3, to: 3, t: 0 });
     expect(shareAt(2)).toBeCloseTo(light.fire);
-    expect([shareAt(0), shareAt(1), shareAt(2)]).toEqual([1, 1, 0.8]);
+    expect([shareAt(0), shareAt(1), shareAt(2)]).toEqual([1, 1, 0.72]);
   });
 });
 

@@ -12,10 +12,10 @@ import { type FirePlan, GLOW_REACH, type Monitor, PIT_STEPS, glowAt } from './pl
 type V3 = [number, number, number];
 type Quad = readonly [V3, V3, V3, V3];
 
-/** Darker than life: the fire's light stands in the middle of them. */
-const SHELL = [0x9c8250, 0x766c5e, 0x24272d] as const;
+/** Cool and dark, so each screen is a bright rectangle in a dark frame. */
+const SHELL = [0x565860, 0x3e424e, 0x202329, 0x7c6844] as const;
 const BRONZE = 0xa8743c;
-const CARPET = 0x2c2624;
+const CARPET = 0x2a1a22;
 const BLACK = 0x14161b;
 const CABLE = 0x1c1d22;
 
@@ -140,14 +140,14 @@ export function coreGeometry(plan: FirePlan): THREE.BufferGeometry {
 
 // ---- The pit ----
 
-/** MONOLITH's sunken collaboration pit: carpeted steps down all round, a bronze edge round the top, a low rail in front. */
+/** MONOLITH's sunken collaboration pit: carpeted steps down all round (their faces are `pitFaceGeometry`'s), a low bronze rail in front. */
 export function pitModel(plan: FirePlan): Model {
   const b = new ModelBuilder();
   const { x0, x1, y0, y1 } = plan.pit;
   const { x, z } = plan.middle;
   const box = (w: number, h: number, d: number, c: number, at: V3) => b.box(w, h, d, c, { at }, 0);
   /** A ring of treads from `out` to `inn` in from the edge with its top at `top`, down to the floor. */
-  const ring = (out: number, inn: number, top: number, color: number, nosing = false) => {
+  const ring = (out: number, inn: number, top: number, color: number) => {
     const h = top - PIT_FLOOR_Y + 0.05;
     const y = top - h / 2;
     const t = inn - out;
@@ -156,14 +156,10 @@ export function pitModel(plan: FirePlan): Model {
     for (const s of [-1, 1]) {
       box(w, h, t, color, [x, y, z + s * ((y1 - y0) / 2 - out - t / 2)]);
       box(t, h, d, color, [x + s * ((x1 - x0) / 2 - out - t / 2), y, z]);
-      if (!nosing) continue;
-      box(w - t * 2, 0.02, 0.035, BRONZE, [x, top + 0.006, z + s * ((y1 - y0) / 2 - inn + 0.016)]);
-      box(0.035, 0.02, d, BRONZE, [x + s * ((x1 - x0) / 2 - inn + 0.016), top + 0.006, z]);
     }
   };
   box(x1 - x0, 0.06, y1 - y0, tint(CARPET, -0.25), [x, PIT_FLOOR_Y - 0.03, z]);
-  // One bronze line, round the top; the steps below stay plain carpet.
-  ring(0, 0.03, 0, tint(CARPET, -0.1), true);
+  ring(0, 0.03, 0, tint(CARPET, -0.1));
   let from = 0.03;
   PIT_STEPS.forEach(({ inset, y }, k) => {
     ring(from, inset, y, tint(CARPET, k * 0.04));
@@ -212,17 +208,40 @@ export function floorGlowGeometry(plan: FirePlan): THREE.BufferGeometry {
   return painted(pos, col);
 }
 
-/** The faces that look into the fire: the belts' inner sides and the pit's steps, brightest near it. */
+/** The pit's dark, before any glow, and the name on it. */
+const PIT_DARK = 0x2c1a2a;
+const LETTER = 0xffd9a0;
+
+/** Adds one quad, a colour to each corner. */
+function push(
+  pos: number[],
+  col: number[],
+  q: Quad,
+  c: readonly [THREE.Color, THREE.Color, THREE.Color, THREE.Color],
+): void {
+  for (const i of [0, 1, 2, 0, 2, 3] as const) {
+    pos.push(...q[i]);
+    col.push(c[i].r, c[i].g, c[i].b);
+  }
+}
+
+/** The faces that look into the fire: a little glow on them, most of it low down. */
 export function wallGlowGeometry(plan: FirePlan): THREE.BufferGeometry {
-  const { x0, x1, y0, y1 } = plan.pit;
   const pos: number[] = [];
   const col: number[] = [];
-  const quad = (c: Quad, g: readonly [number, number, number, number]) => {
-    for (const i of [0, 1, 2, 0, 2, 3] as const) {
-      pos.push(...c[i]);
-      col.push(g[i], g[i], g[i]);
-    }
-  };
+  pitFaces(plan, (q, g) => {
+    const c = g.map((v) => new THREE.Color(v, v, v));
+    push(pos, col, q, c as [THREE.Color, THREE.Color, THREE.Color, THREE.Color]);
+  });
+  return painted(pos, col);
+}
+
+/** Each face with the glow at its corners and its own shade: the belts' inner sides, then down the steps to the floor. */
+function pitFaces(
+  plan: FirePlan,
+  quad: (q: Quad, glow: readonly [number, number, number, number], shade: number) => void,
+): void {
+  const { x0, x1, y0, y1 } = plan.pit;
   const e = 0.012;
   const top = STATION_HEIGHT - 0.01;
   const mid = (x0 + x1) / 2;
@@ -246,27 +265,29 @@ export function wallGlowGeometry(plan: FirePlan): THREE.BufferGeometry {
     [xa, y, zb],
   ];
   // The back run, brightest in the middle, and the side runs.
-  quad(alongX(x0, mid, y0 + e, 0, top), [0.55, 1, 0.7, 0.4]);
-  quad(alongX(mid, x1, y0 + e, 0, top), [1, 0.55, 0.4, 0.7]);
-  for (const x of [x0 + e, x1 - e]) quad(alongZ(x, y0, y1, 0, top), [0.8, 0.8, 0.55, 0.55]);
+  quad(alongX(x0, mid, y0 + e, 0, top), [0.15, 0.3, 0.1, 0.05], 1);
+  quad(alongX(mid, x1, y0 + e, 0, top), [0.3, 0.15, 0.05, 0.1], 1);
+  for (const x of [x0 + e, x1 - e]) quad(alongZ(x, y0, y1, 0, top), [0.25, 0.25, 0.1, 0.1], 0.9);
   // Down the steps: each riser and tread round the back and the sides.
   let edge = 0.03;
   let high = 0;
   [...PIT_STEPS, { inset: 0.36, y: PIT_FLOOR_Y }].forEach(({ inset, y }, k) => {
-    const g = 0.5 + k * 0.2;
+    const g = 0.3 + k * 0.3;
+    // Treads catch a little more than risers, so the steps read.
     const all = [g, g, g, g] as const;
     const i = edge + e;
-    quad(alongX(x0 + i, x1 - i, y0 + i, y, high), all);
-    for (const x of [x0 + i, x1 - i]) quad(alongZ(x, y0 + i, y1 - i, y, high), all);
+    quad(alongX(x0 + i, x1 - i, y0 + i, y, high), all, 0.8);
+    for (const x of [x0 + i, x1 - i]) quad(alongZ(x, y0 + i, y1 - i, y, high), all, 0.8);
     if (inset > edge) {
-      quad(tread(x0 + i, x1 - i, y0 + i, y0 + inset, y + e), all);
-      quad(tread(x0 + i, x0 + inset, y0 + inset, y1 - i, y + e), all);
-      quad(tread(x1 - inset, x1 - i, y0 + inset, y1 - i, y + e), all);
+      quad(tread(x0 + i, x1 - i, y0 + i, y0 + inset, y + e), all, 1.35);
+      quad(tread(x0 + i, x0 + inset, y0 + inset, y1 - i, y + e), all, 1.35);
+      quad(tread(x1 - inset, x1 - i, y0 + inset, y1 - i, y + e), all, 1.35);
     }
     edge = inset;
     high = y;
   });
-  return painted(pos, col);
+  // The floor under the pile.
+  quad(tread(x0 + edge, x1 - edge, y0 + edge, y1 - edge, PIT_FLOOR_Y + e), [1, 1, 1, 1], 0.9);
 }
 
 function painted(pos: number[], col: number[]): THREE.BufferGeometry {
@@ -338,28 +359,66 @@ const LETTERS: Readonly<Record<string, readonly string[]>> = {
   H: ['1.1', '1.1', '111', '1.1', '1.1'],
 };
 
-/** MONOLITH, worn, on the belt's side that looks into the fire. World space. */
-export function lettersModel(plan: FirePlan): Model {
-  const b = new ModelBuilder();
-  const px = 0.05;
-  const gap = 1;
-  const word = Array.from('MONOLITH', (c) => LETTERS[c] ?? []);
-  // At the left end, so the pile's tip never pokes the word.
+/** MONOLITH, worn, on the belt's side that looks into the fire: each pixel's middle, and how bright it still is. */
+function lettersAt(plan: FirePlan): { x: number; y: number; tone: number }[] {
+  const out: { x: number; y: number; tone: number }[] = [];
+  // From the left end, over the pile's tip.
   let x = plan.pit.x0 + 0.1;
-  word.forEach((glyph, k) => {
+  Array.from('MONOLITH', (c) => LETTERS[c] ?? []).forEach((glyph, k) => {
     glyph.forEach((row, r) => {
       for (let c = 0; c < row.length; c++) {
         if (row.charAt(c) !== '1') continue;
         const wear = tileHash(k * 9 + c, r + 3) % 9;
-        const color = tint(0xe0b878, wear === 0 ? -0.6 : -0.05 * (wear % 4));
-        const at: V3 = [x + (c + 0.5) * px, 0.4 + (2 - r) * px, plan.pit.y0 + 0.02];
-        b.box(px * 1.01, px * 1.01, 0.012, color, { at }, 0);
+        out.push({
+          x: x + (c + 0.5) * LETTER_PX,
+          y: 0.35 + (2 - r) * LETTER_PX,
+          tone: wear === 0 ? 0.6 : 1,
+        });
       }
     });
-    x += ((glyph[0]?.length ?? 0) + gap) * px;
+    x += ((glyph[0]?.length ?? 0) + 1) * LETTER_PX;
   });
-  return b.build();
+  return out;
 }
+const LETTER_PX = 0.062;
+
+/**
+ * The pit's inside as it looks: the belts' faces, the steps and MONOLITH's
+ * name, drawn unlit. The fire's light stands right in the pit and would wash
+ * them out, and the screens need the dark behind them.
+ */
+export function pitFaceGeometry(plan: FirePlan): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const c = new THREE.Color();
+  pitFaces(plan, (q, _, shade) => {
+    c.setHex(PIT_DARK).multiplyScalar(shade);
+    push(pos, col, q, [c, c, c, c]);
+  });
+  const h = LETTER_PX / 2;
+  const z = plan.pit.y0 + 0.02;
+  for (const { x, y, tone } of lettersAt(plan)) {
+    c.setHex(LETTER).multiplyScalar(tone);
+    const q: Quad = [
+      [x - h, y - h, z],
+      [x + h, y - h, z],
+      [x + h, y + h, z],
+      [x - h, y + h, z],
+    ];
+    push(pos, col, q, [c, c, c, c]);
+  }
+  return painted(pos, col);
+}
+
+/** Where the name stands, for the tests. */
+export const lettersBox = (plan: FirePlan): { x1: number; y0: number; z: number } => {
+  let [x1, y0] = [-Infinity, Infinity];
+  for (const { x, y } of lettersAt(plan)) {
+    x1 = Math.max(x1, x + LETTER_PX / 2);
+    y0 = Math.min(y0, y - LETTER_PX / 2);
+  }
+  return { x1, y0, z: plan.pit.y0 + 0.02 };
+};
 
 // ---- The folding walls ----
 

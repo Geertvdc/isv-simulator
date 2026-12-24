@@ -15,12 +15,12 @@ export const FRAME_TICKS = 6;
 type Rgb = readonly [number, number, number];
 /** From the dark behind the flames to their core. */
 const HEAT: readonly Rgb[] = [
-  [0x4a, 0x0e, 0x06],
-  [0xcc, 0x32, 0x10],
-  [0xf8, 0x5e, 0x12],
-  [0xff, 0x86, 0x1e],
-  [0xff, 0xac, 0x28],
-  [0xff, 0xe0, 0x70],
+  [0x20, 0x08, 0x08],
+  [0xd8, 0x34, 0x1a],
+  [0xf2, 0x62, 0x1a],
+  [0xff, 0x9a, 0x1f],
+  [0xff, 0xb8, 0x3a],
+  [0xff, 0xf2, 0xb0],
 ];
 const BLUE: Rgb = [0x2f, 0x6b, 0xff];
 const WHITE: Rgb = [0xf2, 0xf7, 0xff];
@@ -48,12 +48,14 @@ function flame(cell: number, heat: number, frame: number, x: number, y: number):
     0.6 * noise(x * 0.55 + at, frame * 0.16 + cell * 7) + 0.4 * noise(x * 1.25 + at, frame * 0.34);
   const top =
     CELL_H * (0.94 + 0.12 * (heat - 0.5) + 1.15 * (leap - 0.5)) * (1.06 - 0.8 * (u - 0.5) ** 2);
-  // Pixels under its own tip: orange all through, red round the tips, a small pale core at the foot.
-  const deep = top - y + 1.1 * (noise(x * 0.7 + at, y * 0.5 - frame * 0.55) - 0.5);
-  if (deep > 8.8 && y < CELL_H / 2) return 5;
-  if (deep > 4.2) return 4;
-  if (deep > 2.1) return 3;
-  if (deep > 1.1) return 2;
+  // Three clear bands with a leaping edge: white-hot at the foot, orange, then red tips on near-black.
+  const lick = noise(x * 0.7 + at, y * 0.5 - frame * 0.55) - 0.5;
+  const foot = CELL_H * (0.08 + 0.08 * heat + 0.33 * leap) + lick;
+  if (y < Math.min(foot, CELL_H / 2)) return 5;
+  if (y < foot + 1.8) return 4;
+  const deep = top - y + 1.1 * lick;
+  if (deep > 2.6) return 3;
+  if (deep > 1.6) return 2;
   return deep > 0 ? 1 : 0;
 }
 
