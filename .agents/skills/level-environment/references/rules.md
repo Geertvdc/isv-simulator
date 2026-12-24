@@ -23,6 +23,8 @@ What fourteen passes and their critics taught. Issue numbers don't matter; these
 
 ## Camera and HUD (1440×810)
 
+- **The camera looks down at 50°, so no window ever shows the sky.** Through a real window you would see the ground outside. For a view, stand a lit picture straight up behind the mullions (`scenes/hackathon.ts`), and use the part right of the order cards.
+- **A level inside a bigger room needs one floor.** Let the surrounding floor run on flush with the play floor (`HALL_FLOOR_Y`, `horizonY`), or the level looks like a slab lying in it.
 - The front strip shows about 1.2 tiles of ground. Where the ground is a storey down, use the façade below the slab: it is the best place for a big logo.
 - Nothing taller than 0.6 in front of the level, and no people there.
 - Keep anything that must be read out of:
@@ -51,6 +53,8 @@ What fourteen passes and their critics taught. Issue numbers don't matter; these
 
 ## Light
 
+- **A light source is brighter than what it lights, and stands against something dark.** 5-4's bonfire first lost to its own glow on the floor, then sank into a pit wall of the same orange. Set targets as a relation ("the screen at least 50 over the floor in front, the pit wall under 55"), not as one mean per area: an area mean gets met by bleaching the fire or darkening everything else.
+- **Lit from inside means unlit material** (`glow`) with a hot spot, not lighter paint on lit cloth.
 - Light is part of the one image: warm against cool, dark against lit. An even grade made 3-2 look flat.
 - Aim for a mean luminance of 95 to 115. A level that is dark on purpose may sit near 85 if every station and ticket reads.
 - The sun stands 38 to 44° high, so wall shadows don't swallow the back row. Keep the fill only slightly blue, or yellow stations go olive.
@@ -73,11 +77,11 @@ Deterministic: no `Math.random`, use `tileHash` with salts. Merge static geometr
 | Light               | the `Atmosphere` interface in `atmosphere.ts` (comments explain each feature), then one preset near yours         |
 | Pixel lettering     | `pixelText` in `reorg/models.ts`, `pixels` in `boardroom/models.ts`, `lettering` in `setDressing/businessPark.ts` |
 
-**Hooks a room can fill in** (`RoomDressing`): `wall`, `floor`, `foundation`, `counter`, `wallTops`, `frontWallProps`, `swapModels`, `lamp`, `placeStory`, `movingTiles` (partitions, rolling desks), `gates` (turnstiles, meeting doors), `drops` (gaps), `conveyor` (belt bodies and chevron colours), `campus` (travelators and life in a drop), `shuttle`. Not on main yet: `revolvingDoors`, which 5-2's branch adds.
+**Hooks a room can fill in** (`RoomDressing`): `wall`, `floor`, `foundation`, `counter`, `wallTops`, `frontWallProps`, `swapModels`, `lamp`, `placeStory`, `movingTiles` (partitions, rolling desks), `gates` (turnstiles, meeting doors), `drops` (gaps), `conveyor` (belt bodies and chevron colours), `campus` (travelators and life in a drop), `shuttle`, `wet` (its own colours for a spill), `wetJoined` (neighbouring wet tiles become one puddle). Not on main yet: `revolvingDoors`, which 5-2's branch adds.
 
 **Scene props move by `alive`:** `breathe`, `purr`, `spray`, `sway`, `blink`, `peck`, `wisp`, `bob`, `spin`, `pace`. `hot` keeps small lights glowing. **Poses:** `idle`, `chatting`, `watering`, `mowing`, `phoning`, `carrying`, `sipping`, `smoking`.
 
-**Atmosphere has** `day` (light that changes with reorg phases), `wash`, `pools`, `sides`, `floods`, `accents`, `lamps`, `stationFill`, `rug`, `beams`, `shafts`, `beacon`, `sweep`, `snow`, `rain`, `petals`, `motes`, `glints`, `drop`. Reuse before you add.
+**Atmosphere has** `day` (light that changes with reorg phases, or with `byStep` one step per phase that never goes back, such as a night), `wash`, `pools`, `sides`, `floods`, `accents`, `lamps`, `stationFill`, `rug`, `beams`, `shafts`, `beacon`, `sweep`, `snow`, `rain`, `petals`, `motes`, `glints`, `drop`. Reuse before you add.
 
 **Tests:** copy the pattern of `scenes/monorepo.test.ts` and `rooms/twinTowersRoom.test.ts`: same scene every time, nothing on the slab, low in front, people a tile away, story props clear of the HUD, no sign or wire across a station on screen.
 

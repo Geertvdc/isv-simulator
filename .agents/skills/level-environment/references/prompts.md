@@ -19,6 +19,7 @@ ANTI-REFERENCE: docs/plan/monorepo-environment.md, "Why 5-2 fell flat".
 - <n> tracks work here at once: <track: files, …>. Edit ONLY your own files. Ignore errors in theirs. What you need from them goes in your report.
 - Render only: nothing in src/sim, maps or balance.
 - Shots (starts and stops its own server): SK/scripts/shoot.sh <port> <cdp> S/<track> levels/<id> [--low]
+- Shots take turns (Vite allows one dev server per checkout). shoot.sh waits for you: don't start your own server, and don't kill another track's.
 - Check with SK/scripts/look.py: squint, crop, stats, sheet, diff.
 - Order of work: big shapes, shot, squint test, silhouettes, shot, detail. Judge like an art director.
 
