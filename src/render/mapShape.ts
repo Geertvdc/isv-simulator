@@ -103,6 +103,8 @@ export const WALL_DECOS: Readonly<Record<WallTheme, readonly string[]>> = {
   campus: ['whiteboard', 'officeClock', 'fireExit'],
   // The twin towers hang their own pieces (see `rooms/twinTowersRoom.ts`); this is the fallback.
   twinTowers: ['whiteboard', 'officeClock', 'fireExit'],
+  // The hall on hackathon night hangs its own pieces (see `rooms/campoutRoom.ts`); this is the fallback.
+  campout: ['whiteboard', 'officeClock', 'fireExit'],
 };
 /** No two decorations this close along a wall are the same. */
 export const WALL_DECO_SPREAD = 4;

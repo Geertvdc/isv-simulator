@@ -43,7 +43,15 @@ export interface Atmosphere {
    * every time. `sun` and `fill` are phase 1's. The sun keeps its `reach`
    * and `softness`; nothing else changes.
    */
-  day?: { phases: DayLight[] };
+  day?: {
+    phases: DayLight[];
+    /**
+     * `phases` follow the reorgs done so far instead of the layout's phase
+     * (`phases[0]` before the first one), so a level that goes back to an
+     * earlier layout doesn't go back in time.
+     */
+    byStep?: boolean;
+  };
   /** Hemisphere light: sky color from above, bounce color from the ground. */
   sky: { sky: number; ground: number; intensity: number };
   /**
@@ -1848,15 +1856,19 @@ export interface DayState {
  * between them (`t`, 0 to 1, eased). It moves over the reorg's warning,
  * `REORG_WARNING_TICKS` before the switch, and is all the way there on the
  * switch's tick, when the layout's phase becomes `to`; in between reorgs `t` is 0.
+ * With `byStep` it counts the reorgs done (1 before the first) instead of the layouts.
  */
-export function dayClock(state: DayState): { from: number; to: number; t: number } {
-  const from = state.reorgPhase;
+export function dayClock(
+  state: DayState,
+  byStep = false,
+): { from: number; to: number; t: number } {
+  const from = byStep ? state.nextReorg + 1 : state.reorgPhase;
   const step = state.settings.reorgs?.[state.nextReorg];
   if (!step) return { from, to: from, t: 0 };
   const left = step.atTick - state.tick;
   if (left >= REORG_WARNING_TICKS) return { from, to: from, t: 0 };
   const k = Math.min(1, Math.max(0, 1 - left / REORG_WARNING_TICKS));
-  return { from, to: step.phase, t: k * k * (3 - 2 * k) };
+  return { from, to: byStep ? from + 1 : step.phase, t: k * k * (3 - 2 * k) };
 }
 
 /** The sun and fill for a moment of the day (see `dayClock`); the preset's own without `day`. */

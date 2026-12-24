@@ -107,6 +107,7 @@ export class Mechanics {
     this.gatesLook = dressing?.gates?.(this.root, map);
     this.campusLook = dressing?.campus?.(this.root, map);
     this.shuttleLook = dressing?.shuttle?.(this.root, map);
+    if (dressing?.wet !== undefined) this.wetMaterial.color.setHex(dressing.wet);
     for (const mark of map.marks) {
       if (!WET_KINDS.has(mark.kind)) continue;
       const mesh = new THREE.Mesh(this.puddle, this.zoneMaterial);

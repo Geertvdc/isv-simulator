@@ -463,7 +463,7 @@ export class WorldFx {
   private passDay(state: GameState): void {
     const day = this.day;
     if (!day) return;
-    const clock = dayClock(state);
+    const clock = dayClock(state, day.atmosphere.day?.byStep);
     const key = `${clock.from}:${clock.to}:${clock.t.toFixed(4)}`;
     if (key === day.last) return;
     day.last = key;

@@ -16,7 +16,9 @@ import type { BlockTile } from '../sim/level';
  * heatwave (Back to Back), `campus` MONOLITH's old campus that YOTTA has just
  * bought: board-formed concrete and timber round a glass atrium (The Atrium).
  * `twinTowers` the campus's front-end and back-end towers, one in light mode
- * and one in dark mode, with the integration room between them (Monorepo).
+ * and one in dark mode, with the integration room between them (Monorepo),
+ * `campout` the campus's great hall on hackathon night: a blanket fort, a server
+ * room and the hall between them (Hackathon).
  * A theme's room dressing, if it has one, is in `src/render/three/rooms/`.
  */
 export const WALL_THEMES = [
@@ -37,6 +39,7 @@ export const WALL_THEMES = [
   'reorg',
   'campus',
   'twinTowers',
+  'campout',
 ] as const;
 export type WallTheme = (typeof WALL_THEMES)[number];
 
@@ -55,7 +58,8 @@ export type WallTheme = (typeof WALL_THEMES)[number];
  * `reorgFloors` the same floor mid-reorg: stripped carpet, the boardroom's
  * own carpet and the shipping lobby, `campusFloors` the campus's first floor:
  * YOTTA's moved-in wing and MONOLITH's leftover one either side of the atrium,
- * `monorepoFloors` light mode dissolving into dark mode across the integration room.
+ * `monorepoFloors` light mode dissolving into dark mode across the integration room,
+ * `campoutFloors` the hall's dark timber in the fire's glow, the fort's quilt and the server room's pale tiles.
  */
 export const FLOOR_THEMES = [
   'concrete',
@@ -75,6 +79,7 @@ export const FLOOR_THEMES = [
   'reorgFloors',
   'campusFloors',
   'monorepoFloors',
+  'campoutFloors',
 ] as const;
 export type FloorTheme = (typeof FLOOR_THEMES)[number];
 
@@ -124,7 +129,8 @@ export const LEVEL_LOOKS: Readonly<Record<string, MapLook>> = {
   'design-sprint': { walls: 'wood', floor: 'concrete' },
   // Monorepo: the front-end tower in light mode, the back-end tower in dark mode, autumn dusk; one room to merge in.
   monorepo: { walls: 'twinTowers', floor: 'monorepoFloors', scene: 'monorepo' },
-  hackathon: { walls: 'plaster', floor: 'parquet' },
+  // Hackathon: the campus's great hall, one autumn night until sunrise; everyone camps round a bonfire of old monitors.
+  hackathon: { walls: 'campout', floor: 'campoutFloors', scene: 'hackathon' },
   // Lab levels have no chapter: they borrow a world.
   'lab-shapes': { walls: 'glass', floor: 'carpet', setting: 'scale-up' },
   'lab-dev': { walls: 'wood', floor: 'parquet', setting: 'startup' },
