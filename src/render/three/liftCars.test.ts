@@ -86,13 +86,13 @@ function carsOf(level: Level): string {
 }
 
 describe('lift cars on the levels that had them first', () => {
-  // These fingerprints were taken before the flush cars of Hot Desking: 3-2's and
-  // Hackathon's cars must keep looking exactly the same.
+  // Taken before the flush cars of Hot Desking (Hackathon's again when its cabins were
+  // walled in): 3-2's and Hackathon's cars must keep looking exactly the same.
   it("builds Hypergrowth's cars as before", () => {
     expect(hash(carsOf(HYPERGROWTH))).toBe('200d3c58');
   });
   it("builds Hackathon's cars as before", () => {
-    expect(hash(carsOf(HACKATHON))).toBe('5103081c');
+    expect(hash(carsOf(HACKATHON))).toBe('4cc0b7e5');
   });
   it('gives their cars the same materials as before (colour, roughness, metalness)', () => {
     const got: string[] = [];
