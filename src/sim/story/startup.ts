@@ -41,4 +41,43 @@ export const STARTUP_STORY: ChapterStory = {
       ],
     ],
   },
+  'demo-day': {
+    page: [
+      [
+        {
+          kind: 'caption',
+          spot: 'top-left',
+          text: 'Demo Day. Twelve startups, three minutes each.',
+        },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'We promised\na live demo.' },
+        { kind: 'caption', spot: 'bottom-right', text: "It isn't finished.", late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'Every investor has a feature request.' },
+        { kind: 'bubble', spot: 'bottom-right', tail: 'left', text: 'Can it do AI?', late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'The haze machine leaks.' },
+        { kind: 'bubble', spot: 'top-right', tail: 'left', text: 'Mind the\npuddle.', late: true },
+      ],
+    ],
+    ending: [
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: "You're going viral, dear.\nIs that bad?",
+        },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'Next: 3 AM, in the basement.',
+          late: true,
+        },
+      ],
+    ],
+  },
 };

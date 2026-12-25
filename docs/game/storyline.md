@@ -149,7 +149,7 @@ _New: production incidents._ The money is real, the customers are real, and so i
 - **Outside:** the hall: investor seats, stage lighting, truss, a livestream camera. Mom in the front row with a RESERVED card, a MONOLITH scout two seats along taking notes.
 - **Running gags:** YOTTA's pitch slide on the LED wall, Prod on a stage monitor (they brought it for luck), Segfault on a reserved seat, the plan as a pitch slide ("Step 2: ???").
 - **Level design hooks:** a dry route over the stage always exists; the spill zone is the haze machine, never a drink tap.
-- **How it ends:** the demo goes viral. That night, the servers don't.
+- **How it ends:** the demo goes viral. That night, the servers don't. In the game after the first win: the LED wall counts five million views and Mom holds up her phone. "You're going viral, dear. Is that bad?" Then: "Next: 3 AM, in the basement."
 
 ### 2-3 On Call (`on-call`)
 
