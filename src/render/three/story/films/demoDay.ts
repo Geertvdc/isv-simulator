@@ -1,4 +1,3 @@
-import type { GameState } from '../../../../sim/state';
 import { createMom, createRev } from '../cast';
 import { laptop } from '../props';
 import type { ActorPose, LevelFilm } from '../types';
@@ -9,7 +8,8 @@ import {
   confetti,
   crowd,
   demoDesk,
-  haze,
+  leakyMachine,
+  puddle,
   reservedForMom,
   spotlight,
   tabbyCat,
@@ -25,13 +25,6 @@ const [first, second, third, fourth] = INVESTORS as [
   (typeof INVESTORS)[number],
   (typeof INVESTORS)[number],
 ];
-
-/** The haze machine's leak, with the dry way round it on the right. */
-function leak(state: GameState): void {
-  for (const tap of state.taps)
-    for (const { index } of tap.zone)
-      if (index % state.level.width < 9) state.wet[index] = state.tick + 1_000_000;
-}
 
 /** One hand straight up: a question. */
 const ask: ActorPose = (pose, t) => {
@@ -62,16 +55,16 @@ export const DEMO_DAY_FILM: LevelFilm = {
   page: [
     // The wall, and them.
     {
-      eye: [14.4, 2.3, 15.6],
-      target: [14.4, 1.93, 6],
-      fov: 26,
+      eye: [17.0, 1.35, 13.4],
+      target: [15.6, 1.63, 4.2],
+      fov: 21.2,
       aspect: 2.34,
       key: 1.4,
       founders: [
-        { at: [14.35, 0, 6.8], yaw: 0.2, pose: 'arms' },
-        { at: [15.55, 0, 6.8], yaw: -0.2, pose: 'think' },
-        { at: [13.4, 0, 6.6], yaw: 0.3, pose: 'arms' },
-        { at: [16.7, 0, 6.6], yaw: -0.3, pose: 'arms' },
+        { at: [15.4, 0, 4.3], yaw: 0.2, pose: 'arms' },
+        { at: [16.42, 0, 4.3], yaw: 0, pose: 'think' },
+        { at: [14.55, 0, 4.1], yaw: 0.3, pose: 'arms' },
+        { at: [17.25, 0, 4.1], yaw: -0.1, pose: 'arms' },
       ],
     },
     // The hall behind them, the bug in front of them.
@@ -121,25 +114,27 @@ export const DEMO_DAY_FILM: LevelFilm = {
     },
     // The puddle.
     {
-      eye: [8.55, 1.5, 13.4],
-      target: [7.8, 0.76, 6],
-      fov: 25,
+      eye: [8.4, 2.7, 13.2],
+      target: [8.0, 0.6, 6.6],
+      fov: 28,
       aspect: 2.12,
       key: 1.4,
-      round: leak,
       founders: [
         {
-          at: [7.35, 0, 7.6],
+          at: [8.2, 0, 8.15],
           yaw: 0.5,
           pose: slipping(1),
-          move: [0.4, 0, 0],
+          move: [0.1, 0, 0],
         },
-        { at: [8.2, 0, 6.0], yaw: -0.3, pose: slipping(-1) },
-        { at: [7.35, 0, 4.9], yaw: 0.4, pose: 'cheer' },
-        { at: [8.75, 0, 4.9], yaw: -0.5, pose: 'cheer' },
+        { at: [8.6, 0, 6.0], yaw: -0.3, pose: slipping(-1) },
+        { at: [7.8, 0, 4.7], yaw: 0.4, pose: 'cheer' },
+        { at: [9.35, 0, 5.5], yaw: -0.5, pose: 'cheer' },
       ],
-      others: [{ who: createRev, at: [9.12, 0, 8.3], yaw: -0.45, pose: 'think' }],
-      props: [{ what: haze, at: [8, 0.7, 4] }],
+      others: [{ who: createRev, at: [9.28, 0, 8.4], yaw: -0.45, pose: 'think' }],
+      props: [
+        { what: leakyMachine, at: [7.05, 0, 6.2], yaw: 0.25 },
+        { what: puddle, at: [7.9, 0, 7.6] },
+      ],
     },
   ],
   ending: [
