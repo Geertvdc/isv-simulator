@@ -244,11 +244,16 @@ async function openIntro(page: Page, chapter: number, row: number): Promise<void
 
 /** From a level's story page to its briefing, with a picture of the whole page. */
 async function throughStory(page: Page, id: string): Promise<void> {
-  // All its panels and their late lines.
-  for (let i = 1; i < (STORIES[id]?.page.length ?? 0); i++) {
+  // All its panels and their late lines. On a busy machine a press can come too
+  // early, so look what's on the page: one press too many is the briefing.
+  const panels = STORIES[id]?.page.length ?? 0;
+  const shown = (): Promise<number> =>
+    page.eval<number>(`document.querySelectorAll('.story-panel').length`);
+  for (let i = 0; i < 60 && (await shown()) < panels; i++) {
+    if ((await shown()) > 0) await page.key('KeyE');
     await sleep(700);
-    await page.key('KeyE');
   }
+  if ((await shown()) !== panels) throw new Error(`No story page of ${id}`);
   await sleep(1800);
   await page.shot(`screens/story-${id}`);
   await page.key('KeyE');
