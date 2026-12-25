@@ -171,26 +171,13 @@ export function matPrintModel(room: CardboardRoom): Model {
   });
   const hall = room.spans?.hall;
   if (!hall) return b.build();
-  // Numbers along the long edges: the back of the hall, and the front of the hall and the hallway.
   const set = new Set(room.matTiles.map((t) => `${t.x},${t.y}`));
-  const has = (x: number, y: number) => set.has(`${x},${y}`);
-  const number = (x: number, y: number) => {
+  for (const { n, x, y } of room.numbers) {
     // On a plate of plain mat, so the grid doesn't run through it.
-    const text = `${x}`;
+    const text = `${n}`;
     const w = writtenWidth(text, 0.24) + 0.12;
-    fill(
-      b,
-      box4(x + 0.5 - w / 2, -y - 0.16, x + 0.5 + w / 2, -y + 0.16),
-      CRAFT.mat,
-      floorAt(0.0032),
-    );
-    write(b, text, { at: [x + 0.5, 0.003, y + 0.12], rot: LYING }, { size: 0.24, color: bright });
-  };
-  for (const { x, y } of room.matTiles) {
-    if (!has(x + 1, y)) continue;
-    if (!has(x, y + 1) && !has(x + 1, y + 1)) number(x, y + 0.08);
-    if (x >= hall.left && !has(x, y - 1) && !has(x + 1, y - 1) && y === hall.back + 1)
-      number(x, y - 0.12);
+    fill(b, box4(x - w / 2, -y - 0.16, x + w / 2, -y + 0.16), CRAFT.mat, floorAt(0.0032));
+    write(b, text, { at: [x, 0.003, y + 0.12], rot: LYING }, { size: 0.24, color: bright });
   }
   // The guide lines and their arc, from the hall's near left corner.
   const [cx, cy] = [hall.left + 0.5 + edge, y1 - 0.5 - edge];
@@ -226,9 +213,10 @@ export function matPrintModel(room: CardboardRoom): Model {
 const MARGIN = { side: 0.13, back: 0.1, front: 0.27 };
 /** The curled corner's size. */
 const CURL = 0.55;
-/** The sheet lies in full light, so it is painted well under `CRAFT.paper`: the whiteboards must win. */
-const SHEET_PAPER = tint(CRAFT.paper, -0.36);
-const PLAN_INK = tint(CRAFT.ink, 0.06);
+/** The sheet lies in full light, so its paint is well under `CRAFT.paper`: pale, but the whiteboards win. */
+const SHEET_PAPER = 0x93928d;
+const PLAN_INK = 0x4a4266;
+const PLAN_VIOLET = 0x6a48c8;
 
 /** The sheet's rectangle in the studio. */
 export function sheetRect(studio: Rect): Rect {
@@ -289,80 +277,69 @@ export function paperModel(room: CardboardRoom, map: { width: number; height: nu
       tint(CRAFT.tape, -0.12),
     );
 
-  // The plan: the whole office to scale, with a dimension along the top and the left.
+  // The plan: this very office to scale. Its outline, the studio's front wall and its door.
   const [w, h] = [s.x1 - s.x0, s.y1 - s.y0];
-  const k = Math.min((w - 1.0) / map.width, (h - 1.0) / map.height);
-  const [ox, oy] = [s.x0 + 0.68 + 0.5 * k, s.y0 + 0.68 + 0.5 * k];
+  const k = Math.min((w - 0.5) / map.width, (h - 1.2) / map.height);
+  const [ox, oy] = [(s.x0 + s.x1) / 2 - ((map.width - 1) / 2) * k, s.y0 + 0.72 + 0.5 * k];
   const at = (x: number, y: number): InkPt => m(ox + x * k, oy + y * k);
-  const pen = (pts: readonly InkPt[], width: number, closed = false, color = PLAN_INK) =>
+  const pen = (pts: readonly InkPt[], closed = false, color = PLAN_INK, width = 0.07) =>
     ink(b, pts, floorAt(0.004), { width, closed, color, shake: 0.006 });
-  const rect = (r: Rect, width: number) => {
-    pen([at(r.x0, r.y0), at(r.x1, r.y0), at(r.x1, r.y1), at(r.x0, r.y1)], width, true);
-  };
   for (const loop of room.office)
     pen(
       loop.map((c) => at(...c.at)),
-      0.055,
       true,
     );
-  rect(spans.studio, 0.035);
-  for (const loop of room.mat)
+  const { door, studio, nook, hall } = spans;
+  const front = door.y + 0.5;
+  // The doorway drawn a little wide, its leaf open into the studio and the arc it swings.
+  const [d0, d1] = [door.x - 0.6, door.x + 0.9];
+  pen([at(-0.5, front), at(d0, front)]);
+  pen([at(d1, front), at(nook.x0, front)]);
+  const r = (d1 - d0) * k;
+  const hinge = at(d0, front);
+  pen([hinge, [hinge[0], hinge[1] + r]], false, PLAN_VIOLET, 0.06);
+  pen(arc(hinge[0], hinge[1], r, r, 0, Math.PI / 2), false, PLAN_VIOLET, 0.045);
+  // The belt: an arrow from the studio into the hall.
+  const beltY = nook.y0 - 0.5;
+  const [b0, b1] = [at(studio.x1 - 1.2, beltY), at(hall.left + 1.6, beltY)];
+  pen([b0, b1], false, PLAN_VIOLET, 0.06);
+  pen([[b1[0] - 0.15, b1[1] + 0.13], b1, [b1[0] - 0.15, b1[1] - 0.13]], false, PLAN_VIOLET, 0.06);
+  // One dimension, along the back.
+  const [left, right] = [at(-0.5, -0.5), at(map.width - 0.5, -0.5)];
+  const up = left[1] + 0.33;
+  pen(
+    [
+      [left[0], up],
+      [right[0], up],
+    ],
+    false,
+    PLAN_INK,
+    0.045,
+  );
+  for (const [x, dir] of [
+    [left[0], 1],
+    [right[0], -1],
+  ] as const) {
     pen(
-      loop.map((c) => at(...c.at)),
-      0.035,
-      true,
+      [
+        [x + 0.17 * dir, up + 0.1],
+        [x, up],
+        [x + 0.17 * dir, up - 0.1],
+      ],
+      false,
+      PLAN_INK,
+      0.05,
     );
-  // The door: its circle and its four flaps. The belt: an arrow.
-  const d = at(spans.door.x, spans.door.y);
-  pen(arc(d[0], d[1], 0.17), 0.04, false, CRAFT.violet);
-  pen(
-    [
-      [d[0] - 0.17, d[1]],
-      [d[0] + 0.17, d[1]],
-    ],
-    0.03,
-    false,
-    CRAFT.violet,
-  );
-  pen(
-    [
-      [d[0], d[1] - 0.17],
-      [d[0], d[1] + 0.17],
-    ],
-    0.03,
-    false,
-    CRAFT.violet,
-  );
-  const beltY = spans.nook.y0 - 0.5;
-  const [b0, b1] = [at(spans.studio.x1 - 0.3, beltY), at(spans.hall.left + 0.7, beltY)];
-  pen([b0, b1], 0.045, false, CRAFT.violet);
-  pen([[b1[0] - 0.12, b1[1] + 0.1], b1, [b1[0] - 0.12, b1[1] - 0.1]], 0.045, false, CRAFT.violet);
-  // Dimension arrows.
-  const dim = (from: InkPt, to: InkPt) => {
-    const l = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const [ux, uy] = [(to[0] - from[0]) / l, (to[1] - from[1]) / l];
-    pen([from, to], 0.028);
-    for (const [p, dir] of [
-      [from, 1],
-      [to, -1],
-    ] as const) {
-      const head = (side: number): InkPt => [
-        p[0] + ux * 0.14 * dir - uy * 0.08 * side,
-        p[1] + uy * 0.14 * dir + ux * 0.08 * side,
-      ];
-      pen([head(1), p, head(-1)], 0.035);
-      pen(
-        [
-          [p[0] - uy * 0.13, p[1] + ux * 0.13],
-          [p[0] + uy * 0.13, p[1] - ux * 0.13],
-        ],
-        0.028,
-      );
-    }
-  };
-  const [tl, tr, bl] = [at(-0.5, -0.5), at(map.width - 0.5, -0.5), at(-0.5, map.height - 2.5)];
-  dim([tl[0], tl[1] + 0.27], [tr[0], tr[1] + 0.27]);
-  dim([tl[0] - 0.3, tl[1]], [bl[0] - 0.3, bl[1]]);
+    pen(
+      [
+        [x, up + 0.16],
+        [x, up - 0.16],
+      ],
+      false,
+      PLAN_INK,
+      0.045,
+    );
+  }
   return b.build();
 }
 
@@ -389,7 +366,7 @@ const CAP = 0x967453;
 const CAP_GAP = 0x4b3321;
 const FLUTE = 0xa3815f;
 /** A closed sheet on the front walls, to write on. */
-const SHEET = 0x977757;
+const SHEET = 0x85684d;
 /** The faces: `CRAFT.kraft`, a little greyer beside the orange pipelines and red bug stations. */
 const BOARD = 0xb38d67;
 /** How deep the liners are on a cap, and about how long one wave is. */
@@ -464,22 +441,66 @@ function cutEdge(b: ModelBuilder, path: readonly Pt[], h: number): void {
 
 const TAPE = tint(CRAFT.tape, -0.22);
 
-/** Packing tape over a joint: down the face from the cap's front liner, `x` across the tile at row `y`. */
-function jointTape(b: ModelBuilder, x: number, y: number, h: number): void {
-  const z = y + 0.5;
-  tape(b, 0.2, h * 0.62, { at: [x, h - h * 0.31, z + 0.008] }, TAPE);
-  tape(b, 0.2, LINER + 0.1, { at: [x, h + 0.004, z - LINER / 2 + 0.01], rot: LYING }, TAPE);
+/** How far apart the flutes show through a closed sheet. */
+const BAND = 0.125;
+
+/** The flutes pressing through a closed sheet: broad bands across it, only just there. */
+function fluted(b: ModelBuilder, run: BoardRun, h: number): void {
+  const color = tint(SHEET, -0.08);
+  for (const t of run.tiles)
+    for (let k = 0; k < 1 / BAND; k++) {
+      const x = t.x - 0.5 + (k + 0.5) * BAND;
+      ribbon(b, [m(x, t.y - 0.5), m(x, t.y + 0.5)], BAND / 2, color, floorAt(h + 0.001));
+    }
 }
 
-/** The flutes pressing through a closed sheet: faint lines across it, close together. */
-function fluted(b: ModelBuilder, run: BoardRun, h: number): void {
-  const color = tint(SHEET, -0.075);
-  for (const t of run.tiles)
-    for (let k = 0; k < 8; k++) {
-      const x = t.x - 0.5 + (k + 0.5) / 8;
-      if (Math.abs(x - t.x) > 0.47) continue;
-      ribbon(b, [m(x, t.y - 0.49), m(x, t.y + 0.49)], 0.022, color, floorAt(h + 0.0015));
-    }
+/** Where the flat turns to its last tile a crease runs across it, and its far corner is torn: the wave shows. */
+function worn(b: ModelBuilder, run: BoardRun, h: number): void {
+  const upright = (path: readonly Pt[]) => path.length > 3 && path[1]?.[0] === path[2]?.[0];
+  const path = upright(run.path) ? run.path : [...run.path].reverse();
+  const [end, last, before] = path;
+  if (!end || !last || !before || last[0] !== before[0]) return;
+  const back = Math.sign(end[1] - last[1]);
+  const fold = last[1] - back * 0.5;
+  const side = Math.sign(last[0] - (path[path.length - 1]?.[0] ?? 0)) || 1;
+  ink(b, [m(last[0] - 0.49, fold), m(last[0] + 0.49, fold)], floorAt(h), {
+    width: 0.035,
+    color: tint(SHEET, -0.4),
+  });
+  const c: Pt = [last[0] + side * 0.49, end[1] - back * 0.01];
+  const leg = 0.72;
+  const [p, q]: [Pt, Pt] = [
+    [c[0] - side * leg, c[1]],
+    [c[0], c[1] - back * leg],
+  ];
+  // Along the tear, `out` toward the corner.
+  const l = leg * Math.SQRT2;
+  const across = (t: number, out: number): InkPt =>
+    m(
+      p[0] + (q[0] - p[0]) * t + side * out * Math.SQRT1_2,
+      p[1] + (q[1] - p[1]) * t + back * out * Math.SQRT1_2,
+    );
+  const jag = [0, -0.05, 0.03, -0.06, 0.01, -0.05, 0.02, -0.03, 0];
+  const tear = (by: number) => jag.map((j, i) => across(i / (jag.length - 1), j - by));
+  const patch = (by: number, color: number, lift: number) => {
+    const pts = [...tear(by), m(...c)];
+    fill(b, side * back < 0 ? pts : pts.reverse(), color, floorAt(h), lift);
+  };
+  // The torn liner's pale rim, then the dark inside.
+  patch(0.05, tint(CRAFT.kraftLight, -0.1), 0.003);
+  patch(0, CAP_GAP, 0.005);
+  const steps = 60;
+  ribbon(
+    b,
+    Array.from({ length: steps + 1 }, (_, i) => {
+      const t = 0.12 + (i / steps) * 0.76;
+      const deep = Math.min(t, 1 - t) * l;
+      return across(t, deep * (0.5 - Math.cos((i / steps) * 4 * Math.PI * 2) * 0.4));
+    }),
+    0.06,
+    FLUTE,
+    floorAt(h + 0.007),
+  );
 }
 
 /** One flat of board. */
@@ -490,8 +511,10 @@ export function boardRunModel(run: BoardRun): Model {
   layer(b, run.loops, 0.003, 0, 0.03, CRAFT.kraftDark);
   layer(b, run.loops, 0, 0.03, h - 0.03, BOARD);
   layer(b, run.loops, 0.006, h - 0.03, h, run.front ? SHEET : CAP);
-  if (run.front) fluted(b, run, h);
-  else cutEdge(b, run.path, h);
+  if (run.front) {
+    fluted(b, run, h);
+    worn(b, run, h);
+  } else cutEdge(b, run.path, h);
   // Tape where two boards meet: over the corners' mitres.
   const p = run.path;
   const front = Math.max(...p.map(([, y]) => y));
@@ -524,14 +547,6 @@ export function boardRunModel(run: BoardRun): Model {
         TAPE,
       );
   });
-  return b.build();
-}
-
-/** Tape down the joints of the tall flats, each side of what is drawn there. */
-export function jointsModel(drawings: readonly WallDrawing[]): Model {
-  const b = new ModelBuilder();
-  for (const d of drawings)
-    if (d.kind === 'rack') jointTape(b, d.x + d.w / 2 - 0.12, d.y, WALL_HEIGHT);
   return b.build();
 }
 
@@ -866,7 +881,7 @@ export function prototypeCapModel(s: CapSpan): Model {
   const x0 = (s.x0 + s.x1) / 2 - ((w0 + gap + w1) * scale) / 2;
   const base = s.y + 0.25;
   const opts = { size, stretch: stretch * scale, align: 'left' as const, weight: 0.1 };
-  write(b, 'PROTOTYPE', onCap(x0, base), { ...opts, color: tint(CRAFT.ink, 0.03) });
+  write(b, 'PROTOTYPE', onCap(x0, base), { ...opts, color: tint(CRAFT.ink, 0.008) });
   write(b, 'PRODUCTION', onCap(x0 + (w0 + gap) * scale, base), {
     ...opts,
     color: CRAFT.ink,
@@ -987,13 +1002,19 @@ export function hatchModel(w: number): Model {
 export function ideasBoxModel(): Model {
   const b = new ModelBuilder();
   const [w, d, foot, h] = [0.9, 0.7, -SLAB_DEPTH, 1.0];
-  b.box(w, h - foot, d, CRAFT.kraft, { at: [0, (h + foot) / 2, 0] }, 0);
+  b.box(w, h - foot, d, tint(CRAFT.kraft, -0.38), { at: [0, (h + foot) / 2, 0] }, 0);
   b.box(w + 0.06, 0.3, d + 0.06, 0x7159ba, { at: [0, foot + 0.15, 0] }, 0);
-  corrugated(b, w, 0.12, { at: [0, foot + 0.36, d / 2 + 0.004] }, { wave: 0.13 });
+  corrugated(
+    b,
+    w,
+    0.12,
+    { at: [0, foot + 0.36, d / 2 + 0.004] },
+    { wave: 0.13, liner: CRAFT.kraft, flute: CRAFT.kraftDark },
+  );
   // The slot, with a sheet halfway in.
   fill(b, box4(-0.38, 0.34, 0.38, 0.5), CRAFT.ink, { at: [0, 0, d / 2] }, 0.004);
   ink(b, box4(-0.43, 0.29, 0.43, 0.55), { at: [0, 0, d / 2] }, { closed: true, width: 0.04 });
-  b.box(0.42, 0.012, 0.34, 0xc9c1ae, { at: [0.05, 0.4, d / 2 + 0.1], rot: [0.35, 0.1, 0] }, 0);
+  b.box(0.42, 0.012, 0.34, 0xa8a294, { at: [0.05, 0.4, d / 2 + 0.1], rot: [0.35, 0.1, 0] }, 0);
   // The lid.
   const lid: Place = { at: [0, h - 0.06, d / 2 + 0.02], rot: [-0.72, 0, 0] };
   cutout(
@@ -1009,7 +1030,7 @@ export function ideasBoxModel(): Model {
     lid,
     {
       thick: 0.07,
-      color: CRAFT.kraftLight,
+      color: tint(CRAFT.kraftLight, -0.42),
       outline: 0.03,
     },
   );
@@ -1037,6 +1058,40 @@ export function ideasBoxModel(): Model {
       },
       { size, weight: 0.05, align: 'left' },
     );
+  return b.build();
+}
+
+/** A crumpled sheet: a ball of flat facets, the same dents every time. */
+function crumple(
+  b: ModelBuilder,
+  r: number,
+  color: number,
+  at: [number, number, number],
+  salt: number,
+): void {
+  const g = new THREE.IcosahedronGeometry(r, 1);
+  const pos = g.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    // From the direction only, so corners shared by facets stay together.
+    const dent =
+      1 + 0.2 * Math.sin((x / r) * 5 + salt) * Math.cos((y / r) * 6 - salt + (z / r) * 4);
+    pos.setXYZ(i, x * dent, y * dent * 0.85, z * dent);
+  }
+  g.computeVertexNormals();
+  b.add(g, color, { at });
+}
+
+/** Crumpled drawing paper heaped over the bin's rim. */
+export function binPaperModel(): Model {
+  const b = new ModelBuilder();
+  const h = STATION_HEIGHT;
+  const paper = SHEET_PAPER;
+  crumple(b, 0.18, paper, [-0.1, h - 0.01, 0.1], 1);
+  crumple(b, 0.17, tint(paper, -0.12), [0.11, h - 0.02, 0.1], 4);
+  crumple(b, 0.16, tint(paper, -0.06), [-0.09, h - 0.02, -0.12], 7);
+  crumple(b, 0.15, 0x9d94bd, [0.1, h, -0.1], 2);
+  crumple(b, 0.15, tint(paper, 0.08), [0, h + 0.13, 0.01], 9);
   return b.build();
 }
 

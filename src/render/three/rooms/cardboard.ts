@@ -8,12 +8,12 @@ import { WALL_HEIGHT } from '../layout';
 import { PROTOTYPE_CONVEYOR, prototypeDoors, prototypeLife } from '../prototype';
 import {
   boardRunModel,
+  binPaperModel,
   boxTable,
   braceModel,
   drawingModel,
   hatchModel,
   ideasBoxModel,
-  jointsModel,
   matPrintModel,
   matTileModel,
   paperModel,
@@ -31,7 +31,6 @@ import {
   catBox,
   giantScissors,
   prodPair,
-  tapeRoll,
 } from '../setDressing/cardboardWallTops';
 import { disposeTree } from '../stage';
 import { disposeKit, meshOf } from '../towers/mesh';
@@ -117,7 +116,6 @@ export const CARDBOARD_ROOM: RoomDressing<CardboardRoom> = {
     plan.runs.forEach((run, k) => {
       world(`run:${k}`, () => boardRunModel(run));
     });
-    world('inlay:joints', () => jointsModel(plan.drawings));
     for (const d of plan.drawings)
       place(`drawing:${d.kind}`, () => drawingModel(d), {
         at: gridToWorld(d.x, d.y + FACE),
@@ -137,6 +135,8 @@ export const CARDBOARD_ROOM: RoomDressing<CardboardRoom> = {
         at: gridToWorld((hatch.x0 + hatch.x1) / 2, hatch.y),
         yaw: 0,
       });
+    if (plan.bin)
+      place('binPaper', binPaperModel, { at: gridToWorld(plan.bin[0], plan.bin[1]), yaw: 0 });
     if (inbox)
       place('ideas', ideasBoxModel, { at: gridToWorld(inbox.x - 0.52, inbox.y1 - 0.1), yaw: 0 });
     const top = (key: string, at: Pt | null, model: () => Model, yaw = 0) => {
@@ -145,9 +145,8 @@ export const CARDBOARD_ROOM: RoomDressing<CardboardRoom> = {
     top('top:cat', plan.cat, catBox);
     top('top:prod', plan.prod, prodPair);
     top('top:scissors', plan.scissors, giantScissors, 0.12);
-    top('top:tape', plan.roll, tapeRoll);
     for (const s of plan.braces)
       place('brace', braceModel, { at: gridToWorld(s.x, s.y), yaw: s.out > 0 ? 0 : Math.PI });
   },
-  flat: new Set(['inlay:joints', 'inlay:prototype', 'inlay:plan', 'inlay:ship']),
+  flat: new Set(['inlay:prototype', 'inlay:plan', 'inlay:ship']),
 };

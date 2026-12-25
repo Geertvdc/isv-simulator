@@ -88,6 +88,13 @@ describe('cardboard room', () => {
     expect(paper.max.y).toBeLessThan(0.2);
   });
 
+  it('prints numbers only where no station hides them', () => {
+    const front = plan.numbers.filter((n) => n.y > map.height / 2).map((n) => n.n);
+    const back = plan.numbers.filter((n) => n.y < map.height / 2).map((n) => n.n);
+    expect(front).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 15]);
+    expect(back).toEqual([13, 14, 15]);
+  });
+
   it('draws one thing per stretch, each on a tall wall with open floor or the bin in front', () => {
     expect(plan.drawings.map((d) => d.kind).sort()).toEqual(
       ['clock', 'door', 'extinguisher', 'hoop', 'rack', 'shelf', 'window'].sort(),
@@ -131,7 +138,7 @@ describe('cardboard room', () => {
   });
 
   it('keeps what stands on the walls off the floor and clear of the order cards', () => {
-    for (const key of ['top:cat', 'top:prod', 'top:scissors', 'top:tape']) {
+    for (const key of ['top:cat', 'top:prod', 'top:scissors']) {
       const b = boxOf(key);
       const c = b.getCenter(new THREE.Vector3());
       expect(getTile(map, Math.floor(c.x + 0.5), Math.round(c.z))).toBe('wall');

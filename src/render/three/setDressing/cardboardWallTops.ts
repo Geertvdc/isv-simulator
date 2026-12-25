@@ -4,9 +4,9 @@ import { type Pt, arc, cutout, ink, tape } from '../prototype/craft';
 import { CRAFT } from '../prototype/levels';
 
 /**
- * What stands on the cardboard office's walls, 5-2 Design Sprint: four large
+ * What stands on the cardboard office's walls, 5-2 Design Sprint: three large
  * silhouettes. Segfault in the only real box, Prod beside a cut-out of
- * itself, the scissors and the tape that made it all. Each stands on its
+ * itself, the scissors that cut it all out. Each stands on its
  * wall's cap, its middle at the origin.
  */
 
@@ -231,41 +231,5 @@ export function giantScissors(): Model {
     b.add(ring, 0x7a5fd0, place);
   }
   b.cylinder(0.055, 0.055, 0.05, 0x565b64, { at: [0, 0.135, 0.12] });
-  return b.build();
-}
-
-/** A giant roll of packing tape lying on its side, its loose end just over the wall's edge. */
-export function tapeRoll(): Model {
-  const b = new ModelBuilder();
-  const h = 0.36;
-  const ring = (r0: number, r1: number, y0: number, y1: number, color: number) => {
-    const g = new THREE.LatheGeometry(
-      (
-        [
-          [r0, y0],
-          [r1, y0],
-          [r1, y1],
-          [r0, y1],
-          [r0, y0],
-        ] as const
-      ).map(([r, y]) => new THREE.Vector2(r, y)),
-      36,
-    );
-    const facets = g.toNonIndexed();
-    facets.computeVertexNormals();
-    b.add(facets, color, {});
-  };
-  const amber = 0xb08a4e;
-  ring(0.31, 0.45, 0, h, amber);
-  ring(0.27, 0.31, 0, h + 0.012, CRAFT.kraftLight);
-  // The layers of tape, as rings on its side.
-  for (const r of [0.35, 0.4])
-    b.add(new THREE.RingGeometry(r, r + 0.014, 36), tint(amber, -0.3), {
-      at: [0, h + 0.003, 0],
-      rot: [-Math.PI / 2, 0, 0],
-    });
-  // The loose end, run off the front of the roll and down the wall's face.
-  b.box(0.3, 0.02, 0.62, amber, { at: [0.3, 0.012, 0.66] }, 0);
-  b.box(0.3, 0.13, 0.02, amber, { at: [0.3, -0.055, 1.02], rot: [-0.25, 0, 0] }, 0);
   return b.build();
 }
