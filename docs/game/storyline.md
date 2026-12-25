@@ -212,7 +212,7 @@ _New: meetings._ YOTTA has an HQ, a board, a brand book and a calendar. Shipping
 - **Outside:** the tower's stone lift lobby behind the offices (floor 38 on the indicators), the city far below in a straw heat haze, a river with a bridge, and across it MONOLITH's black tower with its helipad, level with them. In front, the sky terrace is closed for the heat ("TERRACE CLOSED – HEAT!", a thermometer at 38°, empty bistro sets, folded loungers) while a row of AC condensers roars. Below it, the tower's façade drops away. Far down, the old loft's lit YOTTA letters and Mom's beige station wagon in a violet visitor bay.
 - **Running gags:** brushed-steel YOTTA letters in the lift lobby, Prod as a small tree in a "PROD" planter on the terrace by Mom's glass, Segfault stretched out on the cool stone under the lobby's AC grille (it's a heatwave), the plan framed like art with a picture light, the meeting rooms named The Garage and Mom.
 - **Level design hooks:** a corridor with glass offices and glass meeting rooms off it; every door has a twin.
-- **How it ends:** MONOLITH calls. They'd like to explore synergies.
+- **How it ends:** MONOLITH is on the big screen in Unit 4, one executive in sunglasses "and 39 others", and a founder has a hand over the phone: they'd like to explore synergies.
 
 ### 4-2 Synergy (`synergy`)
 
