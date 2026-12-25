@@ -1,5 +1,6 @@
 import { type CastMember, StorySet } from '../render/three/story/StorySet';
-import { ENDING_SHOTS, STORY_SHOTS, crewShot } from '../render/three/story/shots';
+import { crewShot } from '../render/three/story/crewShot';
+import { FILMS, filmedIn } from '../render/three/story/films';
 import { getStage } from '../render/three/stage';
 
 /**
@@ -22,15 +23,17 @@ const cast: CastMember[] = ROLES.slice(0, players).map((roleId, i) => ({
 const stage = getStage(holder);
 stage.setGraphics('high');
 const level = params.get('level') ?? 'garage';
-const set = new StorySet(stage, level);
-set.setCast(cast);
 const name = params.get('shot') ?? '0';
+const at = filmedIn(level, name === 'ending');
+if (!at) throw new Error(`No film of ${level}`);
+const set = new StorySet(stage, at.levelId, at.location);
+set.setCast(cast);
 const shot =
   name === 'crew'
     ? crewShot(cast.map((_, i) => i === 0 && players > 1))
     : name === 'ending'
-      ? ENDING_SHOTS[level]?.[0]
-      : STORY_SHOTS[level]?.[Number(name)];
+      ? FILMS[level]?.ending[0]
+      : FILMS[level]?.page[Number(name)];
 let frames = 0;
 let last = performance.now();
 const start = last;

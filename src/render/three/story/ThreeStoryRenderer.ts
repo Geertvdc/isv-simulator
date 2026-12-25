@@ -3,8 +3,10 @@ import { storyCanvases } from '../../storyCanvases';
 import type { StoryRenderer } from '../../StoryRenderer';
 import type { StoryView } from '../../storyView';
 import { type Stage, getStage } from '../stage';
-import { CREW_LOCATION, StorySet } from './StorySet';
-import { ENDING_SHOTS, STORY_SHOTS, type Shot, crewShot } from './shots';
+import { StorySet } from './StorySet';
+import { crewShot } from './crewShot';
+import { FILMS, filmedIn } from './films';
+import type { Shot } from './types';
 
 /** Pictures on the page are drawn at most this sharp. */
 const MAX_PIXEL_RATIO = 2;
@@ -31,9 +33,12 @@ export class ThreeStoryRenderer implements StoryRenderer {
 
   render(view: StoryView, timeMs: number, deltaMs: number): void {
     const shots =
-      view.kind === 'page' ? (view.ending ? ENDING_SHOTS : STORY_SHOTS)[view.levelId] : null;
+      view.kind === 'page' ? FILMS[view.levelId]?.[view.ending ? 'ending' : 'page'] : null;
     if (shots === undefined) return;
-    const set = this.setOf(view.kind === 'crew' ? CREW_LOCATION : view.levelId);
+    // The crew lines up in front of Mom's garage, whatever they go on to play.
+    const set =
+      view.kind === 'crew' ? this.setOf('garage', false) : this.setOf(view.levelId, view.ending);
+    if (!set) return;
     set.setCast(view.cast);
     if (view.kind === 'crew' || !shots) {
       this.page = null;
@@ -59,10 +64,12 @@ export class ThreeStoryRenderer implements StoryRenderer {
     this.set = null;
   }
 
-  private setOf(levelId: string): StorySet {
-    if (this.set?.levelId !== levelId) {
+  private setOf(levelId: string, ending: boolean): StorySet | null {
+    const at = filmedIn(levelId, ending);
+    if (!at) return null;
+    if (this.set?.location !== at.location) {
       this.set?.destroy();
-      this.set = new StorySet(this.stage, levelId);
+      this.set = new StorySet(this.stage, at.levelId, at.location);
     }
     return this.set;
   }
