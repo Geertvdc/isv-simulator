@@ -10,8 +10,21 @@ import { type LevelMap, type Tile, conveyorAt, getTile, isBlock } from '../../si
 import type { GameState, PlayerId } from '../../sim/state';
 import { QUEUE_TILE, type QueueKind, type Ticket, queuedTickets } from '../../sim/tickets';
 import { isFrontWall } from '../mapShape';
-import { type Box3, type Vec3, gridToWorld } from '../projection';
+import {
+  type Box3,
+  type CameraPose,
+  type Size2,
+  type Vec3,
+  fitCamera3d,
+  gridToWorld,
+  roundInsets,
+} from '../projection';
 import type { RoundView } from '../roundView';
+
+/** The camera a round on `map` is seen through: the level between the HUD's bands. */
+export function roundPose(map: LevelMap, viewport: Size2): CameraPose {
+  return fitCamera3d(levelBox(map), viewport, roundInsets(viewport));
+}
 
 /** Full walls: a little taller than a developer. */
 export const WALL_HEIGHT = 1.15;

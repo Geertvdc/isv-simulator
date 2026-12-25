@@ -149,8 +149,8 @@ export const ROLE_REPAIR_RATES: Readonly<Record<RoleId, number>> = {
   qa: 1,
   platform: 1.5,
 };
-/** Maximum work-speed multiplier shown by each role skill bar. */
-export const ROLE_SKILL_BAR_MAX_RATE = 2;
+/** A job a role does at least this fast shows on its card, and makes it a good fit for a level. */
+export const ROLE_STRONG_RATE = 1.5;
 /** Players who must hold work at one review station at once for the review to move. */
 export const REVIEWERS_NEEDED = 2;
 /** Review progress per tick while enough players work it: a review takes ~3 s. */
@@ -260,6 +260,20 @@ export const DEFAULT_MUSIC_VOLUME = 6;
 /** The countdown before a round: "3, 2, 1", each number this long. */
 export const COUNTDOWN_STEPS = 3;
 export const COUNTDOWN_STEP_MS = 700;
+/** The crew screen, once everyone is ready: this long to join or change your mind before it moves on. */
+export const CREW_GO_STEPS = 3;
+export const CREW_GO_STEP_MS = 1000;
+/** A ready player's second confirm sets off at once, but not before the others could protest. */
+export const CREW_GO_LOCK_MS = 1000;
+/** A story panel shows this long before the next one pops in by itself; the last one longer. */
+export const STORY_PANEL_MS = 3400;
+export const STORY_LAST_PANEL_MS = 6500;
+/** The picture after a level's first win shows this long before the stars. */
+export const STORY_ENDING_MS = 9000;
+/** Presses don't move the story on this soon after a panel popped in, so four eager players can't skip it. */
+export const STORY_PRESS_LOCK_MS = 400;
+/** A second back by the same player within this long skips the story. */
+export const STORY_SKIP_MS = 2500;
 /** How long "Ship it!" stays up once the round starts. */
 export const SHIP_IT_BANNER_MS = 900;
 /** In the last this many ticks of a round the level music speeds up. */

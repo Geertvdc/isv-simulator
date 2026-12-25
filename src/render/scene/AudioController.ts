@@ -81,6 +81,11 @@ export class AudioController {
     }
   }
 
+  /** A story panel lands on the page. */
+  storyPanel(): void {
+    this.sounds?.sound('put-down');
+  }
+
   /** Flips mute in the save and remembers it; `applySettings` makes it heard. */
   toggleMute(): void {
     const { settings } = this.save;

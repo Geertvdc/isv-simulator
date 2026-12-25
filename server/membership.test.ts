@@ -16,12 +16,14 @@ import { stepRoom } from './round';
 import {
   ADA,
   GRACE,
+  crewGo,
   finish,
   hello,
   join,
   joinAs,
   menu,
   messages,
+  pickLevel,
   play,
   playingRoom,
   press,
@@ -138,8 +140,7 @@ describe('profiles', () => {
   /** A room on the level select with the cursor on the second level. */
   function onSecondLevel(room: RoomState): void {
     menu(room, 'host', press('kb-left', { join: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('levelSelect');
+    crewGo(room);
     menu(room, 'host', press('kb-left', { nav: { x: 1, y: 0 } }));
     expect(room.flow.levelIndex).toBe(1);
   }
@@ -241,8 +242,7 @@ describe('dropping and reconnecting', () => {
     const room = twoPlayers();
     dropMember(room, 'host');
     expect(hostOf(room)?.sessionId).toBe('guest');
-    menu(room, 'guest', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('intro');
+    pickLevel(room, 'guest');
     rejoinMember(room, 'host');
     expect(hostOf(room)?.sessionId).toBe('host');
     menu(room, 'guest', press('kb-left', { interact: true }));

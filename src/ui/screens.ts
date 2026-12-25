@@ -21,6 +21,7 @@ import {
   LEVEL_UNLOCKED_TEXT,
   MENU_HINT,
   MENU_LABELS,
+  lossNote,
   NEW_BEST_TEXT,
   PAUSED_TITLE,
   PRESS_ANY_BUTTON_TEXT,
@@ -126,15 +127,19 @@ export function mountResults(root: HTMLElement): ScreenView {
   const best = el('div', 'results-badge', NEW_BEST_TEXT);
   const unlocked = el('div', 'results-badge');
   const chapter = el('div', 'results-badge');
+  const noteText = el('p', '');
+  const noteFrom = el('p', 'results-note-from');
+  const note = el('div', 'results-note');
+  note.append(noteText, noteFrom);
   const menu = createMenu(WINDOW_FILES.resultsMenu);
   const hint = statusBar(MENU_HINT);
   const card = el('div', 'results-card');
   card.dataset.file = WINDOW_FILES.results;
   card.append(stars, score, best, unlocked, chapter);
-  screen.append(title, card, menu.root, hint);
+  screen.append(title, card, note, menu.root, hint);
   return {
     render: (view) => {
-      const results = view?.flow.results;
+      const results = view?.flow.screen === 'results' ? view.flow.results : null;
       screen.hidden = !view || !results;
       if (!view || !results) return;
       const levelId = view.levelIds[view.flow.levelIndex] ?? '';
@@ -160,6 +165,10 @@ export function mountResults(root: HTMLElement): ScreenView {
         results.unlockedChapter === null ? undefined : CHAPTERS[results.unlockedChapter];
       chapter.hidden = opened === undefined;
       chapter.textContent = `${CHAPTER_UNLOCKED_TEXT} ${opened?.name ?? ''}`.trim();
+      const loss = lossNote(levelId, results.stars);
+      note.hidden = loss === null;
+      noteText.textContent = loss?.text ?? '';
+      noteFrom.textContent = loss?.from ?? '';
       hint.style.visibility = view.resultsReady ? 'visible' : 'hidden';
       menu.render(menuLines(view), view.flow.menuIndex, view.resultsReady);
     },

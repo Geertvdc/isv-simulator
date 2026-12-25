@@ -18,22 +18,24 @@ import {
   type OnlineState,
   canJoinNextRound,
   hostIsChoosing,
-  isOnlineHost,
   isSpectating,
   membersWithPlayers,
   ROOM_MENU_ITEMS,
   reconnectingMembers,
   roomMenuOpen,
 } from '../flow/online';
+import { selection } from '../flow/roster';
 import { NET_MAX_NAME_LENGTH } from '../sim/balance';
 import { MENU_HINT, MENU_LABELS, ONLINE_TEXT, WINDOW_FILES } from '../sim/content';
 import { type Mounted, button, el, mountScreen } from './dom';
-import { deviceLabel } from './lobby';
+import { crewCards } from './crew';
+import { seatsOf } from './intro';
+import { crewTitle } from './lobby';
 import { createMenu } from './menu';
 import { copyText } from './profile';
 import type { ScreenView } from './screens';
 import { statusBar } from './statusBar';
-import { rolePanel, seatWindow, type RosterDispatch } from './roles';
+import type { RosterDispatch } from './roles';
 
 export interface OnlineDeps {
   /** The Leave (or Back) button was clicked. */
@@ -81,7 +83,9 @@ function awayText(online: OnlineState): string {
 function lobbyHint(online: OnlineState): string {
   const mine = membersWithPlayers(online).find((m) => m.isYou);
   if (!mine || mine.players.length === 0) return ONLINE_TEXT.joinPlayerHint;
-  return isOnlineHost(online) ? ONLINE_TEXT.hostStartHint : ONLINE_TEXT.guestWaitHint;
+  const lobby = online.flow?.lobby;
+  const ready = lobby && mine.players.every((p) => selection(lobby, p.playerId).ready);
+  return ready ? ONLINE_TEXT.waitReadyHint : ONLINE_TEXT.readyHint;
 }
 
 export function mountOnlineLobby(root: HTMLElement, deps: OnlineLobbyDeps): OnlineLobbyView {
@@ -176,27 +180,19 @@ export function mountOnlineLobby(root: HTMLElement, deps: OnlineLobbyDeps): Onli
   nameRow.append(nameShow, nameEdit);
 
   const members = el('div', 'online-members');
-  const slots = el('div', 'online-slots');
+  const title = crewTitle();
+  const cards = crewCards(scope, deps.roster);
   const toolbar = el('div', 'online-toolbar');
   toolbar.append(codeCard, status, nameRow);
   const hint = el('div', 'lobby-hint');
   const leave = button(scope, ONLINE_TEXT.leave, deps.onLeave, 'online-leave');
   const keys = statusBar();
-  const content = el('div', 'selection-layout');
-  content.append(
-    el('h1', 'screen-title online-title', ONLINE_TEXT.lobbyTitle),
-    toolbar,
-    members,
-    slots,
-    el('div', 'skill-legend', '1.00x = standard work speed · Review and builds unchanged'),
-    hint,
-    leave,
-  );
-  screen.append(content, keys);
+  const head = el('div', 'online-head');
+  head.append(toolbar, members, hint);
+  screen.append(title.root, head, cards.root, leave, keys);
 
   /** Redrawn only when the room changed, so the DOM isn't rebuilt every frame. */
   let drawn = '';
-  let roles: ReturnType<typeof rolePanel>[] = [];
 
   return {
     unmount,
@@ -205,8 +201,7 @@ export function mountOnlineLobby(root: HTMLElement, deps: OnlineLobbyDeps): Onli
       const online = view?.online ?? null;
       screen.hidden = !online || !showsLobby(online);
       if (!online || screen.hidden) {
-        for (const role of roles) role.render(null, 0, false, false);
-        roles = [];
+        cards.render(null, []);
         drawn = '';
         copied.textContent = '';
         closeName();
@@ -231,12 +226,13 @@ export function mountOnlineLobby(root: HTMLElement, deps: OnlineLobbyDeps): Onli
       keys.classList.toggle('armed', !closed && online.leaveArmedAtMs !== null);
 
       const list = membersWithPlayers(online);
-      const key = JSON.stringify([list, online.flow?.lobby.selections]);
+      // The line-up is filmed only while the room's own lobby is on (`storyViewOf`).
+      const lobby = online.flow?.lobby ?? null;
+      cards.render(lobby, view && lobby ? seatsOf(view) : []);
+      title.render(view?.crewGo ?? null);
+      const key = JSON.stringify(list);
       if (key === drawn) return;
       drawn = key;
-      for (const role of roles) role.render(null, 0, false, false);
-      roles = [];
-      slots.replaceChildren();
       members.replaceChildren(
         ...list.map(({ member, isYou, players }) => {
           const row = el('div', 'online-member');
@@ -248,33 +244,12 @@ export function mountOnlineLobby(root: HTMLElement, deps: OnlineLobbyDeps): Onli
           if (!member.connected) {
             name.append(el('span', 'online-away', ONLINE_TEXT.memberReconnecting));
           }
-          const chips = el('div', 'online-players');
+          row.append(name);
           if (players.length === 0)
-            chips.append(el('div', 'online-no-players', ONLINE_TEXT.noPlayers));
-          for (const player of players) {
-            const chip = el('div', 'online-player');
-            // Whose seat it is and their controls, on the one line under `player-3.ts`.
-            seatWindow(chip, player.playerId).textContent =
-              `${member.displayName}${isYou ? ' · you' : ''} · ${deviceLabel(player.deviceId)}`;
-            const role = rolePanel(chip, deps.roster);
-            role.render(
-              online.flow?.lobby ?? null,
-              player.playerId,
-              isYou && member.connected,
-              false,
-            );
-            roles.push(role);
-            slots.append(chip);
-          }
-          row.append(name, chips);
+            row.append(el('span', 'online-no-players', ONLINE_TEXT.noPlayers));
           return row;
         }),
       );
-      for (let i = slots.children.length; i < 4; i++) {
-        const empty = el('div', 'online-empty-slot', 'Enter or gamepad A to join');
-        empty.prepend(el('div', 'online-player-name', 'Open seat'));
-        slots.append(empty);
-      }
     },
   };
 }

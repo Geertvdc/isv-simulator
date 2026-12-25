@@ -2,6 +2,7 @@
 
 import { expect } from 'vitest';
 import type { DevicePress } from '../input/controller';
+import { CREW_GO_STEPS, CREW_GO_STEP_MS } from '../sim/balance';
 import {
   type Flow,
   type FlowContext,
@@ -10,16 +11,21 @@ import {
   createFlow,
   menuItems,
 } from './flow';
-import { createSave } from './save';
+import { type SaveData, createSave } from './save';
 import { updateFlow } from './updateFlow';
 
 export const IDS = ['garage', 'open-plan', 'scale-up'];
 /** One level per chapter, all open: left and right walk the levels like a plain list. */
 export const FLAT = IDS.map((id) => ({ levelIds: [id], starGate: 0 }));
 
+/** A save whose player has seen the garage's story page, so levels open on their briefing. */
+export function seenSave(): SaveData {
+  return { ...createSave(), storySeen: ['garage'] };
+}
+
 export function ctx(extra: Partial<FlowContext> = {}): FlowContext {
   return {
-    save: createSave(),
+    save: seenSave(),
     levelIds: IDS,
     chapters: FLAT,
     unlockAll: false,
@@ -61,6 +67,11 @@ export function pick(flow: Flow, item: MenuItem, c: FlowContext, id = 'pad-0') {
   return updateFlow(flow, confirm(id), c);
 }
 
+/** Waits out the moment between everyone being ready and setting off. */
+export function setOff(flow: Flow, c: FlowContext): void {
+  updateFlow(flow, [], { ...c, nowMs: c.nowMs + CREW_GO_STEPS * CREW_GO_STEP_MS });
+}
+
 /** Title → lobby with pad-0 (player 1) and kb-left joined → level select. */
 export function atLevelSelect(c = ctx()): Flow {
   const flow = createFlow();
@@ -69,6 +80,8 @@ export function atLevelSelect(c = ctx()): Flow {
   updateFlow(flow, confirm(), c);
   updateFlow(flow, enter(), c);
   updateFlow(flow, confirm(), c);
+  updateFlow(flow, confirm('kb-left'), c);
+  setOff(flow, c);
   expect(flow.screen).toBe('levelSelect');
   return flow;
 }

@@ -33,13 +33,12 @@ export interface MenuView {
 
 /**
  * Screens that show the world map instead of a level: the menus outside a
- * round. During the intro, countdown, round, pause, results and the demo the
+ * round. The crew screen and story pages are filmed (`storyView.ts`). During the intro, countdown, round, pause, results and the demo the
  * level shows. `online` is this browser's screen while it connects, before
  * the room's own screen is known.
  */
 const MAP_SCREENS: ReadonlySet<Screen> = new Set<Screen>([
   'title',
-  'lobby',
   'levelSelect',
   'settings',
   'profile',

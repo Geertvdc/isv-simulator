@@ -12,12 +12,10 @@ import {
   type CameraPose,
   type Point,
   type Vec3,
-  fitCamera3d,
   focalLength,
   gridToWorld,
   hudTopBand,
   projectPoint,
-  roundInsets,
   screenToGround,
 } from '../projection';
 import type { RoundFrame, RoundRenderer } from '../RoundRenderer';
@@ -29,7 +27,7 @@ import { ROOMS } from './rooms';
 import { People } from './People';
 import { Surroundings } from './surroundings';
 import { WorldFx } from './WorldFx';
-import { blockHeight, levelBox, pickTile, placeTicket } from './layout';
+import { blockHeight, pickTile, placeTicket, roundPose } from './layout';
 import { type Atmosphere, atmosphereFor, fogRange } from './atmosphere';
 import { createLights, dressScene } from './look';
 import { kitMaterials } from './kit';
@@ -240,8 +238,7 @@ export class ThreeRoundRenderer implements RoundRenderer {
   /** Frames the level between the HUD bands, and fits the fog to that camera. */
   private fit(): CameraPose {
     const { width, height } = this.scene.scale;
-    const viewport = { width, height };
-    const pose = fitCamera3d(levelBox(this.map), viewport, roundInsets(viewport));
+    const pose = roundPose(this.map, { width, height });
     const fog = fogRange(this.atmosphere, this.map, pose);
     if (fog && this.world.fog instanceof THREE.Fog) {
       this.world.fog.near = fog.near;

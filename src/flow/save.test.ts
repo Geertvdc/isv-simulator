@@ -60,6 +60,7 @@ describe('loadSave and writeSave', () => {
         muted: false,
       },
       tutorialDone: false,
+      storySeen: [],
     });
   });
 
@@ -114,6 +115,7 @@ describe('loadSave and writeSave', () => {
         muted: false,
       },
       tutorialDone: false,
+      storySeen: [],
     });
   });
 
@@ -221,6 +223,7 @@ describe('loadSave and writeSave', () => {
         muted: false,
       },
       tutorialDone: true,
+      storySeen: [],
       achievements: ['shipped'],
     });
   });
@@ -240,6 +243,20 @@ describe('recordResult', () => {
     const save = createSave();
     expect(recordResult(save, 'garage', { score: -20, stars: 0 }).newBest).toBe(true);
     expect(save.levels.garage).toEqual({ bestStars: 0, bestScore: -20, plays: 1 });
+  });
+});
+
+describe('story pages', () => {
+  it('remembers which were seen, and drops what is not a level id', () => {
+    const storage = memoryStorage();
+    const save = loadSave(storage);
+    save.storySeen.push('garage');
+    writeSave(storage, save);
+    expect(loadSave(storage).storySeen).toEqual(['garage']);
+    storage.data.set(SAVE_KEY, JSON.stringify({ version: 1, storySeen: ['garage', 7, null] }));
+    expect(loadSave(storage).storySeen).toEqual(['garage']);
+    storage.data.set(SAVE_KEY, JSON.stringify({ version: 1, storySeen: 'garage' }));
+    expect(loadSave(storage).storySeen).toEqual([]);
   });
 });
 

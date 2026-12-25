@@ -12,7 +12,19 @@ import { dropMember, leaveRoom, rejoinMember } from './membership';
 import { type RoomState, TICK_MS, createRoomState, hostOf } from './room';
 import { handleMessage } from './roomLogic';
 import { stepRoom } from './round';
-import { finish, join, joinAs, menu, messages, play, press, steps, twoPlayers } from './testing';
+import {
+  crewGo,
+  finish,
+  join,
+  joinAs,
+  menu,
+  messages,
+  pickLevel,
+  play,
+  press,
+  steps,
+  twoPlayers,
+} from './testing';
 
 function pressOn(
   room: RoomState,
@@ -44,11 +56,11 @@ function intro(): RoomState {
   pressOn(room, 'host', 'pad-0', { join: true });
   pressOn(room, 'host', 'pad-1', { join: true });
   pressOn(room, 'guest', 'kb-left', { join: true });
-  pressOn(room, 'guest', 'kb-right', { join: true });
+  pressOn(room, 'guest', 'kb-right', { interact: true });
   expect(room.flow.screen).toBe('lobby');
-  pressOn(room, 'host', 'pad-0', { interact: true });
-  pressOn(room, 'host', 'pad-0', { interact: true });
-  expect(room.flow.screen).toBe('intro');
+  expect(room.flow.lobby.players).toHaveLength(4);
+  crewGo(room);
+  pickLevel(room, 'host', 'pad-0');
   return room;
 }
 function ready(room: RoomState, sessionId: string, playerId: number): void {
@@ -66,7 +78,7 @@ function everyoneReady(room: RoomState): void {
 
 describe('authoritative role setup', () => {
   it('validates role/player ids and ready booleans, and bumps incompatible protocol', () => {
-    expect(PROTOCOL_VERSION).toBe(9);
+    expect(PROTOCOL_VERSION).toBe(10);
     for (const raw of [
       { type: 'role', playerId: 1, roleId: 'wizard' },
       { type: 'role', playerId: 0, roleId: 'qa' },
@@ -137,8 +149,9 @@ describe('authoritative role setup', () => {
     pressOn(room, 'host', 'pad-0', { menu: true });
     pressOn(room, 'host', 'pad-0', { nav: { x: 0, y: 1 } });
     pressOn(room, 'host', 'pad-0', { interact: true });
-    expect(room.flow.screen).toBe('intro');
-    expect(selection(room.flow.lobby, 2)).toEqual({ roleId: 'backend', ready: false });
+    // Restart: the same crew, straight to the countdown.
+    expect(room.flow.screen).toBe('countdown');
+    expect(selection(room.flow.lobby, 2).roleId).toBe('backend');
   });
 
   it('disconnect clears readiness, connected slots can continue, rejoin preserves locked roles', () => {
@@ -234,13 +247,29 @@ describe('who drives the menus', () => {
     return room;
   }
 
-  it('lets only the host start, even when a guest is player 1', () => {
+  it('sets off once everyone in the room is ready, whoever hosts', () => {
     const room = lobbyRoom();
-    menu(room, 'guest', press('kb-left', { interact: true }));
-    menu(room, 'guest', press('kb-left', { join: true }));
-    expect(room.flow.screen).toBe('lobby');
     menu(room, 'host', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('levelSelect');
+    steps(room, 300);
+    expect(room.flow.screen).toBe('lobby');
+    menu(room, 'guest', press('kb-left', { interact: true }));
+    crewGo(room);
+  });
+
+  it('lets everyone turn the story page, but only the host skip it', () => {
+    const room = lobbyRoom();
+    crewGo(room);
+    menu(room, 'host', press('kb-left', { interact: true }));
+    expect(room.flow.screen).toBe('story');
+    menu(room, 'guest', press('kb-left', { menu: true }));
+    menu(room, 'guest', press('kb-left', { menu: true }));
+    expect(room.flow).toMatchObject({ screen: 'story', story: { panel: 0, skip: null } });
+    steps(room, 60);
+    menu(room, 'guest', press('kb-left', { interact: true }));
+    expect(room.flow.story?.panel).toBe(1);
+    menu(room, 'host', press('kb-left', { menu: true }));
+    menu(room, 'host', press('kb-left', { menu: true }));
+    expect(room.flow.screen).toBe('intro');
   });
 
   it('ignores back in the lobby: nobody sends the room to a title screen', () => {
@@ -252,12 +281,11 @@ describe('who drives the menus', () => {
 
   it('lets only the host pick a level, pause and choose on the results', () => {
     const room = lobbyRoom();
-    menu(room, 'host', press('kb-left', { interact: true }));
+    crewGo(room);
     menu(room, 'guest', press('kb-left', { nav: { x: 1, y: 0 } }));
     menu(room, 'guest', press('kb-left', { interact: true }));
     expect(room.flow).toMatchObject({ screen: 'levelSelect', levelIndex: 0 });
-    menu(room, 'host', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('intro');
+    pickLevel(room);
     menu(room, 'guest', press('kb-left', { interact: true }));
     expect(room.flow.screen).toBe('intro');
     menu(room, 'host', press('kb-left', { interact: true }));
@@ -279,10 +307,9 @@ describe('who drives the menus', () => {
 
   it('hands the menus to the next host when the host leaves', () => {
     const room = lobbyRoom();
-    menu(room, 'host', press('kb-left', { interact: true }));
+    crewGo(room);
     leaveRoom(room, 'host');
-    menu(room, 'guest', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('intro');
+    pickLevel(room, 'guest');
   });
 });
 describe('a host without a player', () => {
@@ -298,8 +325,7 @@ describe('a host without a player', () => {
     menu(room, 'watcher', press('kb-left', { nav: { x: 1, y: 0 } }));
     expect(room.flow.levelIndex).toBe(1);
     menu(room, 'watcher', press('kb-left', { nav: { x: -1, y: 0 } }));
-    menu(room, 'watcher', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('intro');
+    pickLevel(room, 'watcher');
     menu(room, 'watcher', press('kb-left', { interact: true }));
     expect(room.flow.screen).toBe('intro');
     rejoinMember(room, 'guest');

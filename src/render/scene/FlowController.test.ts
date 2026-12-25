@@ -21,7 +21,14 @@ const join = (deviceId: string): DevicePress => ({
 function setup(room: RoomLink = { state: null, sendCommand: () => false }) {
   const views: FlowView[] = [];
   const flows = new FlowController(
-    { save: createSave(), unlockAll: false, scene: false, kiosk: false, practiceLevelId: null },
+    {
+      save: createSave(),
+      unlockAll: false,
+      scene: false,
+      showEnding: false,
+      kiosk: false,
+      practiceLevelId: null,
+    },
     room,
     (view) => views.push(view),
   );

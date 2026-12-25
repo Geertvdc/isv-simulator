@@ -51,7 +51,7 @@ export const ESTABLISHING = {
   periodMs: 90_000,
 };
 
-/** The lobby: higher than the level select, over the van, so the lobby panel has room. */
+/** While connecting to a room: higher than the level select, over the van, so the panel has room. */
 export const LOBBY = {
   distance: 34,
   pitch: 60 * DEG,
@@ -65,7 +65,7 @@ export const SWOOP_MS = 1600;
 /** Which shot shows behind `screen` (`null`: no screen yet, as the title). */
 export function shotFor(screen: Screen | null): MapShot {
   if (screen === 'levelSelect') return 'follow';
-  if (screen === 'lobby' || screen === 'online') return 'lobby';
+  if (screen === 'online') return 'lobby';
   return 'establishing';
 }
 

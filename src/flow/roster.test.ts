@@ -5,7 +5,7 @@ import { createGame } from '../sim/state';
 import { LEVELS, levelById } from '../sim/levels';
 import { COUNTDOWN_MS, createFlow, type FlowContext } from './flow';
 import { updateFlow } from './updateFlow';
-import { createSave } from './save';
+import { enter, seenSave, setOff } from './flowTesting';
 import {
   configureRoster,
   resetReadiness,
@@ -25,7 +25,7 @@ const press = (deviceId: string, extra: Partial<DevicePress> = {}): DevicePress 
   ...extra,
 });
 const ctx: FlowContext = {
-  save: createSave(),
+  save: seenSave(),
   levelIds: LEVELS.map((l) => l.id),
   chapters: [],
   unlockAll: true,
@@ -35,23 +35,21 @@ const garage = levelById('garage');
 if (!garage) throw new Error('Missing garage');
 
 describe('shared ephemeral roster', () => {
-  it('shared Enter joins cannot ready either keyboard slot or start a solo countdown', () => {
+  it('Enter on the briefing readies nobody', () => {
     for (const n of [1, 2]) {
       const flow = createFlow();
       flow.screen = 'lobby';
-      for (let i = 0; i < n; i++)
-        updateFlow(flow, [press(i === 0 ? 'kb-left' : 'kb-right', { join: true })], ctx);
-      updateFlow(flow, [press('kb-left', { interact: true })], ctx);
-      updateFlow(flow, [press('kb-left', { interact: true })], ctx);
-      expect(flow.screen).toBe('intro');
+      const devices = ['kb-left', 'kb-right'].slice(0, n);
+      for (const id of devices) updateFlow(flow, [press(id, { interact: true })], ctx);
       updateFlow(
         flow,
-        [
-          press('kb-left', { joinGroup: 'keyboard', join: true }),
-          press('kb-right', { joinGroup: 'keyboard', join: true }),
-        ],
+        devices.map((id) => press(id, { interact: true })),
         ctx,
       );
+      setOff(flow, ctx);
+      updateFlow(flow, [press('kb-left', { interact: true })], ctx);
+      expect(flow.screen).toBe('intro');
+      updateFlow(flow, enter(), ctx);
       expect(flow.screen).toBe('intro');
       for (const player of flow.lobby.players)
         expect(selection(flow.lobby, player.playerId).ready).toBe(false);
@@ -71,7 +69,9 @@ describe('shared ephemeral roster', () => {
       for (const p of flow.lobby.players) {
         configureRoster(flow.lobby, 'lobby', { type: 'role', playerId: p.playerId, roleId: 'qa' });
       }
-      updateFlow(flow, [press('pad-0', { interact: true })], ctx);
+      for (let i = 0; i < n; i++) updateFlow(flow, [press(`pad-${i}`, { interact: true })], ctx);
+      setOff(flow, ctx);
+      expect(flow.screen).toBe('levelSelect');
       updateFlow(flow, [press('pad-0', { interact: true })], ctx);
       expect(flow.screen).toBe('intro');
       for (let i = 0; i < n; i++) {

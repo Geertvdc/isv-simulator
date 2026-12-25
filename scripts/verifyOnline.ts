@@ -163,7 +163,7 @@ async function startNextRound(driver: Page, watcher: Page): Promise<boolean> {
       await watcher.waitFor(`window.isvNet?.screen === 'playing'`, 'the ready next round', 8000);
       return true;
     }
-    if (d?.screen !== 'countdown') await driver.key('Enter');
+    if (d?.screen !== 'countdown' && d?.screen !== 'story') await driver.key('Enter');
     await sleep(800);
   }
   return false;
@@ -240,18 +240,25 @@ async function main(): Promise<void> {
       renamed && kept && closedBox,
       `host sees it: ${renamed}, both still in the lobby: ${kept}, box closed by Esc: ${closedBox}`,
     );
-    await host.key('Enter');
-    await guest.key('Enter');
-    await host.waitFor(`document.querySelectorAll('.online-player').length === 2`, 'two players');
+    await host.key('KeyE');
+    await guest.key('KeyE');
+    await host.waitFor(`document.querySelectorAll('.crew-card').length === 2`, 'two players');
     await shot(host, '01-lobby');
-    await host.key('KeyE'); // level select
+    await host.key('KeyE'); // both ready: level select
+    await guest.key('KeyE');
     await guest.waitFor(
       `document.body.innerText.includes('The host picks the level')`,
       'guest hint',
     );
     check('the guest level select says the host picks', true);
-    await host.key('Enter'); // Garage: intro card
+    await host.key('Enter'); // Garage: its story page, then the briefing
+    await guest.waitFor(`window.isvNet?.screen === 'story'`, 'the story page');
+    await sleep(1000);
+    await shot(guest, '01b-story');
+    await host.key('Escape');
+    await host.key('Escape');
     await guest.waitFor(`window.isvNet?.screen === 'intro'`, 'team confirmation');
+    await shot(guest, '01c-briefing');
     await host.key('KeyE');
     await guest.key('KeyE');
     await host.waitFor(`window.isvNet?.screen === 'playing'`, 'the round', 8000);

@@ -1,9 +1,16 @@
 /** One frame of the screens around a round: presses in, a new screen and effects out. */
 
 import type { DevicePress } from '../input/controller';
-import { createLobby, updateLobby } from '../input/lobby';
-import { DEMO_IDLE_MS, DEMO_KIOSK_IDLE_MS, DEMO_RESULTS_MS } from '../sim/balance';
-import { rosterPresses, selection } from './roster';
+import { confirmingDevices, createLobby, keepPlayers, updateLobby } from '../input/lobby';
+import {
+  CREW_GO_LOCK_MS,
+  CREW_GO_STEPS,
+  CREW_GO_STEP_MS,
+  DEMO_IDLE_MS,
+  DEMO_KIOSK_IDLE_MS,
+  DEMO_RESULTS_MS,
+} from '../sim/balance';
+import { configureRoster, resetReadiness, rosterPresses, selection } from './roster';
 import {
   type Flow,
   type FlowContext,
@@ -20,6 +27,10 @@ import {
 } from './flow';
 import { updateJoinCodeScreen } from './joinFlow';
 import { back, confirm, navigate, startCountdown, startLevel } from './menuActions';
+import { openStory, storyOf, updateStory } from './story';
+
+/** How long a ready crew waits before it sets off. */
+const CREW_GO_MS = CREW_GO_STEPS * CREW_GO_STEP_MS;
 
 /** Screens a kiosk leaves for the demo when nobody presses anything for a while. */
 const KIOSK_IDLE_SCREENS: readonly Screen[] = [
@@ -62,17 +73,20 @@ export function updateFlow(
   }
   const joined = new Set(flow.lobby.players.map((p) => p.deviceId));
   const own = flow.lobby.started ? presses.filter((p) => joined.has(p.deviceId)) : presses;
+  if (flow.screen === 'story' || flow.screen === 'ending') return updateStory(flow, own, ctx);
   if (flow.screen === 'intro') {
     if (own.some(isBack)) {
       back(flow, update);
       return { ...update, changed: true };
     }
+    // Down: the story once more.
+    if (own.some((p) => p.nav.y > 0) && storyOf(ctx.levelIds[flow.levelIndex] ?? '').length > 0) {
+      resetReadiness(flow.lobby);
+      openStory(flow, ctx);
+      return { changed: true, effects: [] };
+    }
     const changed = rosterPresses(flow.lobby, 'intro', own);
-    const participants = flow.lobby.players.filter((p) => ctx.participates?.(p.deviceId) ?? true);
-    if (
-      participants.length > 0 &&
-      participants.every((p) => selection(flow.lobby, p.playerId).ready)
-    ) {
+    if (crewReady(flow, ctx)) {
       startCountdown(flow, ctx);
       return { changed: true, effects: [{ type: 'lockRoster' }] };
     }
@@ -140,26 +154,96 @@ function updateDemo(flow: Flow, presses: readonly DevicePress[], ctx: FlowContex
   return { changed: false, effects: [] };
 }
 
+/**
+ * The crew screen: everyone joins, picks a role and readies with their own
+ * confirm button. Once all are ready it moves on after a moment, or right
+ * away when a ready player confirms again; someone joining, changing role or
+ * backing out stops it. Back undoes ready first, then gives up the seat, and
+ * goes to the title once nobody is left.
+ */
 function updateLobbyScreen(
   flow: Flow,
   presses: readonly DevicePress[],
   ctx: FlowContext,
 ): FlowUpdate {
-  const joined = new Set(flow.lobby.players.map((p) => p.deviceId));
-  const backPress = presses.find((p) => isBack(p) && (joined.size === 0 || joined.has(p.deviceId)));
-  if (backPress && !flow.online) {
+  const { lobby } = flow;
+  const backs = undoingDevices(lobby, presses);
+  if (presses.some(isBack) && lobby.players.length === 0 && !flow.online) {
     quitToTitle(flow);
     return { changed: true, effects: [] };
   }
-  const changed = updateLobby(flow.lobby, presses, ctx.canStart);
-  const roleChanged = rosterPresses(flow.lobby, 'lobby', presses);
-  if (flow.lobby.started) {
-    if (ctx.practice) {
-      const update: FlowUpdate = { changed: true, effects: [] };
-      startLevel(flow, 0, update);
-      return update;
-    }
-    goTo(flow, 'levelSelect');
+  let changed = false;
+  const leaving = new Set<string>();
+  for (const { playerId, deviceId } of lobby.players) {
+    if (!backs.has(deviceId)) continue;
+    if (selection(lobby, playerId).ready) {
+      configureRoster(lobby, 'lobby', { type: 'ready', playerId, ready: false });
+      changed = true;
+      // Online, back belongs to each browser: it leaves the room (`onlineMenuPresses`).
+    } else if (!flow.online) leaving.add(deviceId);
   }
-  return { changed: changed || roleChanged, effects: [] };
+  if (leaving.size > 0) {
+    keepPlayers(lobby, (p) => !leaving.has(p.deviceId));
+    changed = true;
+  }
+  const rest = presses.filter((p) => !isBack(p));
+  // Decided before anyone joins, so the press that takes a seat doesn't also ready it.
+  const confirming = confirmingDevices(lobby.players, rest);
+  const wasReady = crewReady(flow, ctx);
+  if (rosterPresses(lobby, 'lobby', rest)) changed = true;
+  if (updateLobby(lobby, rest)) changed = true;
+  for (const { playerId, deviceId } of lobby.players) {
+    if (!confirming.has(deviceId) || selection(lobby, playerId).ready) continue;
+    configureRoster(lobby, 'lobby', { type: 'ready', playerId, ready: true });
+    changed = true;
+  }
+
+  if (!crewReady(flow, ctx)) {
+    if (flow.crewReadyAtMs !== null) changed = true;
+    flow.crewReadyAtMs = null;
+    return { changed, effects: [] };
+  }
+  if (flow.crewReadyAtMs === null) {
+    flow.crewReadyAtMs = ctx.nowMs;
+    return { changed: true, effects: [] };
+  }
+  const waitedMs = ctx.nowMs - flow.crewReadyAtMs;
+  const goNow = wasReady && confirming.size > 0 && waitedMs >= CREW_GO_LOCK_MS;
+  if (!goNow && waitedMs < CREW_GO_MS) return { changed, effects: [] };
+  lobby.started = true;
+  const update: FlowUpdate = { changed: true, effects: [] };
+  if (ctx.practice) startLevel(flow, 0, ctx, update);
+  else goTo(flow, 'levelSelect');
+  return update;
+}
+
+/**
+ * The seated devices that take a step back. Esc is one key for both halves of
+ * the keyboard, so it undoes one step: the last ready there, or else the last seat.
+ */
+function undoingDevices(lobby: Flow['lobby'], presses: readonly DevicePress[]): Set<string> {
+  const devices = new Set<string>();
+  const shared = new Set<string>();
+  const lastFirst = [...lobby.players].reverse();
+  const isReady = (playerId: number): boolean => selection(lobby, playerId).ready;
+  const order = [
+    ...lastFirst.filter((p) => isReady(p.playerId)),
+    ...lastFirst.filter((p) => !isReady(p.playerId)),
+  ];
+  for (const { deviceId } of order) {
+    const press = presses.find((p) => p.deviceId === deviceId && isBack(p));
+    if (!press) continue;
+    if (!press.dash) {
+      if (shared.has(press.joinGroup)) continue;
+      shared.add(press.joinGroup);
+    }
+    devices.add(deviceId);
+  }
+  return devices;
+}
+
+/** Whether everyone who takes part (someone whose connection dropped doesn't) is ready. */
+function crewReady(flow: Flow, ctx: FlowContext): boolean {
+  const crew = flow.lobby.players.filter((p) => ctx.participates?.(p.deviceId) ?? true);
+  return crew.length > 0 && crew.every((p) => selection(flow.lobby, p.playerId).ready);
 }

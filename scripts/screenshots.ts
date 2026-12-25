@@ -21,6 +21,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { helloFor, joinRoomByCode } from '../src/net/client';
+import { CREW_GO_STEPS, CREW_GO_STEP_MS } from '../src/sim/balance';
 import { CHAPTERS } from '../src/sim/levels';
 import { SCENES } from '../src/sim/sceneCatalog';
 
@@ -211,15 +212,22 @@ function sceneImage(id: string): string {
 /** Long enough for the map camera's swoop between title, lobby and level select to land. */
 const SWOOP_SETTLE_MS = 1800;
 
+/** On the crew screen: both halves of the keyboard join, then ready. */
+async function crewUp(page: Page): Promise<void> {
+  for (let i = 0; i < 2; i++) {
+    await page.key('KeyE');
+    await page.key('ShiftRight', 'Shift');
+  }
+}
+
 /** From a fresh load to the level select with two keyboard players. */
 async function toLevelSelect(page: Page, query = '?unlockAll'): Promise<void> {
   await page.open(`/${query}`);
   await page.key('Enter'); // wake the title
   await page.key('Enter'); // Play
-  await page.key('Enter'); // join: left keyboard
-  await page.key('Enter'); // join: right keyboard
-  await page.key('KeyE'); // player 1 starts
-  await sleep(SWOOP_SETTLE_MS); // the camera swoops down from the lobby
+  await crewUp(page);
+  await sleep(CREW_GO_STEPS * CREW_GO_STEP_MS + 300); // everyone ready: off they go
+  await sleep(SWOOP_SETTLE_MS); // the camera swoops down to the van
 }
 
 /**
@@ -257,8 +265,9 @@ const SHOTS: Record<string, Shot> = {
     await page.key('Escape');
     for (let i = 0; i < 3; i++) await page.key('ArrowUp');
     await page.key('Enter');
-    await page.key('Enter');
-    await page.key('Enter');
+    await page.key('KeyE');
+    await page.key('ShiftRight', 'Shift');
+    await page.key('ArrowRight');
     await sleep(SWOOP_SETTLE_MS);
     await page.shot('screens/lobby');
   },
@@ -372,7 +381,15 @@ const SHOTS: Record<string, Shot> = {
   async 'screens/round-start'(page) {
     await toLevelSelect(page);
     await page.key('Enter');
-    await sleep(500);
+    // The story page, with all its panels and their late lines.
+    for (let i = 0; i < 3; i++) {
+      await sleep(700);
+      await page.key('KeyE');
+    }
+    await sleep(1800);
+    await page.shot('screens/story-garage');
+    await page.key('KeyE');
+    await sleep(700);
     await page.shot('screens/intro-garage');
     await page.key('KeyE');
     await page.key('ShiftRight', 'Shift');
@@ -414,11 +431,15 @@ const SHOTS: Record<string, Shot> = {
     for (const [id, chapter, row] of intros) {
       await toLevelSelect(page);
       await openIntro(page, chapter, row);
-      await page.key('ArrowUp');
-      if (!(await page.eval<boolean>(`!document.querySelector('.intro-guide').hidden`)))
-        throw new Error('Level guide did not open');
       await page.shot(`screens/intro-${id}`);
     }
+  },
+
+  async 'screens/ending'(page) {
+    await showScene(page, 'ending');
+    // The panel pops in, and its caption a moment later.
+    await sleep(2500);
+    await page.shot('screens/ending-garage');
   },
 
   async 'screens/results'(page) {
@@ -434,13 +455,15 @@ const SHOTS: Record<string, Shot> = {
   },
 
   ...Object.fromEntries(
-    SCENES.filter((scene) => scene.id !== 'results').map((scene): [string, Shot] => [
-      sceneImage(scene.id),
-      async (page) => {
-        await showScene(page, scene.id);
-        await page.shot(sceneImage(scene.id));
-      },
-    ]),
+    SCENES.filter((scene) => scene.id !== 'results' && scene.id !== 'ending').map(
+      (scene): [string, Shot] => [
+        sceneImage(scene.id),
+        async (page) => {
+          await showScene(page, scene.id);
+          await page.shot(sceneImage(scene.id));
+        },
+      ],
+    ),
   ),
 };
 

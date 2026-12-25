@@ -129,12 +129,13 @@ describe('an online round', () => {
     try {
       await ada.waitFor('lobby', (m) => m.members.length === 2);
 
-      // Each machine joins its keyboard player; the host starts and picks Garage.
+      // Each machine joins its keyboard player; both ready, the host picks Garage.
       ada.menu({ join: true });
       await ada.waitFor('snapshot', (m) => m.flow.lobby.players.length === 1);
       grace.menu({ join: true });
       await grace.waitFor('snapshot', (m) => m.flow.lobby.players.length === 2);
       ada.menu({ interact: true });
+      grace.menu({ interact: true });
       await ada.waitFor('snapshot', (m) => m.flow.screen === 'levelSelect');
       ada.menu({ interact: true });
       const [startA, startG] = await Promise.all([
@@ -150,6 +151,12 @@ describe('an online round', () => {
       };
       const from1 = startPos(1);
       const from2 = startPos(2);
+      // The first time a level tells its story; the host's back, twice, skips it.
+      await ada.waitFor('snapshot', (m) => m.flow.screen === 'story');
+      ada.menu({ menu: true });
+      await ada.waitFor('snapshot', (m) => m.flow.story?.skip != null);
+      ada.menu({ menu: true });
+      await ada.waitFor('snapshot', (m) => m.flow.screen === 'intro');
       ada.menu({ interact: true });
       grace.menu({ interact: true }); // both owned slots confirm before countdown
 

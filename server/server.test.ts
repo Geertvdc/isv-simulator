@@ -194,7 +194,7 @@ describe('game server', () => {
   it('runs a round: inputs move the player', async () => {
     const a = await host();
     await a.waitFor('welcome');
-    // Join, start the lobby, pick the first level, skip its intro card.
+    // Join, ready, pick the first level, skip its intro card.
     a.send({ type: 'menu', presses: [press({ join: true })] });
     await a.waitFor('snapshot', (m) => m.flow.lobby.players.length === 1);
     a.send({ type: 'menu', presses: [press({ interact: true })] });
@@ -202,6 +202,12 @@ describe('game server', () => {
     a.send({ type: 'menu', presses: [press({ interact: true })] });
     const start = await a.waitFor('roundStart');
     expect(start.levelId).toBe('garage');
+    // The first time a level tells its story; the host's back, twice, skips it.
+    await a.waitFor('snapshot', (m) => m.flow.screen === 'story');
+    a.send({ type: 'menu', presses: [press({ menu: true })] });
+    await a.waitFor('snapshot', (m) => m.flow.story?.skip != null);
+    a.send({ type: 'menu', presses: [press({ menu: true })] });
+    await a.waitFor('snapshot', (m) => m.flow.screen === 'intro');
     a.send({ type: 'menu', presses: [press({ interact: true })] });
     const playing = await a.waitFor('snapshot', (m) => m.flow.screen === 'playing');
     const startX = playing.game?.state.players[0]?.pos.x ?? 0;

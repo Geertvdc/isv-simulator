@@ -17,14 +17,7 @@ import { type GameState, type InputCommand, createGame } from '../src/sim/state'
 import { tick } from '../src/sim/tick';
 import { allowedPresses, isFromSession, lobbyMessage, playerIdsOf, pruneDeparted } from './lobby';
 import { refillBudgets } from './membership';
-import {
-  type Outgoing,
-  type ProfileWrite,
-  type RoomState,
-  TICK_MS,
-  hostOf,
-  roundStartTo,
-} from './room';
+import { type Outgoing, type ProfileWrite, type RoomState, TICK_MS, roundStartTo } from './room';
 
 /** Absorbs float error so exactly N ticks of time always runs N ticks. */
 const EPSILON = 1e-6;
@@ -84,15 +77,12 @@ function isActive(input: InputCommand): boolean {
 }
 
 function flowContext(room: RoomState): FlowContext {
-  const host = hostOf(room)?.sessionId;
   return {
     save: room.save,
     levelIds: LEVEL_IDS,
     chapters: CHAPTER_INFO,
     unlockAll: false,
     nowMs: room.serverTick * TICK_MS,
-    // Online the host starts the game, whoever joined first.
-    canStart: (deviceId) => host !== undefined && isFromSession(deviceId, host),
     participates: (deviceId) =>
       room.members.some((m) => m.connected && isFromSession(deviceId, m.sessionId)),
   };

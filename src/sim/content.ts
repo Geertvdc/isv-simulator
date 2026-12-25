@@ -11,14 +11,6 @@ export const ROLE_LABELS: Readonly<Record<RoleId, string>> = {
   platform: 'Platform engineer',
 };
 
-export const ROLE_DESCRIPTIONS: Readonly<Record<RoleId, string>> = {
-  generalist: 'Reliable at every task, with no weak assignment.',
-  frontend: 'Fast at frontend code; slower at other coding domains and testing.',
-  backend: 'Fast at backend code; slower at other coding domains and testing.',
-  qa: 'Fast at testing; slower at coding across every domain.',
-  platform: 'Fast at infrastructure code and repair; slower at other coding domains and testing.',
-};
-
 export const TICKET_DOMAIN_LABELS: Readonly<Record<TicketDomain, string>> = {
   general: 'General',
   frontend: 'Frontend',
@@ -41,8 +33,6 @@ export const DOMAIN_ICONS: Readonly<Record<TicketDomain, string>> = {
   infra: '⚙',
   mixed: '◆',
 };
-export const ROLE_SELECTION_HINT =
-  'Left / right: choose your role · Confirm: ready · Everyone readies before countdown';
 export const WORK_TASK_LABELS = {
   code: 'Code',
   test: 'Test',
@@ -290,6 +280,169 @@ export const LEVEL_NAMES: Readonly<Record<string, string>> = {
   hackathon: 'Hackathon',
 };
 
+/** Words on a story panel, at a place in it (`STORY_SPOTS` in the page's CSS). */
+export interface StoryLine {
+  text: string;
+  /** A caption is the narrator's; `tail` is where the speaker is, below the bubble. */
+  kind: 'caption' | 'bubble';
+  spot: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  tail?: 'left' | 'right';
+  /** Pops in after the first line. */
+  late?: boolean;
+}
+
+export type StoryPanel = readonly StoryLine[];
+
+/**
+ * The story pages by level id, panel by panel; the pictures are `STORY_SHOTS`
+ * in `src/render/three/story/shots.ts`. See `docs/game/storyline.md`.
+ */
+export const STORY_PAGES: Readonly<Record<string, readonly StoryPanel[]>> = {
+  garage: [
+    [{ kind: 'caption', spot: 'top-left', text: "Late summer. Mom's garage." }],
+    [
+      { kind: 'caption', spot: 'top-left', text: 'First, the car had to go.' },
+      { kind: 'caption', spot: 'bottom-right', text: 'The cat stayed.', late: true },
+    ],
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'right',
+        text: "We're going to\nchange the world!",
+      },
+    ],
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'right',
+        text: "That's lovely.\nCan it do recipes?",
+      },
+      {
+        kind: 'bubble',
+        spot: 'bottom-right',
+        tail: 'left',
+        text: 'You have until dinner.\nThen I want my garage back.',
+        late: true,
+      },
+    ],
+  ],
+};
+
+/** The picture after a level's first win, by level id, like `STORY_PAGES`; it ends on where YOTTA goes next. */
+export const STORY_ENDINGS: Readonly<Record<string, readonly StoryPanel[]>> = {
+  garage: [
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'right',
+        text: "Here's your first investment.\nNow get out of my garage.",
+      },
+      {
+        kind: 'caption',
+        spot: 'bottom-right',
+        text: 'Monday: Unit 4. It has carpet.',
+        late: true,
+      },
+    ],
+  ],
+};
+
+/** What someone in the story says on the results of a round without a star, by level id. */
+const STORY_LOSSES: Readonly<Record<string, { text: string; from: string }>> = {
+  garage: { text: "Dinner's ready.\nTry again tomorrow, dear.", from: 'Love, Mom ♥' },
+};
+
+/** The note on a round's results: only without a star, and only where the story has one. */
+export function lossNote(levelId: string, stars: number): { text: string; from: string } | null {
+  return stars > 0 ? null : (STORY_LOSSES[levelId] ?? null);
+}
+
+export const STORY_HINT = 'E / right Shift / A: next · Esc or B twice: skip the story';
+export const ENDING_HINT = 'E / right Shift / A: to the stars';
+/** Online, for guests: only the host goes back or skips. */
+export const STORY_GUEST_HINT = 'E / right Shift / A: next';
+export const BRIEF_GUEST_HINT = '◀ ▶: role · ▲: level guide';
+/** After the first back on a story page, by who pressed it. */
+export function storySkipText(playerId: number): string {
+  return `P${playerId} wants to skip: press again`;
+}
+
+export const CREW_TITLE = "Who's founding YOTTA?";
+export const CREW_HINT = '◀ ▶: role · E / right Shift / A: join, then ready · Esc / B: undo';
+export const CREW_GO_HINT = 'Confirm again: go now · Join or Esc / B: not yet';
+export function crewGoText(seconds: number): string {
+  return `Off we go in ${seconds}…`;
+}
+/** A role in one line, for its card on the crew screen. */
+export const ROLE_TAGLINES: Readonly<Record<RoleId, string>> = {
+  generalist: 'Does everything. Sleeps never.',
+  frontend: 'Has opinions about your padding.',
+  backend: 'Speaks fluent YAML.',
+  qa: 'Orders minus one beers.',
+  platform: 'It works on their cluster.',
+};
+export const ROLE_SHORT_LABELS: Readonly<Record<RoleId, string>> = {
+  generalist: 'Full-stack',
+  frontend: 'Frontend',
+  backend: 'Backend',
+  qa: 'QA',
+  platform: 'Platform',
+};
+
+/** The jobs a role can be good at, on its card. */
+export const ROLE_JOB_LABELS = {
+  frontend: 'frontend',
+  backend: 'backend',
+  infra: 'infra',
+  test: 'testing',
+  repair: 'repairs',
+} as const;
+export const ROLE_ALL_ROUND = 'Good at every job';
+export const ROLE_THE_REST = 'the rest';
+/** On an empty seat, before and after the key that takes it. */
+export const CREW_JOIN_TEXT = 'Join';
+export const CREW_GAMEPAD_TEXT = 'on a gamepad';
+export const CREW_READY_TEXT = 'READY!';
+export const CREW_READY_ASK = 'ready?';
+export const CREW_AWAY_TEXT = 'reconnecting…';
+/** What the two action buttons do, next to their keys on a briefing chip. */
+export const BRIEF_KEYS = { interact: 'grab', work: 'work' } as const;
+export const BRIEF_GUIDE_TITLE = 'Level guide';
+
+/** The note a level's briefing is written on: who wants what, and until when. */
+export const LEVEL_NOTES: Readonly<
+  Record<string, { title: string; text: string; from: string; until: string }>
+> = {
+  garage: {
+    title: 'Kids! A few small requests.',
+    text: 'Everything out the garage door before dinner!',
+    from: 'Love, Mom ♥',
+    until: 'before dinner',
+  },
+};
+/** The route through a first level, pinned to its stations in this order. */
+export const BRIEF_PINS = {
+  inbox: 'Grab a ticket',
+  keyboard: 'Code it',
+  testBench: 'Test it',
+  pipeline: 'Build it',
+  ship: 'Ship it!',
+} as const;
+/** The goal on the note and under the countdown: the first star. */
+export function goalPointsText(points: number): string {
+  return `★ ${points} points`;
+}
+export function goalTimeText(seconds: number): string {
+  const minutes = Math.round((seconds / 60) * 10) / 10;
+  return `in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+export const BRIEF_HINT = '◀ ▶: role · ▲: level guide · Esc / B: map';
+export const BRIEF_STORY_HINT = '◀ ▶: role · ▲: level guide · ▼: story again · Esc / B: map';
+export const ROLE_FIT_TEXT = { good: '▲ good fit', fine: '✓ fits', slow: '▼ slow' } as const;
+
 /** One line under each level's name on the level select, by level id. */
 export const LEVEL_BLURBS: Readonly<Record<string, string>> = {
   garage: 'Where every unicorn starts: one tiny garage.',
@@ -412,11 +565,6 @@ export function levelFile(chapter: number, level: number): string {
   return `level-${chapter}-${level}.ts`;
 }
 
-/** A seat's file in the lobby, e.g. "player-2.ts". */
-export function playerFile(player: number): string {
-  return `player-${player}.ts`;
-}
-
 /** On a level's card: its chapter and place in it, e.g. "Level 2-1". */
 export function levelLabel(chapter: number, level: number): string {
   return `Level ${chapter}-${level}`;
@@ -458,8 +606,6 @@ export const LEVEL_SELECT_HINT =
 /** Under the level select for an online guest: the host picks. */
 export const LEVEL_SELECT_GUEST_HINT =
   'The host picks the level · Enter or gamepad A: join the next round if you have no player yet';
-/** Under the lobby. */
-export const LOBBY_BACK_HINT = 'Esc or gamepad B: back to the title';
 /** In the round, bottom center for a moment: how to pause. */
 export const PAUSE_HINT = 'Esc or Start: pause';
 
@@ -567,10 +713,8 @@ export const INTRO_RECIPE_NAMES = {
   bug: 'Bug fix',
   incident: 'Hotfix',
 } as const;
-/** Under the intro card. */
-export const INTRO_HINT = 'Enter, E or gamepad A: start · Esc or gamepad B: back';
 /** The last word of the countdown, as the round starts. */
-export const COUNTDOWN_GO_TEXT = 'Ship it!';
+export const COUNTDOWN_GO_TEXT = 'SHIP IT!';
 
 /** First-level hints over the map, by hint id. */
 export const HINT_TEXTS = {
@@ -621,7 +765,6 @@ export const ONLINE_TEXT = {
   joinCodeHint:
     'Type the code · Enter: join · Esc: back · Gamepad: up/down letter, left/right move, A join, B back',
   joining: 'Joining…',
-  lobbyTitle: 'Online lobby',
   codeLabel: 'Room code',
   copy: 'Copy',
   copied: 'Copied!',
@@ -636,9 +779,8 @@ export const ONLINE_TEXT = {
   cancelName: 'Cancel',
   noPlayers: 'No players joined yet',
   joinPlayerHint: 'Press Enter or gamepad A to join',
-  hostStartHint: 'Host: press E, right Shift or gamepad A on a joined device to start',
-  hostJoinFirst: 'Host: join a player first, then start',
-  guestWaitHint: 'Waiting for the host to start',
+  readyHint: '◀ ▶: role · E, right Shift or gamepad A on your own device: ready',
+  waitReadyHint: 'Waiting for the others to get ready',
   leaveHint: 'Esc or gamepad B: leave the room',
   roomMenuTitle: 'Room',
   roomMenuHint: 'The room plays on while this is open',

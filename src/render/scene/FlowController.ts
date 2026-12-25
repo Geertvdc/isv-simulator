@@ -8,16 +8,19 @@ import {
   type FlowUpdate,
   type Screen,
   countdownNumber,
+  crewGoNumber,
   createFlow,
   finishRound,
   resultsReady,
 } from '../../flow/flow';
 import { cancelJoinCode, editJoinCode, submitJoinCode } from '../../flow/joinFlow';
+import { storySkipper } from '../../flow/story';
 import { updateFlow } from '../../flow/updateFlow';
 import { type OnlineState, onlineNowMs } from '../../flow/online';
 import type { ChapterInfo, SaveData } from '../../flow/save';
 import { DEMO_KIOSK_IDLE_MS } from '../../sim/balance';
 import type { LevelResult } from '../../sim/orders';
+import type { PlayerId } from '../../sim/state';
 import { CHAPTER_INFO, DEMO_LEVELS, LEVEL_IDS } from './campaign';
 
 /** What the menus show: the flow plus what it is read with. */
@@ -31,6 +34,10 @@ export interface FlowView {
   resultsReady: boolean;
   /** During the countdown: the number showing (3, 2, 1). */
   countdown: number | null;
+  /** On the crew screen with everyone ready: the seconds left (3, 2, 1). */
+  crewGo: number | null;
+  /** On a story page: the player whose next back skips it. */
+  storySkipper: PlayerId | null;
   /**
    * In an online room: the session. `flow` is then the room's flow from the
    * server (or this browser's own `online` screen while connecting) and
@@ -59,6 +66,8 @@ export interface FlowControllerOptions {
   unlockAll: boolean;
   /** `?scene=`: a picture, no demo. */
   scene: boolean;
+  /** The picture is of a level's ending, so the round doesn't skip to its results. */
+  showEnding: boolean;
   /** `?demo`: starts in the demo. */
   kiosk: boolean;
   /** A lab level played on its own, outside the campaign. */
@@ -77,10 +86,8 @@ export class FlowController {
   readonly flow: Flow = createFlow();
   /** A refused local flow command, shown until it works or the screen changes. */
   private localCommandError: { screen: Screen; text: string } | null = null;
-  /** What the last view said about the results taking presses. */
-  private shownResultsReady = false;
-  /** The countdown number the last view showed. */
-  private shownCountdown: number | null = null;
+  /** What the last view showed of everything that changes with time alone. */
+  private shown = timed(null, 0);
 
   constructor(
     private readonly options: FlowControllerOptions,
@@ -115,6 +122,7 @@ export class FlowController {
           ? undefined
           : { kiosk: this.options.kiosk, levels: DEMO_LEVELS },
       practice,
+      skipEndings: this.options.scene && !this.options.showEnding,
     };
   }
 
@@ -159,11 +167,16 @@ export class FlowController {
     this.emit(nowMs);
   }
 
-  /** Whether `flow`'s results-ready or countdown number moved on from what the screens show. */
+  /** Whether time alone moved `flow` on from what the screens show (a countdown, say). */
   shownChanged(flow: Flow | null, nowMs: number): boolean {
-    const ready = flow ? resultsReady(flow, nowMs) : false;
-    const countdown = flow ? countdownNumber(flow, nowMs) : null;
-    return ready !== this.shownResultsReady || countdown !== this.shownCountdown;
+    const now = timed(flow, nowMs);
+    const { shown } = this;
+    return (
+      now.resultsReady !== shown.resultsReady ||
+      now.countdown !== shown.countdown ||
+      now.crewGo !== shown.crewGo ||
+      now.storySkipper !== shown.storySkipper
+    );
   }
 
   /** Shows the screens as they are now. */
@@ -172,8 +185,7 @@ export class FlowController {
     const online = this.flow.screen === 'online' ? this.room.state : null;
     const flow = online?.flow ?? this.flow;
     const now = online ? onlineNowMs(online) : nowMs;
-    this.shownResultsReady = resultsReady(flow, now);
-    this.shownCountdown = countdownNumber(flow, now);
+    this.shown = timed(flow, now);
     const { save, unlockAll } = this.options;
     this.publish({
       flow,
@@ -181,8 +193,7 @@ export class FlowController {
       levelIds: this.levelIds,
       chapters: CHAPTER_INFO,
       unlockAll: online ? false : unlockAll,
-      resultsReady: this.shownResultsReady,
-      countdown: this.shownCountdown,
+      ...this.shown,
       online,
       commandError: this.commandError(online, flow),
     });
@@ -194,4 +205,17 @@ export class FlowController {
     const local = this.localCommandError;
     return local?.screen === flow.screen ? local.text : null;
   }
+}
+
+/** The parts of a view that change without a press. */
+function timed(
+  flow: Flow | null,
+  nowMs: number,
+): Pick<FlowView, 'resultsReady' | 'countdown' | 'crewGo' | 'storySkipper'> {
+  return {
+    resultsReady: flow ? resultsReady(flow, nowMs) : false,
+    countdown: flow ? countdownNumber(flow, nowMs) : null,
+    crewGo: flow ? crewGoNumber(flow, nowMs) : null,
+    storySkipper: flow ? storySkipper(flow, nowMs) : null,
+  };
 }
