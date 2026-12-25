@@ -146,6 +146,17 @@ export const LEVEL_LOOKS: Readonly<Record<string, MapLook>> = {
   'lab-reorg': { walls: 'glass', floor: 'carpet', setting: 'enterprise' },
 };
 
+/**
+ * The world round a level, given the page's `?scene=`: another level's
+ * hand-built world previews it there, `none` turns it off. Anything else (a
+ * screenshot scene, a typo, a scene that is gone) keeps the level's own.
+ */
+export function sceneOverride(own: string | undefined, param: string | null): string | undefined {
+  if (param === 'none') return undefined;
+  const known = Object.values(LEVEL_LOOKS).some((look) => look.scene === param);
+  return param !== null && known ? param : own;
+}
+
 /** Signature color per block, shared by the HUD recipes, ticket step icons and intro pictures. */
 const BLOCK_COLORS: Readonly<Record<BlockTile, number>> = {
   wall: 0x9aa3b5,
