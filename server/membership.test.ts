@@ -158,7 +158,7 @@ describe('profiles', () => {
     expect(room.save.levels).toEqual(opened);
     onSecondLevel(room);
     const out = menu(room, 'host', press('kb-left', { interact: true }));
-    expect(room.flow.screen).toBe('intro');
+    expect(room.flow.screen).toBe('story');
     expect(messages(out, 'roundStart')[0]?.levelId).toBe('open-plan');
   });
 

@@ -328,6 +328,54 @@ export const STORY_PAGES: Readonly<Record<string, readonly StoryPanel[]>> = {
       },
     ],
   ],
+  'open-plan': [
+    [{ kind: 'caption', spot: 'top-left', text: 'Monday. Unit 4, on the ring road.' }],
+    [{ kind: 'bubble', spot: 'top-left', tail: 'right', text: 'It has carpet!' }],
+    [
+      { kind: 'caption', spot: 'top-left', text: "It didn't have walls." },
+      {
+        kind: 'bubble',
+        spot: 'top-right',
+        tail: 'left',
+        text: 'Let\'s call it\n"open plan".',
+        late: true,
+      },
+    ],
+    [
+      { kind: 'caption', spot: 'top-left', text: 'So the desks went in the middle.' },
+      {
+        kind: 'bubble',
+        spot: 'top-right',
+        tail: 'right',
+        text: "Don't walk.\nThrow it!",
+        late: true,
+      },
+    ],
+  ],
+  'scale-up': [
+    [{ kind: 'caption', spot: 'top-left', text: 'Late autumn. The old biscuit works.' }],
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'right',
+        text: 'Nothing ships\nwithout a review.',
+      },
+    ],
+    [
+      { kind: 'caption', spot: 'top-left', text: 'The review desk is down the hall.' },
+      { kind: 'caption', spot: 'bottom-right', text: 'So is yoga.', late: true },
+    ],
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'left',
+        text: 'It takes two of you.\nEvery time.',
+      },
+      { kind: 'caption', spot: 'bottom-right', text: 'And then all the way back.', late: true },
+    ],
+  ],
 };
 
 /** The picture after a level's first win, by level id, like `STORY_PAGES`; it ends on where YOTTA goes next. */
@@ -344,6 +392,38 @@ export const STORY_ENDINGS: Readonly<Record<string, readonly StoryPanel[]>> = {
         kind: 'caption',
         spot: 'bottom-right',
         text: 'Monday: Unit 4. It has carpet.',
+        late: true,
+      },
+    ],
+  ],
+  'open-plan': [
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'right',
+        text: 'I like it here.\nI left 47 comments.',
+      },
+      {
+        kind: 'caption',
+        spot: 'bottom-right',
+        text: 'The first hire. Next: a place with a review room.',
+        late: true,
+      },
+    ],
+  ],
+  'scale-up': [
+    [
+      {
+        kind: 'bubble',
+        spot: 'top-left',
+        tail: 'left',
+        text: "It's from an investor!\nI have two comments.",
+      },
+      {
+        kind: 'caption',
+        spot: 'bottom-right',
+        text: 'Next: a rooftop loft. With real customers.',
         late: true,
       },
     ],

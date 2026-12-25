@@ -23,7 +23,8 @@ import { dirname, join } from 'node:path';
 import { helloFor, joinRoomByCode } from '../src/net/client';
 import { CREW_GO_STEPS, CREW_GO_STEP_MS } from '../src/sim/balance';
 import { CHAPTERS } from '../src/sim/levels';
-import { SCENES } from '../src/sim/sceneCatalog';
+import { SCENES, isEndingScene } from '../src/sim/sceneCatalog';
+import { STORY_PAGES } from '../src/sim/content';
 
 const args = process.argv.slice(2);
 const arg = (name: string): string | undefined =>
@@ -241,6 +242,19 @@ async function openIntro(page: Page, chapter: number, row: number): Promise<void
   await sleep(500);
 }
 
+/** From a level's story page to its briefing, with a picture of the whole page. */
+async function throughStory(page: Page, id: string): Promise<void> {
+  // All its panels and their late lines.
+  for (let i = 1; i < (STORY_PAGES[id]?.length ?? 0); i++) {
+    await sleep(700);
+    await page.key('KeyE');
+  }
+  await sleep(1800);
+  await page.shot(`screens/story-${id}`);
+  await page.key('KeyE');
+  await sleep(700);
+}
+
 // ---- The shots ----
 
 type Shot = (page: Page) => Promise<void>;
@@ -381,15 +395,7 @@ const SHOTS: Record<string, Shot> = {
   async 'screens/round-start'(page) {
     await toLevelSelect(page);
     await page.key('Enter');
-    // The story page, with all its panels and their late lines.
-    for (let i = 0; i < 3; i++) {
-      await sleep(700);
-      await page.key('KeyE');
-    }
-    await sleep(1800);
-    await page.shot('screens/story-garage');
-    await page.key('KeyE');
-    await sleep(700);
+    await throughStory(page, 'garage');
     await page.shot('screens/intro-garage');
     await page.key('KeyE');
     await page.key('ShiftRight', 'Shift');
@@ -431,15 +437,22 @@ const SHOTS: Record<string, Shot> = {
     for (const [id, chapter, row] of intros) {
       await toLevelSelect(page);
       await openIntro(page, chapter, row);
+      if (STORY_PAGES[id]) await throughStory(page, id);
       await page.shot(`screens/intro-${id}`);
     }
   },
 
   async 'screens/ending'(page) {
-    await showScene(page, 'ending');
-    // The panel pops in, and its caption a moment later.
-    await sleep(2500);
-    await page.shot('screens/ending-garage');
+    for (const [scene, level] of [
+      ['ending', 'garage'],
+      ['ending-open-plan', 'open-plan'],
+      ['ending-scale-up', 'scale-up'],
+    ] as const) {
+      await showScene(page, scene);
+      // The panel pops in, and its caption a moment later.
+      await sleep(2500);
+      await page.shot(`screens/ending-${level}`);
+    }
   },
 
   async 'screens/results'(page) {
@@ -455,7 +468,7 @@ const SHOTS: Record<string, Shot> = {
   },
 
   ...Object.fromEntries(
-    SCENES.filter((scene) => scene.id !== 'results' && scene.id !== 'ending').map(
+    SCENES.filter((scene) => scene.id !== 'results' && !isEndingScene(scene.id)).map(
       (scene): [string, Shot] => [
         sceneImage(scene.id),
         async (page) => {

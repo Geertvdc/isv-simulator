@@ -4,7 +4,8 @@ import { getStage } from '../render/three/stage';
 
 /**
  * `/models.html?film`: the story's shots, one at a time, to frame them:
- * `&shot=0` to 3 for the garage's page `&shot=ending` or `&shot=crew`, `&players=` 1 to 4.
+ * `&level=` the level's id (the garage if left out), `&shot=0` to 3 for its page,
+ * `&shot=ending` or `&shot=crew`, `&players=` 1 to 4.
  */
 const params = new URLSearchParams(window.location.search);
 document.querySelector('header')?.remove();
@@ -20,15 +21,16 @@ const cast: CastMember[] = ROLES.slice(0, players).map((roleId, i) => ({
 }));
 const stage = getStage(holder);
 stage.setGraphics('high');
-const set = new StorySet(stage);
+const level = params.get('level') ?? 'garage';
+const set = new StorySet(stage, level);
 set.setCast(cast);
 const name = params.get('shot') ?? '0';
 const shot =
   name === 'crew'
     ? crewShot(cast.map((_, i) => i === 0 && players > 1))
     : name === 'ending'
-      ? ENDING_SHOTS.garage?.[0]
-      : STORY_SHOTS.garage?.[Number(name)];
+      ? ENDING_SHOTS[level]?.[0]
+      : STORY_SHOTS[level]?.[Number(name)];
 let frames = 0;
 let last = performance.now();
 const start = last;

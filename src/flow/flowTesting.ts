@@ -12,15 +12,16 @@ import {
   menuItems,
 } from './flow';
 import { type SaveData, createSave } from './save';
+import { STORY_PAGES } from '../sim/content';
 import { updateFlow } from './updateFlow';
 
 export const IDS = ['garage', 'open-plan', 'scale-up'];
 /** One level per chapter, all open: left and right walk the levels like a plain list. */
 export const FLAT = IDS.map((id) => ({ levelIds: [id], starGate: 0 }));
 
-/** A save whose player has seen the garage's story page, so levels open on their briefing. */
+/** A save whose player has seen every story page, so levels open on their briefing. */
 export function seenSave(): SaveData {
-  return { ...createSave(), storySeen: ['garage'] };
+  return { ...createSave(), storySeen: Object.keys(STORY_PAGES) };
 }
 
 export function ctx(extra: Partial<FlowContext> = {}): FlowContext {

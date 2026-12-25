@@ -1,8 +1,10 @@
 import { MAX_PLAYERS } from '../../../sim/level';
+import { DOWN_THE_HALL_ENDING, DOWN_THE_HALL_PAGE } from './downTheHallShots';
+import { OPEN_PLAN_ENDING, OPEN_PLAN_PAGE } from './openPlanShots';
 
 /**
  * The camera work of the story: where the camera stands, who is in the
- * picture and what they're doing. Plain data in the garage's own grid
+ * picture and what they're doing. Plain data in the level's own grid
  * coordinates (x right, y up, z to the front; a tile is 1), so a picture can
  * be reframed without touching the set (`StorySet`).
  *
@@ -14,7 +16,18 @@ import { MAX_PLAYERS } from '../../../sim/level';
 export type Vec = readonly [number, number, number];
 
 export type ActorPose =
-  'idle' | 'type' | 'carry' | 'push' | 'cheer' | 'wave' | 'offer' | 'think' | 'arms' | 'present';
+  | 'idle'
+  | 'type'
+  | 'carry'
+  | 'push'
+  | 'cheer'
+  | 'wave'
+  | 'offer'
+  | 'think'
+  | 'arms'
+  | 'present'
+  | 'throw'
+  | 'catch';
 
 export interface Spot {
   at: Vec;
@@ -23,17 +36,32 @@ export interface Spot {
   pose: ActorPose;
   /** Walks this far while the picture is new. */
   move?: Vec;
-  holds?: 'box' | 'sign';
+  holds?: 'box' | 'sign' | 'mat';
 }
 
 export type PropKind =
-  'sign' | 'plan' | 'prod' | 'laptop' | 'tickets' | 'boxes' | 'clock' | 'cheque';
+  | 'sign'
+  | 'plan'
+  | 'prod'
+  | 'laptop'
+  | 'tickets'
+  | 'ticket'
+  | 'boxes'
+  | 'clock'
+  | 'cheque'
+  | 'quote'
+  | 'review'
+  | 'email'
+  | 'printout'
+  | 'cat';
 
 export interface Prop {
   what: PropKind;
   at: Vec;
   yaw?: number;
   size?: number;
+  /** Flies here over and over, in an arc this high. */
+  toss?: { to: Vec; high: number };
 }
 
 export interface Shot {
@@ -48,6 +76,10 @@ export interface Shot {
   /** Where the founders stand, by join order. */
   founders: readonly Spot[];
   mom?: Spot;
+  /** YOTTA's first hire, who reviews everything. */
+  rev?: Spot;
+  /** Another tenant, on their way somewhere. */
+  tenant?: Spot;
   props?: readonly Prop[];
   /** The family car, off its usual pad, and how far it rolls while the picture is new. */
   car?: { at: Vec; yaw: number; move?: Vec };
@@ -198,7 +230,15 @@ const GARAGE_ENDING: readonly Shot[] = [
 ];
 
 /** The pictures after a first win, by level id (the words are in `STORY_ENDINGS`). */
-export const ENDING_SHOTS: Readonly<Record<string, readonly Shot[]>> = { garage: GARAGE_ENDING };
+export const ENDING_SHOTS: Readonly<Record<string, readonly Shot[]>> = {
+  garage: GARAGE_ENDING,
+  'open-plan': OPEN_PLAN_ENDING,
+  'scale-up': DOWN_THE_HALL_ENDING,
+};
 
 /** The story pages by level id; a level without one goes straight to its briefing. */
-export const STORY_SHOTS: Readonly<Record<string, readonly Shot[]>> = { garage: GARAGE_PAGE };
+export const STORY_SHOTS: Readonly<Record<string, readonly Shot[]>> = {
+  garage: GARAGE_PAGE,
+  'open-plan': OPEN_PLAN_PAGE,
+  'scale-up': DOWN_THE_HALL_PAGE,
+};
