@@ -44,4 +44,38 @@ export const SCALE_UP_STORY: ChapterStory = {
       ],
     ],
   },
+  hypergrowth: {
+    page: [
+      [{ kind: 'caption', spot: 'top-left', text: 'Forty people started this morning.' }],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'left', text: 'Which one is my desk?' },
+        { kind: 'caption', spot: 'bottom-right', text: "The one you're sitting on.", late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'There is one lift.' },
+        {
+          kind: 'bubble',
+          spot: 'top-right',
+          tail: 'left',
+          text: 'Room for one more!',
+          late: true,
+        },
+      ],
+      [
+        { kind: 'caption', spot: 'bottom-right', text: 'Down is easy.' },
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'Use the chute!', late: true },
+      ],
+    ],
+    ending: [
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'left',
+          text: 'What if nobody\nhad a desk?',
+        },
+        { kind: 'caption', spot: 'bottom-right', text: 'Next: nobody has a desk.', late: true },
+      ],
+    ],
+  },
 };
