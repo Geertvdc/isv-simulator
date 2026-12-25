@@ -212,7 +212,7 @@ _New: meetings._ YOTTA has an HQ, a board, a brand book and a calendar. Shipping
 - **Outside:** the tower's stone lift lobby behind the offices (floor 38 on the indicators), the city far below in a straw heat haze, a river with a bridge, and across it MONOLITH's black tower with its helipad, level with them. In front, the sky terrace is closed for the heat ("TERRACE CLOSED – HEAT!", a thermometer at 38°, empty bistro sets, folded loungers) while a row of AC condensers roars. Below it, the tower's façade drops away. Far down, the old loft's lit YOTTA letters and Mom's beige station wagon in a violet visitor bay.
 - **Running gags:** brushed-steel YOTTA letters in the lift lobby, Prod as a small tree in a "PROD" planter on the terrace by Mom's glass, Segfault stretched out on the cool stone under the lobby's AC grille (it's a heatwave), the plan framed like art with a picture light, the meeting rooms named The Garage and Mom.
 - **Level design hooks:** a corridor with glass offices and glass meeting rooms off it; every door has a twin.
-- **How it ends:** MONOLITH calls. They'd like to explore synergies.
+- **How it ends:** MONOLITH is on the big screen in Unit 4, one executive in sunglasses "and 39 others", and a founder has a hand over the phone: they'd like to explore synergies.
 
 ### 4-2 Synergy (`synergy`)
 
@@ -223,7 +223,7 @@ _New: meetings._ YOTTA has an HQ, a board, a brand book and a calendar. Shipping
 - **Outside:** the executive reception (welcome screen, walnut desk, MONOLITH's suits and guard, identical coats, umbrellas and briefcases, covered catering trolleys, speed gates, the facilitator at her flip chart), setback roofs with condensers and a BMU track, the city below, MONOLITH's black tower across the river with its helicopter, MONOLITH's black convoy in the drop-off far below, the tower's façade with a YOTTA × MONOLITH banner and the window cleaners' gondola.
 - **Running gags:** YOTTA and MONOLITH logos side by side on the welcome screen (and on the banner); Prod as the workshop's "PARKING LOT", sticky notes on its leaves; Segfault asleep on the flip chart; the plan rewritten as a synergy matrix ("THE PLAN V2"); Mom's portrait and her seat on the board plaque, and her name card on the boardroom table.
 - **Level design hooks:** the folding room is the level; there is always one open route.
-- **How it ends:** the consultants say YOTTA needs a reorg.
+- **How it ends:** two identical consultants show their only slide, BEFORE: YOTTA, AFTER: YOTTA. YOTTA needs a reorg. That was $400,000.
 
 ### 4-3 The Reorg (`the-reorg`)
 
@@ -234,7 +234,7 @@ _New: meetings._ YOTTA has an HQ, a board, a brand book and a calendar. Shipping
 - **Outside:** behind the back wall, 4-2's executive reception as the consultants' staging area (crates, roll cages, a pallet truck, MOVE 3 OF 3, consultants with a laptop, a clicker and a coffee trolley, a removal man pushing a partition trolley); removal lorries far below (SWIFT MOVES – WE MOVE YOU AGAIN, and YOTTA's own); setback roofs in the front corners with the partition graveyard; and across the river MONOLITH falling apart: half its floors dark, its crown reading M NO ITH with the O dangling, FOR LEASE on its front, its staff outside with desk boxes, its own removal van, its helicopter leaving.
 - **Running gags:** the old steel YOTTA being unscrewed (the O hanging by a screw, the Y in bubble wrap) and the lit lowercase `yotta` going up on a yellow gantry hoist, its full stop arriving separately; Prod on a removal dolly with three MOVE stickers (1 and 2 crossed out); Segfault purring in a cardboard box marked MATRIX on the back wall top; the plan as THE PLAN V3 on a projector screen, p. 1/80; Mom's portrait in bubble wrap (DO NOT SHRED).
 - **Level design hooks:** three floor plans round a fixed boardroom, telegraphed 3 seconds ahead; the staff door is always two-way.
-- **How it ends:** MONOLITH, mid-collapse, is for sale. The startup from the garage buys the giant.
+- **How it ends:** from the setback roof Rev points a thumb at the tower across the river: MONOLITH, mid-collapse, is for sale. The startup from the garage buys the giant.
 
 ## Chapter 5: Big Tech
 
