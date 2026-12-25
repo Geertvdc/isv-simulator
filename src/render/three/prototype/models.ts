@@ -71,21 +71,29 @@ const DEG = Math.PI / 180;
 /** The drum: its walls stand left and right, the way through is open. Its rim stands over a player's head. */
 export const DRUM = { inner: 0.44, outer: 0.51, height: 1.6, rim: 0.18, rimOuter: 0.65 } as const;
 const FLAP_TOP = 0.72;
-const FLAP = 0xd9b98c;
+const FLAP = 0xe6d3ae;
+/** The door's floor: violet when free, red when somebody is in; it reaches past the drum, so it shows under any card. */
+export const DISC = { r: DRUM.outer + 0.15, free: CRAFT.violet, taken: 0xd8483e } as const;
 
-/** What stands still: the round floor with its turning arrow, the two side shells and the violet rim, open to the front. */
-export function drumModel(): Model {
+/** The round floor the door turns on, with two white arrows chasing each other round, the way the flaps turn. */
+export function discModel(taken: boolean): Model {
   const b = new ModelBuilder();
-  b.add(new THREE.CircleGeometry(0.485, 32), CRAFT.violet, { at: [0, 0.012, 0], rot: FLAT });
-  // Two white arrows chasing each other round, the way the flaps turn.
+  const color = taken ? DISC.taken : DISC.free;
+  b.add(new THREE.CircleGeometry(DISC.r, 40), color, { at: [0, 0.012, 0], rot: FLAT });
   const floor = { at: [0, 0.014, 0] as [number, number, number], rot: FLAT };
   const pen = { width: 0.065, color: FLAG.letters, shake: 0 };
   for (const from of [-150 * DEG, 30 * DEG]) {
     const tip = from + 125 * DEG;
-    ink(b, ring(0.34, from, tip, 12), floor, pen);
     const point = (r: number, a: number): Pt => [Math.cos(a) * r, Math.sin(a) * r];
+    ink(b, ring(0.34, from, tip, 12), floor, pen);
     ink(b, [point(0.22, tip - 0.22), point(0.34, tip + 0.1), point(0.45, tip - 0.25)], floor, pen);
   }
+  return b.build();
+}
+
+/** What stands still: the two side shells and the violet rim, open to the front. */
+export function drumModel(): Model {
+  const b = new ModelBuilder();
   for (const s of [0, Math.PI] as const) {
     const from = s - 44 * DEG;
     const to = s + 44 * DEG;
@@ -93,7 +101,7 @@ export function drumModel(): Model {
       b,
       sector(DRUM.inner, DRUM.outer, from, to),
       { at: [0, DRUM.height / 2, 0], rot: FLAT },
-      { thick: DRUM.height, edge: CRAFT.kraft, color: CRAFT.kraftLight },
+      { thick: DRUM.height, edge: CRAFT.violet, color: CRAFT.violet },
     );
     // A marker line down both edges of the way in, so the drum stands off the walls.
     const a = s === 0 ? from : to;
@@ -155,12 +163,12 @@ export function flapsModel(): Model {
         ],
         rot: [0, side > 0 ? a : a + Math.PI, 0] as [number, number, number],
       };
-      const pen = { width: 0.06, shake: 0 };
+      const pen = { width: 0.085, shake: 0 };
       ink(
         b,
         [
-          [-0.1 * side, 0],
-          [0.1 * side, 0],
+          [-0.13 * side, 0],
+          [0.13 * side, 0],
         ],
         face,
         pen,
@@ -168,9 +176,9 @@ export function flapsModel(): Model {
       ink(
         b,
         [
-          [0, 0.12],
-          [0.12 * side, 0],
-          [0, -0.12],
+          [-0.05 * side, 0.21],
+          [0.14 * side, 0],
+          [-0.05 * side, -0.21],
         ],
         face,
         pen,
@@ -528,15 +536,53 @@ const FACE_LEFT: [number, number, number] = [0, -Math.PI / 2, 0];
 
 // ---- The van ----
 
-/** The slot it runs in: a strip of board on the ground with a slit in it, from where it folds up to where it folds down. */
+/** The van leans back a little, toward the camera. */
+export const VAN_TILT = -0.3;
+
+/** The slot it runs in: a strip of board on the ground with a slit in it, from where it folds up to its garage. */
 export function slotModel(plan: VanPlan): Model {
   const b = new ModelBuilder();
   const x0 = plan.start - 0.85;
-  const x1 = plan.end + 0.8;
+  const x1 = plan.garage.x1;
   const mid = (x0 + x1) / 2;
   const w = x1 - x0;
   b.box(w, 0.02, 0.17, CRAFT.kraft, { at: [mid, GROUND + 0.02, plan.z] }, 0);
   b.box(w - 0.1, 0.024, 0.05, CRAFT.ink, { at: [mid, GROUND + 0.021, plan.z] }, 0);
+  return b.build();
+}
+
+/** The van's garage: a folded box with an open arch in front, dark inside, its cut edge along the roof. */
+export function garageModel(plan: VanPlan): Model {
+  const b = new ModelBuilder();
+  const { x0, x1 } = plan.garage;
+  const w = x1 - x0;
+  const x = (x0 + x1) / 2;
+  const h = 0.6;
+  // Everything leans back like the van does, toward the camera, so its front shows and not its roof.
+  const lean = (up: number, z: number): [number, number, number] => [
+    x,
+    GROUND + up * Math.cos(VAN_TILT),
+    z + up * Math.sin(VAN_TILT),
+  ];
+  const rot: [number, number, number] = [VAN_TILT, 0, 0];
+  const front = plan.z + 0.16;
+  // Dark behind the van and under it, open on the side it comes in.
+  b.box(w, h, 0.02, CRAFT.ink, { at: lean(h / 2, plan.z - 0.14), rot }, 0);
+  b.box(w - 0.02, 0.03, 0.46, CRAFT.ink, { at: [x, GROUND + 0.03, plan.z - 0.07] }, 0);
+  // The front, one piece with the arch cut out of it.
+  const side = w / 2;
+  const half = side - 0.12;
+  const arch = ring(1, Math.PI, 0, 14).map(([cx, cy]): Pt => [cx * half, 0.2 + cy * 0.24]);
+  cutout(
+    b,
+    [[-side, 0], [-half, 0], ...arch, [half, 0], [side, 0], [side, h], [-side, h]],
+    { at: lean(0, front), rot },
+    { thick: 0.05, outline: 0.035 },
+  );
+  // The roof, and its cut edge over the arch.
+  const [, y, z] = lean(h, plan.z);
+  b.box(w + 0.06, 0.03, 0.36, CRAFT.kraft, { at: [x, y, z] }, 0);
+  corrugated(b, w + 0.06, 0.1, { at: lean(h - 0.03, front + 0.035), rot }, { wave: 0.12 });
   return b.build();
 }
 

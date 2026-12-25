@@ -9,6 +9,7 @@ import { disposeKit, meshOf } from '../towers/mesh';
 import { sprintSpans } from './levels';
 import {
   FLAG_BOARD,
+  discModel,
   drumModel,
   flagModel,
   flagSpot,
@@ -21,7 +22,8 @@ import { FLIP_TICKS, doorAngle, doorTaken } from './plan';
 
 /**
  * The revolving door (`RoomDressing.revolvingDoors`): a cardboard drum with
- * four flaps on a broom handle, and beside it a flag that turns from IN
+ * four flaps on a broom handle, its floor violet when free and red when
+ * taken, and beside it a flag that turns from IN
  * (green) to BUSY (red) while somebody is in it. Only the idle turn stops on
  * `low`; the push and the flag are the mechanic and stay.
  */
@@ -35,6 +37,7 @@ class DoorLook implements CampusLook {
   private readonly materials: KitMaterials = kitMaterials();
   private readonly door: { x: number; y: number } | null = null;
   private readonly flaps: THREE.Group | null = null;
+  private readonly discs: { free: THREE.Group; taken: THREE.Group } | null = null;
   private readonly flag: THREE.Group | null = null;
   /** How far the flag has turned to BUSY, 0 to 1, and the tick that was at. */
   private turned: number | null = null;
@@ -49,6 +52,11 @@ class DoorLook implements CampusLook {
     this.door = spans.door;
     const { x, y } = spans.door;
     this.add('drum', drumModel()).position.set(x, 0, y);
+    this.discs = {
+      free: this.add('discFree', discModel(false)),
+      taken: this.add('discTaken', discModel(true)),
+    };
+    for (const d of Object.values(this.discs)) d.position.set(x, 0, y);
     this.flaps = this.add('flaps', flapsModel());
     this.flaps.position.set(x, 0, y);
     const sign = maxOneSpot(spans);
@@ -67,9 +75,11 @@ class DoorLook implements CampusLook {
   }
 
   sync(state: GameState): void {
-    if (!this.door || !this.flaps || !this.flag) return;
+    if (!this.door || !this.flaps || !this.flag || !this.discs) return;
     this.flaps.rotation.y = doorAngle(state, this.door, this.probe.visible);
     const target = doorTaken(state, this.door) ? 1 : 0;
+    this.discs.taken.visible = target === 1;
+    this.discs.free.visible = target === 0;
     const passed = state.tick - this.tick;
     this.tick = state.tick;
     // The first frame, and a new round, show the flag as it is.

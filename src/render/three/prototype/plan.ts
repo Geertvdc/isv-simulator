@@ -134,20 +134,21 @@ export function cloudsAt(spans: SprintSpans, t: number): [number, number] {
 
 // ---- The van ----
 
-/** Seconds the van takes to run off and fold down into the slot, and the next one to fold up out of the slot and roll in. */
-const VAN_OFF = 0.7;
-const VAN_DOWN = 0.3;
+/** Seconds the van takes to drive into its garage, and the next one to fold up out of the slot and roll in. */
+const VAN_OFF = 1;
 const VAN_UP = 0.4;
 const VAN_IN = 0.9;
-const VAN_SECONDS = VAN_OFF + VAN_DOWN + VAN_UP + VAN_IN;
+const VAN_SECONDS = VAN_OFF + VAN_UP + VAN_IN;
 export const VAN_TICKS = Math.round(VAN_SECONDS * TICKS_PER_SECOND);
+/** Half the van's length. */
+export const VAN_HALF = 0.69;
 
 export interface VanPlan {
   /** Where it waits at the hatch, where the next one folds up. */
   rest: number;
   start: number;
-  /** Where it folds down again: the end of its slot, clear of the timer. */
-  end: number;
+  /** The garage at the end of its slot, clear of the timer: its left and right side. */
+  garage: { x0: number; x1: number };
   z: number;
 }
 
@@ -157,13 +158,15 @@ export function vanPlan(map: LevelMap, spans: SprintSpans): VanPlan {
   return {
     rest: mean,
     start: spans.hall.left + 0.7,
-    end: spans.hall.right - 1.35,
+    garage: { x0: spans.hall.right - 1.55, x1: spans.hall.right - 0.6 },
     z: map.height - 0.5 + 0.55,
   };
 }
 
 export interface VanPose {
   x: number;
+  /** How much of its length shows, 1 all of it: the garage's far wall eats the rest. */
+  long: number;
   /** Rocking, and a little hop, as it runs. */
   lean: number;
   hop: number;
@@ -171,26 +174,35 @@ export interface VanPose {
   up: number;
 }
 
-/** The van `ticks` after a ticket shipped: off to the right and down, then a new one folds up on the left and rolls in. */
+/** The van `ticks` after a ticket shipped: into the garage, then a new one folds up on the left and rolls in. */
 export function vanAt(plan: VanPlan, ticks: number): VanPose {
   const t = ticks / TICKS_PER_SECOND;
-  if (!(t >= 0 && t < VAN_SECONDS)) return { x: plan.rest, lean: 0, hop: 0, up: 1 };
+  const still = { long: 1, lean: 0, hop: 0, up: 1 };
+  if (!(t >= 0 && t < VAN_SECONDS)) return { x: plan.rest, ...still };
   const wobble = Math.sin(t * 26);
   const rock = (much: number) => ({
-    lean: wobble * 0.07 * much,
+    lean: wobble * 0.05 * much,
     hop: Math.abs(wobble) * 0.03 * much,
   });
   if (t < VAN_OFF) {
     const f = t / VAN_OFF;
-    return { x: plan.rest + (plan.end - plan.rest) * f * f, up: 1, ...rock(Math.min(1, f * 5)) };
+    const wall = plan.garage.x1 - 0.04;
+    const x = plan.rest + (wall + VAN_HALF - plan.rest) * f * f;
+    const tail = x - VAN_HALF;
+    const nose = Math.min(wall, x + VAN_HALF);
+    return {
+      ...still,
+      // It stops rocking under the roof.
+      ...rock(Math.min(1, f * 5) * clamp01(plan.garage.x0 - x - 0.3)),
+      x: (tail + nose) / 2,
+      long: (nose - tail) / (2 * VAN_HALF),
+    };
   }
-  const gone = VAN_OFF + VAN_DOWN;
-  if (t < gone) return { x: plan.end, lean: 0, hop: 0, up: 1 - smooth((t - VAN_OFF) / VAN_DOWN) };
-  if (t < gone + VAN_UP) return { x: plan.start, lean: 0, hop: 0, up: smooth((t - gone) / VAN_UP) };
-  const f = (t - gone - VAN_UP) / VAN_IN;
+  if (t < VAN_OFF + VAN_UP) return { ...still, x: plan.start, up: smooth((t - VAN_OFF) / VAN_UP) };
+  const f = (t - VAN_OFF - VAN_UP) / VAN_IN;
   return {
+    ...still,
     x: plan.start + (plan.rest - plan.start) * smooth(f),
-    up: 1,
     ...rock(Math.min(1, f * 5, (1 - f) * 4)),
   };
 }

@@ -15,7 +15,7 @@ import { CRAFT } from './levels';
 const SWEEP = 1.1;
 const CLEAR = 0.05;
 /** The lower edge before it comes down: over the top of the picture. And how far round the sweep it ends. */
-const HIDDEN_Y = 2.35;
+const HIDDEN_Y = 2.65;
 const END_ANGLE = 1.1;
 
 /**
