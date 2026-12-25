@@ -11,7 +11,7 @@ You lead: you pick the idea, write the brief, do the shared plumbing, commit and
 - [references/prompts.md](references/prompts.md): templates for the shared instructions, the tracks, the critic, round 2 and the final rating.
 - `scripts/shoot.sh` takes shots and cleans up its own server; `scripts/look.py` makes contact sheets, squint tests, crops and measurements.
 
-**The best model is 5-3 Monorepo** (`docs/plan/monorepo-environment.md`): 7.3/10 after round 1 where every other level got 5 to 6.5, with 5 agents and about 190 model turns where 5-2 took 9 agents and about 870. **The anti-model is 5-2 Design Sprint's first pass**, which the user called the worst in a while: its critic gave it 6/10, no worse than levels the user liked, so a critic's score alone doesn't tell you the level works.
+**The best models are 5-2 Design Sprint's second pass** (`docs/plan/design-sprint-environment.md`: 2.5 → 7.5 → 8.5 → 9) for how far one image and one material can carry a level, **and 5-3 Monorepo** (`docs/plan/monorepo-environment.md`): 7.3/10 after round 1 where every other level got 5 to 6.5, with 5 agents and about 190 model turns where 5-2 took 9 agents and about 870. **The anti-model is 5-2 Design Sprint's first pass**, which the user called the worst in a while: its critic gave it 6/10, no worse than levels the user liked, so a critic's score alone doesn't tell you the level works. The second pass threw it all away and started from one sentence ("an office made of cardboard, in production"), with one shared kit of marks (`prototype/craft.ts`) so that four builders worked in one hand. **When the user dislikes a pass, start over from a new image; don't polish.**
 
 ## What the user wants
 
@@ -123,7 +123,7 @@ The user wants to know what the level scores now. When round 2 is committed, lig
 
 - `npm run check` with everything in.
 - Final shots: every phase on high, the level on low, and at 1440×900 (the user plays on a MacBook too). Two other levels against shots you took of them before you started, with `look.py diff`: 1.5 to 3 is animation noise, more needs a look. Don't compare with the docs images, they are 3 to 4 off by themselves.
-- Watch it live once in the browser for motion and console errors: menus need keys held for half a second, and a hidden browser pane draws about 2 frames a second, so ask for it to be shown if you want to judge motion. Then stop every server you started.
+- Watch it live once in the browser for motion and console errors: menus need keys held for half a second, and the browser pane may draw almost nothing. To judge motion, film it: a temporary scene with a few hundred `ticks` and scripted `input`, shot in a row with `launchChrome` from `scripts/cdp.ts`. Film on high, `low` stops the decoration. Then stop every server you started.
 - Images: `docs/game/images/levels/<id>.webp` (and one per phase), before and after in `docs/plan/images/<level>-environment/`.
 - Docs: the brief (table, status, rounds, numbers, leftovers, ticked boxes); the storyline entry, its gags row, its row in "One image per level" and the list of briefs; `docs/game/levels.md` if the map or its text changed.
 - Send before and after. Say the critic's scores as "before → round 1 → final" with its one-paragraph reason, what was not checked (a real GPU, playing it), and what is left over. Then offer to ship.

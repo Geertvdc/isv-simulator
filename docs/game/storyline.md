@@ -251,10 +251,10 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **The one image:** a whole office made of **cardboard and marker pen**, life-size, standing on a giant violet cutting mat under a sky of blue paper with a cardboard sun in it. And people are really working in it.
 - **Where and when:** the campus's old workshop, on the last afternoon of a two-week design sprint. The set stands on the workshop's floor like a film set.
 - **The joke:** the prototype is in production. Eleven designers were asked to rethink everything and presented a life-size cardboard prototype of the new office. Everybody loved it, so it went live. Only the stations are real; the windows, the clock and the server rack are drawn on the walls. And after two weeks of whiteboards the new logo is the marker-pen cardboard sign from the garage, "for authenticity", fifteen times bigger.
-- **Mechanic in the story:** features are drawn first, in the studio on a sheet of drawing paper, and go down a chute to the hall, where things get built. The revolving door is cardboard, so it takes one person at a time (`MAX 1`). Two at one keyboard code faster.
-- **Inbox and ship:** the inbox is a cardboard letterbox for ideas; behind the ship hatch a flat cardboard van runs along a slot and takes the work away.
-- **Outside:** there is no outside, only the set of one: cut-out hills, trees and campus buildings in poster paint, clouds on strings, a sun that a designer cranks along its arc until it sets at the end of the round. Left and right the paper ends, and you see the braces, the tape and the workshop.
-- **Running gags:** the original garage sign under a glass dome, its giant copy going up over the hills; Segfault, the only real animal here, in the only real box; Prod as a cutting in a mug beside a cut-out of itself; a Moppy cousin made from a round box and pulled along on a string; the plan with `BUILD IT` crossed out and `DRAW IT` over it.
+- **Mechanic in the story:** features are drawn first, in the studio on a sheet of drawing paper, and go down a chute to the hall, where things get built. The revolving door is cardboard, so it takes one person at a time (`MAX 1`): violet and `IN` when it is free, red and `BUSY` when it is taken. Two at one keyboard code faster.
+- **Inbox and ship:** the inbox is a cardboard letterbox for ideas; behind the ship hatch a flat cardboard van runs along a slot into a cardboard garage and takes the work away.
+- **Outside:** there is no outside, only the set of one: cut-out hills, trees and campus buildings in poster paint, clouds on strings, a sun that a designer cranks along its arc. In the last minute a second roll of sky, painted as a sunset, comes down like a blind, and the light turns warm with it. Left and right the paper ends, and you see the braces, the tape and the workshop.
+- **Running gags:** the original garage sign in a museum case, its giant copy going up over the hills; Segfault, the only real animal here, in the only real box; Prod as a cutting in a mug beside a cut-out of itself; a Moppy cousin made from a round box and pulled along on a string; the plan with `BUILD IT` crossed out and `DRAW IT` over it.
 - **Level design hooks:** the studio fits 2; the hallway and revolving door split the team.
 - **How it ends:** the front-end team wants to keep the cardboard and the back-end team wants walls. They stop speaking to each other.
 
@@ -308,21 +308,21 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 
 A quick lookup for set dressing. "—" means it's not in that level.
 
-| Level | Logo                                 | Prod                    | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
-| ----- | ------------------------------------ | ----------------------- | ---------------------- | --------------------------- | ------------------------ | ----------------- |
-| 1-1   | cardboard, marker pen                | cutting in a mug        | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
-| 1-2   | vinyl over ghost lettering           | windowsill              | in a moving box        | wagon dropping off boxes    | —                        | —                 |
-| 1-3   | A4 printout on each door             | filing cabinet          | radiator in the hall   | —                           | —                        | —                 |
-| 2-1   | lit letters on the roof              | huge planter            | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
-| 2-2   | LED pitch slide                      | on a stage monitor      | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
-| 2-3   | sticker on a cage rack               | by the storage cage     | warmest server         | —                           | —                        | —                 |
-| 3-1   | vinyl beside reception               | reception               | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
-| 3-2   | banner over the lift shaft           | stair landing           | on the lift car roof   | —                           | —                        | almost done       |
-| 3-3   | on the locker doors                  | reserved terrace desk   | open locker            | —                           | —                        | finished, TO LET  |
-| 4-1   | steel letters in the lobby           | terrace planter, a tree | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
-| 4-2   | side by side with MONOLITH           | sticky-note parking     | flip chart             | board portrait, name card   | executives visiting      | —                 |
-| 4-3   | rebrand to `yotta.`                  | on a removal dolly      | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
-| 5-1   | cherry-picker logo swap              | fig tree in the atrium  | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
-| 5-2   | cardboard, framed                    | cutting on a desk       | swatch basket          | —                           | —                        | —                 |
-| 5-3   | two fonts, two towers                | lit in the Atrium       | on the light/dark line | —                           | —                        | —                 |
-| 5-4   | on three tents; cardboard on the den | in the Atrium, by night | in the trophy          | judging                     | its hall, pit and belt   | —                 |
+| Level | Logo                                 | Prod                     | Segfault               | Mom / the wagon             | MONOLITH                 | Crane tower       |
+| ----- | ------------------------------------ | ------------------------ | ---------------------- | --------------------------- | ------------------------ | ----------------- |
+| 1-1   | cardboard, marker pen                | cutting in a mug         | on the wagon's roof    | kitchen door; wagon evicted | —                        | —                 |
+| 1-2   | vinyl over ghost lettering           | windowsill               | in a moving box        | wagon dropping off boxes    | —                        | —                 |
+| 1-3   | A4 printout on each door             | filing cabinet           | radiator in the hall   | —                           | —                        | —                 |
+| 2-1   | lit letters on the roof              | huge planter             | terrace bean bag       | —                           | glowing on the skyline   | crane, red light  |
+| 2-2   | LED pitch slide                      | on a stage monitor       | reserved seat          | front row, RESERVED         | scout taking notes       | —                 |
+| 2-3   | sticker on a cage rack               | by the storage cage      | warmest server         | —                           | —                        | —                 |
+| 3-1   | vinyl beside reception               | reception                | Derek's chair          | —                           | Derek's old lanyard      | half-clad         |
+| 3-2   | banner over the lift shaft           | stair landing            | on the lift car roof   | —                           | —                        | almost done       |
+| 3-3   | on the locker doors                  | reserved terrace desk    | open locker            | —                           | —                        | finished, TO LET  |
+| 4-1   | steel letters in the lobby           | terrace planter, a tree  | cool lobby floor       | meeting room; visitor bay   | across the river, level  | they're inside it |
+| 4-2   | side by side with MONOLITH           | sticky-note parking      | flip chart             | board portrait, name card   | executives visiting      | —                 |
+| 4-3   | rebrand to `yotta.`                  | on a removal dolly       | box marked "MATRIX"    | portrait in bubble wrap     | FOR LEASE, staff outside | —                 |
+| 5-1   | cherry-picker logo swap              | fig tree in the atrium   | skybridge rail         | wagon on a plinth, lobby    | its old belts and logo   | —                 |
+| 5-2   | the garage sign in a case, and giant | cutting beside a cut-out | in the only real box   | —                           | —                        | —                 |
+| 5-3   | two fonts, two towers                | lit in the Atrium        | on the light/dark line | —                           | —                        | —                 |
+| 5-4   | on three tents; cardboard on the den | in the Atrium, by night  | in the trophy          | judging                     | its hall, pit and belt   | —                 |
