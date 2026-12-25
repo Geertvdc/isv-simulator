@@ -19,11 +19,17 @@ import { type LevelMap, type Tile, getTile } from '../sim/level';
 import { type Bot, botInput, createBot } from '../sim/bot';
 import { LEVELS, levelById, type Level } from '../sim/levels';
 import type { GameEvent } from '../sim/orders';
-import { sceneById } from '../sim/sceneCatalog';
 import { type Scene, sceneDone, sceneInputs, sceneState } from '../sim/scenes';
 import { type GameState, createGame } from '../sim/state';
 import { GameLoop } from './GameLoop';
-import { DEFAULT_LOOK, FLOOR_THEMES, LEVEL_LOOKS, type MapLook, WALL_THEMES } from './mapLook';
+import {
+  DEFAULT_LOOK,
+  FLOOR_THEMES,
+  LEVEL_LOOKS,
+  type MapLook,
+  WALL_THEMES,
+  sceneOverride,
+} from './mapLook';
 import type { MenuRenderer, MenuRendererFactory } from './MenuRenderer';
 import { drawsMap, menuViewOf } from './menuView';
 import type { RoundRenderer, RoundRendererFactory } from './RoundRenderer';
@@ -137,16 +143,13 @@ const FIRST_SEED = 1;
 function mapLook(levelId: string): MapLook {
   const params = new URLSearchParams(window.location.search);
   const look = LEVEL_LOOKS[levelId] ?? DEFAULT_LOOK;
-  const scene = params.get('scene');
   return {
     walls: WALL_THEMES.find((t) => t === params.get('walls')) ?? look.walls,
     floor: FLOOR_THEMES.find((t) => t === params.get('floor')) ?? look.floor,
     // `?setting=<chapter id>` previews another chapter's surroundings.
     setting:
       params.get('setting') ?? look.setting ?? chapterIdOf(LEVEL_IDS.indexOf(levelId)) ?? undefined,
-    // `?scene=<id>` previews a hand-built world on another level, `?scene=none` turns it off.
-    // A screenshot scene (`?scene=level-garage`, see `main.ts`) keeps the level's own world.
-    scene: scene === null || sceneById(scene) ? look.scene : scene === 'none' ? undefined : scene,
+    scene: sceneOverride(look.scene, params.get('scene')),
   };
 }
 
