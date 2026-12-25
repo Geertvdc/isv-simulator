@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { type ModelBuilder, tint } from '../kit';
 import { hash01 } from './midRise';
 import { looks, nth, type SetPiece } from './shared';
+import { MOM_RED } from './suburb';
 
 /**
  * Back to Back's world pieces (level 4-1, scene `back-to-back`; see
@@ -1222,14 +1223,13 @@ export function loftLetters(px: number): SetPiece {
   );
 }
 
-/** Mom's beige station wagon far below, tiny: a long roof with rails, wood trim, along x. */
+/** Mom's red car far below, tiny: a long roof with rails, along x. */
 export const tinyWagon = looks([0.62, 0.26], 1, (b) => {
-  const paint = 0xcbb994;
+  const paint = MOM_RED;
   b.box(0.6, 0.08, 0.24, paint, { at: [0, 0.07, 0] }, 0.02);
   b.box(0.42, 0.07, 0.21, tint(paint, -0.05), { at: [-0.06, 0.145, 0] }, 0.02);
   flat(b, 0.4, 0.03, 0.2, 0x34404e, [-0.06, 0.15, 0]);
   for (const s of [-1, 1]) {
-    flat(b, 0.36, 0.008, 0.01, 0x7a5a3a, [-0.02, 0.07, s * 0.122]);
     flat(b, 0.36, 0.01, 0.01, 0x6a6e72, [-0.06, 0.188, s * 0.08]);
   }
 });

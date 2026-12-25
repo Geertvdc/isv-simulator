@@ -36,8 +36,8 @@ These come back level after level. They are the cheapest way to make sixteen dif
 - **YOTTA's logo.** It grows up with the company: a marker-pen cardboard sign (garage), a cheap vinyl banner over the last tenant's lettering (Unit 4), an A4 printout taped to a door (biscuit works), lit letters on the roof (seed round), a giant LED wall (demo day), brushed steel letters in the lobby (HQ), a rebrand to lowercase `yotta.` (the reorg), and a sculpture on the campus. Its colour is YOTTA violet.
 - **Prod, the office plant.** A cutting in a coffee mug on the garage workbench. Every level it's a bit bigger and in a fancier pot: on a windowsill, on a filing cabinet, in a designer planter, in reception. On the campus it's a full tree in the middle of the atrium. Nobody waters it. Prod is never in danger: the joke is that Prod is the only thing that never goes down.
 - **Segfault, the cat.** Mom's cat, asleep on the evicted car in the garage. Segfault turns up in every level as a cameo, somewhere a player can spot it but it never blocks play: on a windowsill, on a warm server, on the reception desk, on a reserved seat at Demo Day, on the boardroom table. Finding the cat is the game's easter egg. (Idle motion only, never inside the play area.)
-- **Mom.** The first customer and the first angel investor: her cheque is the "first angel cheque" that pays for Unit 4. In the garage her feature requests come through the kitchen door (the inbox). Later she has a RESERVED card in the front row at Demo Day, a seat on the board at HQ, and a meeting room named after her. On the campus her station wagon stands on a plinth in the lobby: "Where it all began".
-- **Mom's station wagon.** Beige, evicted to the driveway in the garage level. It comes back: dropping off boxes at Unit 4, in the visitor bay at HQ, and on its plinth on the campus.
+- **Mom.** The first customer and the first angel investor: her cheque is the "first angel cheque" that pays for Unit 4. In the garage her feature requests come through the kitchen door (the inbox). Later she has a RESERVED card in the front row at Demo Day, a seat on the board at HQ, and a meeting room named after her. On the campus her car stands on a plinth in the lobby: "Where it all began".
+- **Mom's car.** Dusty red, evicted to the driveway in the garage level. It comes back: dropping off boxes at Unit 4, in the visitor bay at HQ, and on its plinth on the campus.
 - **MONOLITH.** The incumbent tech giant. Its tower glows on the skyline from the seed-round roof. A MONOLITH scout takes notes at Demo Day; Derek, YOTTA's first manager, comes from MONOLITH; MONOLITH's executives come for "synergy" at HQ. Then MONOLITH's own reorg collapses it and YOTTA buys it: Big Tech happens on MONOLITH's old campus, where workers on cherry pickers are swapping the old logo for YOTTA's.
 - **The crane tower.** A glass tower under construction across the street from the seed-round loft, with a tower crane and a blinking red light. It's a bit more finished in every Startup and Scale-Up level that can see a skyline. It becomes YOTTA Tower, the HQ of Enterprise. Nobody at YOTTA notices until they move in.
 - **Rev, the first hire.** Joins at the end of Open Plan Office and reviews everything: silver-blue bob, square yellow glasses, a charcoal turtleneck and a pocket full of red pens. Hardly ever impressed, always right. In the story pages and endings only.
@@ -94,7 +94,7 @@ _Two founders and a dream._ YOTTA is two people and a laptop each. Everything is
 - **The joke:** they're going to change the world, right next to the lawnmower and the Christmas decorations. The neighbourhood mows its lawns as if nothing is happening.
 - **Mechanic in the story:** none new: it's the two of you learning to ship.
 - **Inbox and ship:** the inbox is the kitchen door into the house: Mom brings feature requests ("can it do recipes?"). The ship hatch is the roll-up door to the driveway and the world.
-- **Outside:** the house behind, the evicted station wagon on the driveway, the street, a neighbour mowing, a garden gnome.
+- **Outside:** the house behind, the evicted car on the driveway, the street, a neighbour mowing, a garden gnome.
 - **Running gags:** the cardboard YOTTA sign, Prod as a cutting in a mug, Segfault asleep on the car's roof, the plan on a whiteboard propped against the paint tins.
 - **Level design hooks:** small and cramped on purpose; 4 players crowding round one pipeline is the joke. The workbench and shelving are the counters.
 - **Story page:** late summer, Mom's garage; first the car had to go (pushed out by hand, the cat stayed on it); "We're going to change the world!"; and Mom: "That's lovely. Can it do recipes? You have until dinner. Then I want my garage back." The round's clock is that dinner.
@@ -107,7 +107,7 @@ _Two founders and a dream._ YOTTA is two people and a laptop each. Everything is
 - **The joke:** it's "open plan" because the money ran out before the walls did. The neighbours (a print shop, a dental lab) have no idea what a startup is.
 - **Mechanic in the story:** a row of second-hand desks splits the room and there's one gap. Throwing tickets over the desks is faster than walking round.
 - **Inbox and ship:** the inbox is the door to the shared lobby and post room (the landlord's tickets, too). The ship hatch is the loading door to the car park.
-- **Outside:** the business-park block left and right, the car park with the founders' leased hatchback, sad corporate shrubs, the tenants' sign. Mom's station wagon in a bay, boot open, dropping off the last boxes.
+- **Outside:** the business-park block left and right, the car park with the founders' leased hatchback, sad corporate shrubs, the tenants' sign. Mom's car in a bay, boot open, dropping off the last boxes.
 - **Running gags:** the vinyl banner over the last tenant's ghost lettering, Prod on the windowsill in a plastic pot, Segfault in a moving box, the plan with its first sticky notes.
 - **Level design hooks:** the desk divider is the level; the walk round must exist for solo players.
 - **Story page:** Monday, Unit 4: Mom drops them off, cat on the roof of the car. "It has carpet!" It didn't have walls: the quote is $4,800, and $212 of Mom's cheque is left, so "let's call it open plan". The desks went in the middle: "Don't walk. Throw it!"
@@ -247,9 +247,9 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Mechanic in the story:** the atrium is a gap (drop a ticket in and its work is gone: `git reset --hard`); MONOLITH's old mail belts and a travelator cross it.
 - **Inbox and ship:** the inbox is the campus mail room's belt (MONOLITH's own, still running); the ship hatch is the west wing's release dock, where an electric shuttle waits a storey down.
 - **Outside:** the campus a storey down: lawns in autumn, the wings' concrete and oak ground floors, the mail room annexe, the release chute to YOTTA's van, a skip of MONOLITH merch, the lake with a jetty and ducks, the shuttle stop, leaf-collecting robots. Inside, YOTTA's oak wing faces MONOLITH's leftover one (THINK MONOLITHIC, the trophy cabinet, M logos under `yotta.` stickers); the atrium is a real drop with MONOLITH's lobby at the bottom.
-- **Running gags:** the logo swap on MONOLITH's black main block (`yott` lit violet over the last of MONOLITH, the `a.` coming up in a cherry picker's basket, the O on a strap, the L in the grass); **Prod as a full fig tree** growing out of the atrium's marble lobby, the only tree on campus not losing its leaves; Mom's station wagon on a plinth in the lobby ("WHERE IT ALL BEGAN"), seen through the front gap; Segfault on the skybridge rail; the plan in a gilt frame in the lobby; Derek's "Employee of the Quarter" cut-out; Moppy's cousins polishing the lobby and collecting leaves on the lawns.
+- **Running gags:** the logo swap on MONOLITH's black main block (`yott` lit violet over the last of MONOLITH, the `a.` coming up in a cherry picker's basket, the O on a strap, the L in the grass); **Prod as a full fig tree** growing out of the atrium's marble lobby, the only tree on campus not losing its leaves; Mom's car on a plinth in the lobby ("WHERE IT ALL BEGAN"), seen through the front gap; Segfault on the skybridge rail; the plan in a gilt frame in the lobby; Derek's "Employee of the Quarter" cut-out; Moppy's cousins polishing the lobby and collecting leaves on the lawns.
 - **Level design hooks:** two buildings, a gap, a 1-wide skybridge, belt bridges; solo can walk round the front.
-- **How it ends:** the design team asks for a two-week sprint to "rethink everything".
+- **How it ends:** the design team asks for a two-week sprint to "rethink everything". In the game after the first win: the designers with a sheet of questions ("desks? walls?? doors??? floors????") and a bin of markers. Then: "Next: a two-week design sprint."
 
 ### 5-2 Design Sprint (`design-sprint`)
 
@@ -261,7 +261,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Outside:** there is no outside, only the set of one: cut-out hills, trees and campus buildings in poster paint, clouds on strings, a sun that a designer cranks along its arc. In the last minute a second roll of sky, painted as a sunset, comes down like a blind, and the light turns warm with it. Left and right the paper ends, and you see the braces, the tape and the workshop.
 - **Running gags:** the original garage sign in a museum case, its giant copy going up over the hills; Segfault, the only real animal here, in the only real box; Prod as a cutting in a mug beside a cut-out of itself; a Moppy cousin made from a round box and pulled along on a string; the plan with `BUILD IT` crossed out and `DRAW IT` over it.
 - **Level design hooks:** the studio fits 2; the hallway and revolving door split the team.
-- **How it ends:** the front-end team wants to keep the cardboard and the back-end team wants walls. They stop speaking to each other.
+- **How it ends:** the front-end team wants to keep the cardboard and the back-end team wants walls. They stop speaking to each other. In the game after the first win: the two camps back to back with the founders between them, "Cardboard!" and "Walls!". Then: "Next: two towers that don't talk."
 
 ### 5-3 Monorepo (`monorepo`)
 
@@ -272,7 +272,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Outside:** the courtyard two storeys down, where the tribes hold a tug of war with a fat blue-and-green network cable that nobody ever wins; a tin-can telephone labelled API strung between the towers; the board DAYS SINCE LAST MERGE CONFLICT: 0; the campus at dusk, with the Atrium glowing like a lantern.
 - **Running gags:** `yotta.` on both towers in different fonts (round and glossy; monospace with a blinking cursor), Prod's fig tree lit up inside the Atrium's glass, Segfault lying at the line between light and dark, the plan as a loop in the integration room's front wall (`1 BUILD IT > 2 ??? > 3 PROFIT` and a red arrow back to 1), a Moppy cousin in the courtyard that crosses the front line as if there isn't one.
 - **Level design hooks:** teams split FE/BE; the integration room is a real room with 2-wide doors.
-- **How it ends:** to bring everyone together, YOTTA throws a company-wide hackathon.
+- **How it ends:** to bring everyone together, YOTTA throws a company-wide hackathon. In the game after the first win: the two camps hug under the DAYS SINCE LAST MERGE CONFLICT board, which says 1. "It works on both machines!" Then: "Next: a hackathon, all night."
 
 ### 5-4 Hackathon (`hackathon`)
 
@@ -299,7 +299,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Small things that move:** the fire flickers screen by screen; a sleeping bag snores; a robot, Moppy's cousin, goes round a sleeper; a tent zip opens and a hand puts out an empty mug; a phone alarm lights up and is hit; the interns' lamp is still on at dawn.
 - **Running gags:** the logo in each era's own style on the Garage, Startup and Scale-Up tents, and on a piece of cardboard in marker pen on **the interns' den**: a bedsheet over two office chairs. Enterprise has its IN SESSION light instead and Big Tech its two app icons. Prod's tree in the Atrium through the windows. Mom at the judges' table, holding up a 10. Segfault asleep in the trophy on it. The plan on the hall's front wall in the interns' handwriting: `1. Build it  2. ???  3. Profit`.
 - **Level design hooks:** a big hall with a belt loop round a pit and side rooms; the partition closes one lane, then the other.
-- **How it ends (epilogue, for the credits):** a garage across the street from Mom's, the light on, a cardboard sign in marker pen. Segfault has moved in.
+- **How it ends (the epilogue):** a garage at sunrise, filmed as the campaign's very first picture. The two interns carry a moving box with Segfault asleep on it and a cardboard sign in marker pen: RONNA (a thousand yottas). The founders and Mom wave from across the street. In the game after the first win: "The winners quit the next morning. To start a company. In their mom's garage." No "Next:", this is the end.
 
 **For the environment pass** (checked against the shipped shot and the code):
 
