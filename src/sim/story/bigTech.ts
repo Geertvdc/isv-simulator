@@ -81,4 +81,34 @@ export const BIG_TECH_STORY: ChapterStory = {
       ],
     ],
   },
+  monorepo: {
+    page: [
+      [
+        { kind: 'caption', spot: 'top-left', text: 'The front end lives here.' },
+        { kind: 'caption', spot: 'bottom-right', text: 'The back end lives there.', late: true },
+      ],
+      [{ kind: 'bubble', spot: 'top-left', tail: 'left', text: 'We only do\nlight mode.' }],
+      [{ kind: 'bubble', spot: 'top-right', tail: 'right', text: 'We only do\ndark mode.' }],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'One repo. They have to merge.' },
+        { kind: 'bubble', spot: 'top-right', tail: 'right', text: 'You go first.', late: true },
+      ],
+    ],
+    ending: [
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'left',
+          text: 'It works on\nboth machines!',
+        },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'Next: a hackathon, all night.',
+          late: true,
+        },
+      ],
+    ],
+  },
 };

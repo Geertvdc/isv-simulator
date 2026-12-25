@@ -19,3 +19,13 @@ The prototype of the new office is live, and it's all cardboard.
 Won: the front end wants to keep the cardboard, the back end wants walls.
 
 ![Design Sprint's ending](../images/screens/ending-design-sprint.webp)
+
+## 5-3 Monorepo
+
+One tower only does light mode, the other only dark mode, and there is one repo.
+
+![Monorepo's story page](../images/screens/story-monorepo.webp)
+
+Won: it works on both machines, and the merge conflict board is at 1.
+
+![Monorepo's ending](../images/screens/ending-monorepo.webp)

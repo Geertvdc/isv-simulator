@@ -272,7 +272,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Outside:** the courtyard two storeys down, where the tribes hold a tug of war with a fat blue-and-green network cable that nobody ever wins; a tin-can telephone labelled API strung between the towers; the board DAYS SINCE LAST MERGE CONFLICT: 0; the campus at dusk, with the Atrium glowing like a lantern.
 - **Running gags:** `yotta.` on both towers in different fonts (round and glossy; monospace with a blinking cursor), Prod's fig tree lit up inside the Atrium's glass, Segfault lying at the line between light and dark, the plan as a loop in the integration room's front wall (`1 BUILD IT > 2 ??? > 3 PROFIT` and a red arrow back to 1), a Moppy cousin in the courtyard that crosses the front line as if there isn't one.
 - **Level design hooks:** teams split FE/BE; the integration room is a real room with 2-wide doors.
-- **How it ends:** to bring everyone together, YOTTA throws a company-wide hackathon.
+- **How it ends:** to bring everyone together, YOTTA throws a company-wide hackathon. In the game after the first win: the two camps hug under the DAYS SINCE LAST MERGE CONFLICT board, which says 1. "It works on both machines!" Then: "Next: a hackathon, all night."
 
 ### 5-4 Hackathon (`hackathon`)
 
