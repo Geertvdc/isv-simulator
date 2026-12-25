@@ -439,16 +439,16 @@ export const boardRoll: SetPiece = looks([1.3, 2], 1, (b) => {
     return [Math.cos(a) * q, Math.sin(a) * q];
   });
   ink(b, wave, end, { width: 0.035, shake: 0, color: CRAFT.kraftLight });
-  // The loose sheet, ribbed on its inner side, curling up at its end.
-  const steps = 13;
-  for (let i = 0; i < steps; i++) {
-    const z = 0.06 + i * 0.12;
-    const curl = Math.max(0, i - 9);
-    b.box(w, 0.035, 0.125, i % 2 ? CRAFT.kraftLight : tint(CRAFT.kraft, 0.08), {
-      at: [0, 0.03 + curl * curl * 0.018, z],
-      rot: [-curl * 0.16, 0, 0],
-    }, 0); // prettier-ignore
-  }
+  // The loose sheet: one flat board, the wave in its cut front edge, a pen line where it's cut next.
+  const long = 1.5;
+  const thick = 0.13;
+  b.box(w, thick, long, CRAFT.kraft, { at: [0, thick / 2, long / 2] }, 0);
+  corrugated(b, w, thick, { at: [0, thick / 2, long + 0.004] }, { wave: 0.18 });
+  const line: Pt[] = [
+    [-w / 2 + 0.08, -1.12],
+    [w / 2 - 0.08, -1.12],
+  ];
+  ink(b, line, { at: [0, thick, 0], rot: [-Math.PI / 2, 0, 0] }, { width: 0.045 });
 });
 
 /** The offcut's half width and half depth, and how thick its board is. */
