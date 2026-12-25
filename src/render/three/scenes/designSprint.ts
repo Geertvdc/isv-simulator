@@ -3,8 +3,7 @@ import { gridToWorld } from '../../projection';
 import { tint } from '../kit';
 import { CRAFT, sprintSpans } from '../prototype/levels';
 import {
-  birdHolder,
-  boardRolls,
+  boardRoll,
   brace,
   braceHolder,
   campusFlats,
@@ -13,10 +12,10 @@ import {
   filmLamp,
   flatTree,
   giantSign,
-  lowHedge,
   hillRange,
   hoister1,
   hoister2,
+  offcut,
   judge,
   paintArm,
   painter,
@@ -24,7 +23,6 @@ import {
   ROPE_GRIPS,
   paperStands,
   skyPaper,
-  stickBird,
   taper,
 } from '../setDressing/designSprint';
 import type { SetPiece } from '../setDressing/shared';
@@ -50,23 +48,24 @@ export interface DesignSprintPlan {
   left: number;
   right: number;
   front: number;
-  /** The hall's back wall row. */
+  /** The hall's back wall row and its left wall's column. */
   back: number;
+  hall: number;
   paper: PaperSize;
+  /**
+   * Where a second sheet can come down in front of the sky: from `x0` to
+   * `x1` at `z`, between `foot` (where the sky's sweep starts to bulge
+   * forward) and `top` (just over the frame's top edge), as world heights.
+   */
+  sunset: { x0: number; x1: number; z: number; foot: number; top: number };
   sign: { x: number; z: number };
   people: Record<
-    | 'hoister1'
-    | 'hoister2'
-    | 'cranker'
-    | 'birdHolder'
-    | 'painter'
-    | 'braceHolder'
-    | 'taper'
-    | 'judge',
+    'hoister1' | 'hoister2' | 'cranker' | 'painter' | 'braceHolder' | 'taper' | 'judge',
     Spot
   >;
   lamp: Spot;
-  rolls: { x: number; z: number };
+  roll: { x: number; z: number };
+  offcut: { x: number; z: number };
   cutter: { x: number; z: number };
   braces: { x: number; z: number; side: -1 | 1 }[];
   tree: { x: number; z: number };
@@ -79,7 +78,7 @@ export function designSprintPlan(map: LevelMap): DesignSprintPlan | null {
   const left = -0.5;
   const right = map.width - 0.5;
   const front = map.height - 0.5;
-  const sign = { x: hallLeft + 1.92, z: back - 2 };
+  const sign = { x: hallLeft + 1.62, z: back - 2.4 };
   const [g0, g1] = ROPE_GRIPS;
   const grip = (g: (typeof ROPE_GRIPS)[number] | undefined, off: number): Spot => ({
     x: sign.x + (g?.[0] ?? 0) + off,
@@ -92,6 +91,7 @@ export function designSprintPlan(map: LevelMap): DesignSprintPlan | null {
     right,
     front,
     back,
+    hall: hallLeft,
     paper: {
       x0: left - 0.75,
       x1: right + 1.9,
@@ -100,19 +100,26 @@ export function designSprintPlan(map: LevelMap): DesignSprintPlan | null {
       front: front + 0.85,
       cut: { x: right + 0.5, z: back + 0.6 },
     },
+    sunset: {
+      x0: left - 0.75,
+      x1: right + 1.9,
+      z: back - 5.25,
+      foot: GROUND + 0.45,
+      top: GROUND + 2.3,
+    },
     sign,
     people: {
       hoister1: grip(g0, 0.27),
       hoister2: grip(g1, 0.26),
       cranker: { x: hallRight + 0.95, z: back - 3.95, yaw: -Math.PI / 2 },
-      birdHolder: { x: hallRight - 1.7, z: back - 4.02, yaw: 0.2 },
       painter: { x: tree.x - 0.85, z: tree.z + 0.35, yaw: 1.75 },
       braceHolder: { x: right + 1.12, z: 5.6, yaw: -1.0 },
       taper: { x: right + 1.01, z: 6.85, yaw: -2.3 },
       judge: { x: right + 1.35, z: back - 0.15, yaw: -2.3 },
     },
     lamp: { x: left - 1.85, z: 1.15, yaw: 0.72 },
-    rolls: { x: left - 1.6, z: 3.0 },
+    roll: { x: left - 1.6, z: 3.1 },
+    offcut: { x: left + 3.0, z: front - 0.18 },
     cutter: { x: right + 1.45, z: 3.35 },
     braces: [
       { x: left, z: 1.1, side: -1 },
@@ -167,7 +174,7 @@ export function designSprintScene(map: LevelMap): Scene {
   put(paperStands(paper), 0, 0, { row: 'far' });
 
   // ---- The painted outdoors, light, bare, middling, dark: low where the sun goes down ----
-  const h = plan.sign.x - 1.92; // The hall's left wall: the hills are laid out from there.
+  const h = plan.hall; // The hills are laid out from the hall's left wall.
   put(
     hillRange(
       'far',
@@ -184,7 +191,7 @@ export function designSprintScene(map: LevelMap): Scene {
     h,
     back - 4.5,
   );
-  put(campusFlats, h + 6.7, back - 3.55);
+  put(campusFlats, h + 6.7, back - 3.75);
   put(
     hillRange('mid', -3, 8.3, [
       [-1.7, 1.7, 0.8],
@@ -193,39 +200,30 @@ export function designSprintScene(map: LevelMap): Scene {
       [6.9, 1.7, 0.62],
     ]),
     h,
-    back - 3.05,
+    back - 3.4,
   );
-  put(flatTree, h + 7.75, back - 2.7, { scale: 0.78 });
   put(
-    hillRange(
-      'near',
-      -2.6,
-      8,
-      [
-        [-1.4, 1.3, 0.52],
-        [0.9, 1.6, 0.42],
-        [3.4, 1.5, 0.4],
-        [6.2, 1.8, 0.5],
-      ],
-      [7.4],
-    ),
+    hillRange('near', 4.75, 8.1, [
+      [5.4, 1.5, 0.4],
+      [7, 1.4, 0.5],
+    ]),
     h,
-    back - 2.45,
+    back - 2.75,
   );
+  put(flatTree, h + 5.75, back - 2.75, { scale: 0.74 });
   put(flatTree, h - 1.55, back - 1.2, { scale: 0.95 });
 
   // ---- The giant sign ----
-  put(giantSign, sign.x, sign.z, { shade: 1.12 });
+  put(giantSign, sign.x, sign.z, { shade: 1 });
 
   // ---- Backstage ----
   for (const s of plan.braces) put(brace, s.x, s.z, { yaw: s.side < 0 ? Math.PI : 0 });
   put(filmLamp, plan.lamp.x, plan.lamp.z, { yaw: plan.lamp.yaw, hot: true });
-  put(boardRolls, plan.rolls.x, plan.rolls.z);
+  put(boardRoll, plan.roll.x, plan.roll.z);
   put(cutterTable, plan.cutter.x, plan.cutter.z);
 
-  // ---- In front ----
-  put(lowHedge(2.3), left + 2.6, front + 0.05);
-  put(lowHedge(1.7), left + 6.9, front + 0.2);
+  // ---- In front: the sheet the outdoors was cut from ----
+  put(offcut, plan.offcut.x, plan.offcut.z, { yaw: 0.02, shade: 0.75 });
 
   // ---- The designers ----
   const stand = (piece: SetPiece, s: Spot, o: PutOptions = {}) => {
@@ -234,8 +232,6 @@ export function designSprintScene(map: LevelMap): Scene {
   stand(hoister1, people.hoister1, { alive: 'sway' });
   stand(hoister2, people.hoister2, { alive: 'sway' });
   stand(cranker, people.cranker, { alive: 'sway' });
-  stand(birdHolder, people.birdHolder);
-  put(stickBird, people.birdHolder.x + 0.06, people.birdHolder.z + 0.28, { alive: 'sway' });
   put(flatTree, tree.x, tree.z, { variant: 1 });
   stand(painter, people.painter);
   const { x, z, yaw } = people.painter;
@@ -263,7 +259,7 @@ const workshop: GroundPainter = (b, g) => {
     for (let k = 0; g.z0 + k * SIZE < g.z1; k++) {
       const x = g.x0 + i * SIZE;
       const z = g.z0 + k * SIZE;
-      const tone = tint(CRAFT.workshop, ((i * 5 + k * 3) % 4) * 0.02);
+      const tone = tint(CRAFT.workshop, -0.04 + ((i * 5 + k * 3) % 4) * 0.02);
       lay(x + 0.02, Math.min(g.x1, x + SIZE) - 0.02, z + 0.02, Math.min(g.z1, z + SIZE) - 0.02, tone, 0.006); // prettier-ignore
     }
 };

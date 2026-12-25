@@ -8,6 +8,8 @@ import {
   filmLamp,
   flatTree,
   giantSign,
+  offcut,
+  boardRoll,
   onSign,
   SIGN_LETTERS,
 } from '../setDressing/designSprint';
@@ -161,15 +163,41 @@ describe('designSprintScene', () => {
     }
   });
 
+  it('keeps the back row calm: nobody behind the traffic lights, and the sign clear of the wall', () => {
+    for (const [name, { x, z }] of Object.entries(plan.people)) {
+      const foot = projectPoint(pose, { x, y: GROUND, z });
+      if (foot.y < 260) expect(foot.x, name).toBeGreaterThan(1150);
+    }
+    expect(plan.back - 0.5 - plan.sign.z).toBeGreaterThan(1.8);
+  });
+
+  it('leaves room for the sunset sheet in front of the sky and behind the sun', () => {
+    const { sunset, paper } = plan;
+    expect(sunset.z - paper.back).toBeCloseTo(0.25);
+    expect(sunset.z).toBeLessThan(plan.back - 4.95);
+    expect(projectPoint(pose, { x: 9, y: sunset.top, z: sunset.z }).y).toBeLessThan(0);
+    for (const { p, pts } of placed)
+      if (p.row === 'near')
+        for (const v of pts)
+          if (v.y > sunset.foot && v.x > sunset.x0 && v.x < sunset.x1)
+            expect(v.z).toBeGreaterThan(sunset.z);
+  });
+
   it('keeps the story props clear of the HUD', () => {
-    for (const piece of [giantSign, filmLamp, cutterTable]) {
+    for (const piece of [giantSign, filmLamp, cutterTable, boardRoll]) {
       const hit = placed.find((q) => q.p.piece === piece);
       if (!hit) throw new Error('missing piece');
       const b = box(hit.pts);
       // The sign's left post may touch the cards; its board may not.
-      if (piece === giantSign) b.x0 += 20;
+      if (piece === giantSign) b.x0 += 40;
       expect(clear(b)).toBe(true);
     }
+    // The offcut lies under the player list, which is hidden by default, but never under the score.
+    const sheet = placed.find((q) => q.p.piece === offcut);
+    if (!sheet) throw new Error('missing offcut');
+    const b = box(sheet.pts);
+    expect(b.x0).toBeGreaterThan(135);
+    expect(b.y1).toBeLessThan(765);
     for (const { p, pts } of placed) if (p.piece === flatTree) expect(clear(box(pts))).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type ModelBuilder, type Place, tint } from '../kit';
-import { type Pt, arc, cutout, ink, tape, write } from '../prototype/craft';
+import { type Pt, arc, corrugated, cutout, ink, tape, write } from '../prototype/craft';
 import { CRAFT } from '../prototype/levels';
 import { looks, type SetPiece } from './shared';
 
@@ -73,8 +73,8 @@ export interface PaperSize {
 /** The radius of the sweep from wall to floor. */
 const SWEEP = 1.1;
 
-/** The lamp hits the floor full on and the hanging part askance: these even it out into one calm blue. */
-const PAPER_LIGHT = { wall: 1.15, floor: 0.54 } as const;
+/** The lamp hits the floor full on and the hanging part askance: these even it out into one calm blue, and take out some of the lamp's warmth. */
+const PAPER_LIGHT = { wall: 0.96, floor: 0.43, red: 0.87 } as const;
 
 /** A roll of studio paper: down from its crossbar, round in one sweep and out over the floor. */
 export const skyPaper = (s: PaperSize): SetPiece =>
@@ -116,7 +116,12 @@ export const skyPaper = (s: PaperSize): SetPiece =>
         for (let i = 0; i < color.count; i++) {
           const up = Math.max(0, normal.getY(i));
           const k = PAPER_LIGHT.wall + (PAPER_LIGHT.floor - PAPER_LIGHT.wall) * up;
-          color.setXYZ(i, color.getX(i) * k, color.getY(i) * k, color.getZ(i) * k);
+          color.setXYZ(
+            i,
+            color.getX(i) * k * PAPER_LIGHT.red,
+            color.getY(i) * k,
+            color.getZ(i) * k,
+          );
         }
         return m;
       },
@@ -300,36 +305,6 @@ export const flatTree: SetPiece = looks([1, 1], 3, (b, v) => {
   foot(b, 0, 0.24);
 });
 
-/** A cut-out hedge, low enough for the front, `w` long, in its slots. */
-export const lowHedge = (w: number): SetPiece =>
-  once(`hedge ${w}`, () =>
-    looks([1, 1], 1, (b) => {
-      const n = Math.round(w / 0.05);
-      const bumps = Math.round(w / 0.42);
-      const points: Pt[] = [
-        [w / 2, 0],
-        [-w / 2, 0],
-      ];
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        const swell = 0.17 + 0.13 * Math.sin(t * Math.PI);
-        points.push([-w / 2 + w * t, swell + 0.12 * Math.abs(Math.sin(t * bumps * Math.PI))]);
-      }
-      cutout(
-        b,
-        points,
-        { rot: [-0.25, 0, 0] },
-        {
-          thick: 0.1,
-          color: HILL.far,
-          edge: CRAFT.kraftLight,
-          outline: 0.04,
-        },
-      );
-      b.box(w * 0.92, 0.06, 0.2, CRAFT.kraftLight, { at: [0, 0.03, 0.02] }, 0);
-    }),
-  );
-
 // ---- The giant sign ----
 
 /** Half the giant sign's width and height, and its letters: `x` of the middle, width, size, baseline. */
@@ -347,8 +322,8 @@ const SIGN_AT: V3 = [0, 1.96, 0];
 const POST = { x: 2.78, h: 2.98, z: -0.32 } as const;
 /** The rope in the hoisters' hands, in the sign's space. */
 export const ROPE_GRIPS: readonly V3[] = [
-  [3.33, 1.3, 0.2],
-  [3.95, 0.98, 0.24],
+  [5.3, 1.3, 0.2],
+  [6.0, 0.98, 0.24],
 ];
 
 /** A point on the sign's board, in the piece's own space. */
@@ -383,7 +358,7 @@ export const giantSign: SetPiece = looks([5.6, 1], 1, (b) => {
   for (const s of [-1, 1]) {
     const x = s * POST.x;
     b.box(0.17, POST.h, 0.17, TIMBER, { at: [x, POST.h / 2, POST.z] }, 0);
-    bar(b, [x, 1.5, POST.z], [x, 0.04, POST.z - 0.9], 0.1, TIMBER_DARK);
+    bar(b, [x, 1.5, POST.z], [x, 0.04, POST.z - 0.5], 0.1, TIMBER_DARK);
     b.box(0.7, 0.09, 0.3, TIMBER_DARK, { at: [x, 0.045, POST.z] }, 0);
     sandbag(b, x - s * 0.12, 0.09, POST.z + 0.05, 0);
     b.cylinder(0.13, 0.13, 0.1, IRON, {
@@ -448,40 +423,68 @@ export const filmLamp: SetPiece = looks([1.4, 1.4], 1, (b) => {
   bar(b, [-0.3, y - 0.5, 0], [0.3, y - 0.5, 0], 0.07, 0x8f8d98);
 });
 
-/** Two giant rolls of corrugated board on end in a timber rack, along z from the origin. */
-export const boardRolls: SetPiece = looks([1.1, 2], 1, (b) => {
-  const rolls = [
-    { z: 0.5, r: 0.44, h: 1.5, c: CRAFT.kraft },
-    { z: 1.48, r: 0.47, h: 1.15, c: CRAFT.kraftLight },
-  ];
-  for (const { z, r, h, c } of rolls) {
-    const hole = r * 0.42;
-    const tube = new THREE.Shape(arc(0, 0, r).map(([x, y]) => new THREE.Vector2(x, y)));
-    tube.holes.push(new THREE.Path(arc(0, 0, hole).map(([x, y]) => new THREE.Vector2(x, y))));
-    const g = new THREE.ExtrudeGeometry(tube, { depth: h, bevelEnabled: false, curveSegments: 24 });
-    b.add(g, c, { at: [0, 0.1, z], rot: [-Math.PI / 2, 0, 0] });
-    b.cylinder(hole, hole, 0.02, CRAFT.edge, { at: [0, h - 0.3, z] }, 20);
-    // The end shows how it's wound: a dark gap with the board's wave in it, between pale liners.
-    const top: Place = { at: [0, h + 0.103, z], rot: [-Math.PI / 2, 0, 0] };
-    const ring = new THREE.RingGeometry(hole + 0.03, r - 0.03, 36);
-    b.add(ring, CRAFT.edge, top);
-    const mid = (r + hole) / 2;
-    const amp = (r - hole) / 2 - 0.045;
-    const k = 15;
-    const wave: Pt[] = Array.from({ length: k * 8 + 1 }, (_, i) => {
-      const a = (i / (k * 8)) * Math.PI * 2;
-      const rr = mid + Math.sin(a * k) * amp;
-      return [Math.cos(a) * rr, Math.sin(a) * rr];
-    });
-    ink(b, wave, top, { width: 0.035, shake: 0, color: tint(CRAFT.kraftLight, 0.15) });
-    // A band of tape round it, and its loose end sticking out.
-    b.cylinder(r + 0.008, r + 0.008, 0.16, CRAFT.tape, { at: [0, 0.1 + h * 0.6, z] }, 28);
-    b.box(0.34, h * 0.96, 0.03, c, { at: [r * 0.72, 0.1 + h / 2, z + r * 0.86], rot: [0, 0.35, 0] }, 0); // prettier-ignore
+/** A giant roll of board on its side along x, its loose end run out over the floor to +z. */
+export const boardRoll: SetPiece = looks([1.3, 2], 1, (b) => {
+  const r = 0.47;
+  const w = 1.25;
+  b.cylinder(r, r, w, CRAFT.kraft, { at: [0, r + 0.03, 0], rot: [0, 0, Math.PI / 2] }, 32);
+  // Its end: a dark gap with the board's wave in it, round the hole.
+  const end: Place = { at: [w / 2 + 0.004, r + 0.03, 0], rot: [0, Math.PI / 2, 0] };
+  b.add(new THREE.RingGeometry(0.17, r - 0.04, 32), CRAFT.edge, end);
+  b.add(new THREE.CircleGeometry(0.13, 20), CRAFT.ink, end);
+  const k = 13;
+  const wave: Pt[] = Array.from({ length: k * 8 + 1 }, (_, i) => {
+    const a = (i / (k * 8)) * Math.PI * 2;
+    const q = 0.3 + Math.sin(a * k) * 0.1;
+    return [Math.cos(a) * q, Math.sin(a) * q];
+  });
+  ink(b, wave, end, { width: 0.035, shake: 0, color: CRAFT.kraftLight });
+  // The loose sheet, ribbed on its inner side, curling up at its end.
+  const steps = 13;
+  for (let i = 0; i < steps; i++) {
+    const z = 0.06 + i * 0.12;
+    const curl = Math.max(0, i - 9);
+    b.box(w, 0.035, 0.125, i % 2 ? CRAFT.kraftLight : tint(CRAFT.kraft, 0.08), {
+      at: [0, 0.03 + curl * curl * 0.018, z],
+      rot: [-curl * 0.16, 0, 0],
+    }, 0); // prettier-ignore
   }
-  b.box(1.1, 0.1, 2, TIMBER_DARK, { at: [0, 0.05, 1] }, 0);
-  for (const x of [-0.55, 0.55])
-    for (const z of [0, 1.98]) b.box(0.1, 0.95, 0.1, TIMBER, { at: [x, 0.47, z] }, 0);
-  for (const x of [-0.55, 0.55]) b.box(0.08, 0.1, 2, TIMBER, { at: [x, 0.82, 1] }, 0);
+});
+
+/** The offcut's half width and half depth, and how thick its board is. */
+export const OFFCUT = { half: 1.92, deep: 0.5, thick: 0.11 } as const;
+
+/** The sheet the set was cut from, lying flat: a cloud, a tree, the van and a door are missing from it. */
+export const offcut: SetPiece = looks([4, 1], 1, (b) => {
+  const { half: w, deep: d, thick } = OFFCUT;
+  const holes: Pt[][] = [
+    [
+      [-1.72, -0.22], [-0.98, -0.22], [-0.9, -0.08], [-0.98, 0.06], [-1.12, 0.09],
+      [-1.2, 0.25], [-1.38, 0.31], [-1.54, 0.22], [-1.6, 0.07], [-1.75, 0.04], [-1.82, -0.1],
+    ],
+    [
+      [-0.45, -0.4], [-0.27, -0.4], [-0.27, -0.16], [-0.06, -0.12], [0.03, 0.06], [-0.05, 0.24],
+      [-0.2, 0.36], [-0.36, 0.39], [-0.52, 0.36], [-0.67, 0.24], [-0.75, 0.06], [-0.66, -0.12], [-0.45, -0.16],
+    ],
+    [
+      [0.2, -0.2], [0.3, -0.2], ...arc(0.42, -0.2, 0.12, 0.12, Math.PI, Math.PI * 2),
+      ...arc(0.94, -0.2, 0.12, 0.12, Math.PI, Math.PI * 2), [1.18, -0.2], [1.18, 0.02], [1.0, 0.08], [0.88, 0.28], [0.2, 0.28],
+    ],
+    [[1.38, -0.4], [1.74, -0.4], [1.74, 0.38], [1.38, 0.38]],
+  ]; // prettier-ignore
+  const shape = new THREE.Shape(
+    ([[-w, -d], [w, -d], [w, d], [-w, d]] as const).map(([x, y]) => new THREE.Vector2(x, y)), // prettier-ignore
+  );
+  for (const h of holes)
+    shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  const flat: V3 = [-Math.PI / 2, 0, 0];
+  const g = new THREE.ExtrudeGeometry(shape, { depth: thick - 0.006, bevelEnabled: false });
+  b.add(g, CRAFT.edge, { rot: flat });
+  b.add(new THREE.ShapeGeometry(shape), CRAFT.kraftLight, { at: [0, thick, 0], rot: flat });
+  // The pen line each shape was cut along.
+  for (const h of holes)
+    ink(b, h, { at: [0, thick, 0], rot: flat }, { width: 0.03, shake: 0, closed: true });
+  corrugated(b, w * 2, thick, { at: [0, thick / 2, d + 0.004] }, { wave: 0.16 });
 });
 
 /** The flatbed cutter, 1.4 wide and 2.5 deep, its middle at the origin; the next cloud is half cut. */
@@ -601,8 +604,6 @@ export const hoister1 = person({ top: MUSTARD, hair: HAIR.brown, skin: SKIN.ligh
 export const hoister2 = person({ top: SAGE, hair: HAIR.dark, skin: SKIN.deep, bun: true, lean: -0.42, left: [-0.05, 1.04, 0.3], right: [0.06, 0.92, 0.22], up: 0.3 }); // prettier-ignore
 /** At the sun's crank: bent over it, both hands on the handle in front. */
 export const cranker = person({ top: RUST, hair: HAIR.grey, skin: SKIN.light, apron: true, lean: 0.24, left: [-0.1, 0.74, 0.5], right: [0.1, 0.8, 0.5] }); // prettier-ignore
-/** Holds the bird's stick up high, looking up at it. */
-export const birdHolder = person({ top: MUSTARD, hair: HAIR.ginger, skin: SKIN.light, bun: true, left: [-0.03, 1.02, 0.3], right: [0.04, 1.26, 0.26], up: 0.5 }); // prettier-ignore
 /** Paints a tree: a pot of paint in the right hand; the arm with the brush is `paintArm`. */
 export const painter = person(
   { top: OAT, hair: HAIR.dark, skin: SKIN.tan, apron: true, right: [0.3, 0.52, 0.16] }, // prettier-ignore
@@ -641,16 +642,4 @@ export const judge = person({
     [0.27, 0.58, 0.12],
   ],
   up: 0.15,
-});
-
-/** A bird cut out of board on its long stick, held at 1.1 up; its foot at the origin. */
-export const stickBird: SetPiece = looks([0.8, 0.3], 1, (b) => {
-  bar(b, [0, 0.95, 0], [0, 1.95, 0], 0.05, TIMBER);
-  const at = board([0, 2.0, 0], 0.3);
-  const bird: Pt[] = [
-    [-0.5, 0.26], [-0.3, 0.32], [-0.1, 0.12], [0.02, 0.1], [0.2, 0.34], [0.46, 0.34],
-    [0.28, 0.18], [0.2, 0.02], [0.32, -0.04], [0.18, -0.08], [0.04, -0.14], [-0.16, -0.1], [-0.28, 0.1],
-  ]; // prettier-ignore
-  cutout(b, bird, at(), { thick: 0.06, color: 0xe6e0d2, outline: 0.045 });
-  ink(b, arc(0.17, 0.0, 0.012), at(0, 0, 0.034), { width: 0.03 });
 });
