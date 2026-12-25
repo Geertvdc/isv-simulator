@@ -19,6 +19,8 @@ import type { BlockTile } from '../sim/level';
  * and one in dark mode, with the integration room between them (Monorepo),
  * `campout` the campus's great hall on hackathon night: a blanket fort, a server
  * room and the hall between them (Hackathon).
+ * `cardboard` the design team's life-size prototype of an office, in cardboard
+ * and marker pen (Design Sprint).
  * A theme's room dressing, if it has one, is in `src/render/three/rooms/`.
  */
 export const WALL_THEMES = [
@@ -40,6 +42,7 @@ export const WALL_THEMES = [
   'campus',
   'twinTowers',
   'campout',
+  'cardboard',
 ] as const;
 export type WallTheme = (typeof WALL_THEMES)[number];
 
@@ -59,7 +62,8 @@ export type WallTheme = (typeof WALL_THEMES)[number];
  * own carpet and the shipping lobby, `campusFloors` the campus's first floor:
  * YOTTA's moved-in wing and MONOLITH's leftover one either side of the atrium,
  * `monorepoFloors` light mode dissolving into dark mode across the integration room,
- * `campoutFloors` the hall's dark timber in the fire's glow, the fort's quilt and the server room's pale tiles.
+ * `campoutFloors` the hall's dark timber in the fire's glow, the fort's quilt and the server room's pale tiles,
+ * `cardboardFloors` the studio's drawing paper and the hall's giant cutting mat.
  */
 export const FLOOR_THEMES = [
   'concrete',
@@ -80,6 +84,7 @@ export const FLOOR_THEMES = [
   'campusFloors',
   'monorepoFloors',
   'campoutFloors',
+  'cardboardFloors',
 ] as const;
 export type FloorTheme = (typeof FLOOR_THEMES)[number];
 
@@ -126,7 +131,8 @@ export const LEVEL_LOOKS: Readonly<Record<string, MapLook>> = {
   // Big Tech: a bright campus, wood and glass.
   // The Atrium: MONOLITH's old campus, now YOTTA's, autumn morning; two wings across a glass atrium.
   'the-atrium': { walls: 'campus', floor: 'campusFloors', scene: 'the-atrium' },
-  'design-sprint': { walls: 'wood', floor: 'concrete' },
+  // Design Sprint: the designers' prototype of an office, life-size in cardboard, now in production.
+  'design-sprint': { walls: 'cardboard', floor: 'cardboardFloors', scene: 'design-sprint' },
   // Monorepo: the front-end tower in light mode, the back-end tower in dark mode, autumn dusk; one room to merge in.
   monorepo: { walls: 'twinTowers', floor: 'monorepoFloors', scene: 'monorepo' },
   // Hackathon: the campus's great hall, one autumn night until sunrise; everyone camps round a bonfire of old monitors.

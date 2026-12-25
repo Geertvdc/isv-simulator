@@ -191,4 +191,10 @@ export interface RoomDressing<P extends RoomPlan = RoomPlan> {
    * leave must read at a glance.
    */
   shuttle?(root: THREE.Group, map: LevelMap): CampusLook;
+  /**
+   * Builds the revolving doors' own look under `root` (the drum, its
+   * turning wings, whether it is taken); left out, `Mechanics` draws a
+   * glass drum with spinning wings. Same rules as `CampusLook`.
+   */
+  revolvingDoors?(root: THREE.Group, map: LevelMap): CampusLook;
 }
