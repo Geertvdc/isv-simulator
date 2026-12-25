@@ -8,6 +8,7 @@ import {
   moppyAndCat,
   morning,
   rota,
+  snowyWell,
   termSheet,
   trafficGraph,
   wellSnow,
@@ -51,8 +52,8 @@ const slipping: ActorPose = (pose, t) => {
 
 /** Holding the blanket shut. */
 const cosy: ActorPose = (pose, t) => {
-  pose.leftHand = { x: -0.1, y: 0.56, z: 0.32 };
-  pose.rightHand = { x: 0.1, y: 0.54, z: 0.33 };
+  pose.leftHand = { x: -0.07, y: 0.55, z: 0.4 };
+  pose.rightHand = { x: 0.07, y: 0.52, z: 0.41 };
   pose.nod = Math.sin(t * 1.2) * 0.04;
 };
 
@@ -68,16 +69,20 @@ export const ON_CALL_FILM: LevelFilm = {
   page: [
     // Down into the cold.
     {
-      eye: [-2.9, 1.1, 9.7],
-      target: [-1.75, 0.68, 2],
-      fov: 26.5,
+      eye: [-4.6, 1.2, 8.5],
+      target: [-1.95, 0.88, 2.6],
+      fov: 31,
       aspect: 2.34,
       key: 1.3,
       founders: [
-        { at: [-1.85, FLOOR, 4.6], yaw: 0, pose: 'arms' },
-        { at: stairs(2.0), yaw: -0.15, pose: 'think' },
-        { at: [-0.95, FLOOR, 4.5], yaw: -0.2, pose: 'arms' },
-        { at: stairs(0.75), yaw: 0, pose: 'arms' },
+        { at: [-1.0, FLOOR, 4.3], yaw: -0.6, pose: 'arms' },
+        { at: stairs(2.7), yaw: -0.5, pose: 'think' },
+        { at: [-2.3, FLOOR, 3.75], yaw: -0.4, pose: 'arms' },
+        { at: stairs(1.2), yaw: -0.4, pose: 'arms' },
+      ],
+      props: [
+        { what: snowyWell, at: [2.2, 2.2, -1.42] },
+        { what: alarm, at: [0, 1.15, 4.6] },
       ],
     },
     // The graph.
