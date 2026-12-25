@@ -43,4 +43,42 @@ export const BIG_TECH_STORY: ChapterStory = {
       ],
     ],
   },
+  'design-sprint': {
+    page: [
+      [
+        {
+          kind: 'caption',
+          spot: 'top-left',
+          text: 'Two weeks later.\nThe prototype is live.',
+        },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: "It's all cardboard!" },
+        { kind: 'caption', spot: 'bottom-right', text: 'Everybody loved it.', late: true },
+      ],
+      [{ kind: 'caption', spot: 'top-left', text: 'Draw it first. Then build it.' }],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'One at a time, please.' },
+        {
+          kind: 'bubble',
+          spot: 'bottom-right',
+          tail: 'left',
+          text: 'The door is cardboard too!',
+          late: true,
+        },
+      ],
+    ],
+    ending: [
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'Cardboard!' },
+        { kind: 'bubble', spot: 'top-right', tail: 'left', text: 'Walls!' },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: "Next: two towers that don't talk.",
+          late: true,
+        },
+      ],
+    ],
+  },
 };

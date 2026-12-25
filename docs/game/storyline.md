@@ -261,7 +261,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Outside:** there is no outside, only the set of one: cut-out hills, trees and campus buildings in poster paint, clouds on strings, a sun that a designer cranks along its arc. In the last minute a second roll of sky, painted as a sunset, comes down like a blind, and the light turns warm with it. Left and right the paper ends, and you see the braces, the tape and the workshop.
 - **Running gags:** the original garage sign in a museum case, its giant copy going up over the hills; Segfault, the only real animal here, in the only real box; Prod as a cutting in a mug beside a cut-out of itself; a Moppy cousin made from a round box and pulled along on a string; the plan with `BUILD IT` crossed out and `DRAW IT` over it.
 - **Level design hooks:** the studio fits 2; the hallway and revolving door split the team.
-- **How it ends:** the front-end team wants to keep the cardboard and the back-end team wants walls. They stop speaking to each other.
+- **How it ends:** the front-end team wants to keep the cardboard and the back-end team wants walls. They stop speaking to each other. In the game after the first win: the two camps back to back with the founders between them, "Cardboard!" and "Walls!". Then: "Next: two towers that don't talk."
 
 ### 5-3 Monorepo (`monorepo`)
 

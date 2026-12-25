@@ -9,3 +9,13 @@ MONOLITH's campus is YOTTA's now, with Mom's old car in the lobby and mail belts
 Won: the design team would like to rethink everything.
 
 ![The Atrium's ending](../images/screens/ending-the-atrium.webp)
+
+## 5-2 Design Sprint
+
+The prototype of the new office is live, and it's all cardboard.
+
+![Design Sprint's story page](../images/screens/story-design-sprint.webp)
+
+Won: the front end wants to keep the cardboard, the back end wants walls.
+
+![Design Sprint's ending](../images/screens/ending-design-sprint.webp)
