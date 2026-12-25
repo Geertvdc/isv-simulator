@@ -2,6 +2,7 @@ import type { LevelMap } from '../../../sim/level';
 import { backToBackScene } from './backToBack';
 import { demoDayScene } from './demoDay';
 import { downTheHallScene } from './downTheHall';
+import { designSprintScene } from './designSprint';
 import { garageScene } from './garage';
 import { hackathonScene } from './hackathon';
 import { hotDeskingScene } from './hotDesking';
@@ -36,6 +37,7 @@ export const SCENES: Readonly<Record<string, (map: LevelMap) => Scene>> = {
   synergy: synergyScene,
   'the-reorg': theReorgScene,
   'the-atrium': theAtriumScene,
+  'design-sprint': designSprintScene,
   monorepo: monorepoScene,
   hackathon: hackathonScene,
 };

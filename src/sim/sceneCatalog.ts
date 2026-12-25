@@ -158,6 +158,34 @@ const HACKATHON_SCENES: Scene[] = HACKATHON_LEVEL
     ]
   : [];
 
+const DESIGN_SPRINT_LEVEL = LEVELS.find((l) => l.id === 'design-sprint');
+
+/** Design Sprint twenty seconds before the end, and its revolving door taken, a ticket on the belt, a pair at one island. */
+const DESIGN_SPRINT_SCENES: Scene[] = DESIGN_SPRINT_LEVEL
+  ? [
+      reorgScene('level-design-sprint-late', DESIGN_SPRINT_LEVEL, 0, 0, 160),
+      {
+        id: 'design-sprint-door',
+        levelId: 'design-sprint',
+        players: 4,
+        setup(state) {
+          const door = state.level.marks.find((m) => m.kind === 'revolvingDoor');
+          const belt = state.level.conveyors[1];
+          if (!door || !belt) return;
+          give(openOrder(state, 'feature', 'Rethink onboarding', { design: true, left: 0.9 }), 1);
+          const designed = openOrder(state, 'feature', 'Make it pop', { design: true, left: 0.6 });
+          putOn(workOn(designed, 1), belt);
+          openOrder(state, 'feature', 'Add dark mode', { left: 0.8 });
+          stand(state, 1, { x: door.x, y: door.y }, { x: 0, y: -1 });
+          stand(state, 2, { x: door.x, y: door.y + 1 }, { x: 0, y: -1 });
+          stand(state, 3, { x: 11, y: 4 }, { x: 0, y: -1 });
+          stand(state, 4, { x: 12, y: 4 }, { x: 0, y: -1 });
+        },
+        ticks: 1,
+      },
+    ]
+  : [];
+
 // ---- Every scene ----
 
 export const SCENES: readonly Scene[] = [
@@ -165,6 +193,7 @@ export const SCENES: readonly Scene[] = [
   ...SYNERGY_SCENES,
   ...REORG_SCENES,
   ...HACKATHON_SCENES,
+  ...DESIGN_SPRINT_SCENES,
   castScene('cast-mixed', ['generalist', 'frontend', 'backend', 'qa']),
   castScene('cast-platform', ['platform', 'qa', 'frontend', 'backend']),
   castScene('cast-duplicates', ['generalist', 'generalist', 'generalist', 'generalist']),

@@ -251,6 +251,8 @@ export class Mechanics {
   private readonly campusLook: CampusLook | undefined;
   /** The room's own look for the campus shuttle, if its dressing has one (see `RoomDressing.shuttle`). */
   private readonly shuttleLook: CampusLook | undefined;
+  /** The room's own look for revolving doors, if its dressing has one (see `RoomDressing.revolvingDoors`). */
+  private readonly doorsLook: CampusLook | undefined;
 
   constructor(
     private readonly world: THREE.Scene,
@@ -263,6 +265,7 @@ export class Mechanics {
     this.gatesLook = dressing?.gates?.(this.root, map);
     this.campusLook = dressing?.campus?.(this.root, map);
     this.shuttleLook = dressing?.shuttle?.(this.root, map);
+    this.doorsLook = dressing?.revolvingDoors?.(this.root, map);
     if (dressing?.wet !== undefined) this.wetMaterial.color.setHex(dressing.wet);
     if (dressing?.wetJoined) {
       this.joinPuddles();
@@ -335,6 +338,7 @@ export class Mechanics {
     this.syncCampus(state, timeMs);
     this.campusLook?.sync(state, timeMs);
     this.shuttleLook?.sync(state, timeMs);
+    this.doorsLook?.sync(state, timeMs);
   }
 
   private syncPuddles(state: GameState): void {
@@ -622,6 +626,7 @@ export class Mechanics {
             this.arrows.push({ mesh: arrow, base: dir.x !== 0 ? at.x : at.z, dir });
           }
         } else if (mark.kind === 'revolvingDoor') {
+          if (this.doorsLook) continue;
           const drum = new THREE.Mesh(
             new THREE.CylinderGeometry(0.46, 0.46, 1.2, 16, 1, true),
             flat(GLASS_COLOR, 0.35),
@@ -681,6 +686,7 @@ export class Mechanics {
     this.gatesLook?.destroy();
     this.campusLook?.destroy();
     this.shuttleLook?.destroy();
+    this.doorsLook?.destroy();
     this.world.remove(this.root);
     disposeTree(this.root);
     this.puddle.dispose();

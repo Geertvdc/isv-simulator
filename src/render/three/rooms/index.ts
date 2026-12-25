@@ -3,6 +3,7 @@ import { BASEMENT_ROOM } from './basement';
 import { BOARDROOM_ROOM } from './boardroom';
 import { CAMPOUT_ROOM } from './campout';
 import { CAMPUS_ROOM } from './campus';
+import { CARDBOARD_ROOM } from './cardboard';
 import { GARAGE_ROOM } from './garage';
 import { LOFT_ROOM } from './loft';
 import { LOWER_FLOORS_ROOM } from './lowerFloors';
@@ -36,6 +37,7 @@ export const ROOMS: Partial<Record<WallTheme, RoomDressing>> = {
   campus: CAMPUS_ROOM,
   twinTowers: TWIN_TOWERS_ROOM,
   campout: CAMPOUT_ROOM,
+  cardboard: CARDBOARD_ROOM,
 };
 
 /**
