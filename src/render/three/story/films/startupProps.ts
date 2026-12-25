@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type KitMaterials, ModelBuilder, tint } from '../../kit';
 import { DARK, STEEL, WHITE, WOOD } from '../../setDressing/shared';
-import { flightCase } from '../../setDressing/demoDay';
+import { flightCase, hazeMachine } from '../../setDressing/demoDay';
 import { segfaultCat } from '../../setDressing/onCall';
 import { planterTree } from '../../setDressing/rooftop';
 import { ticketModel } from '../../ticketModels';
@@ -270,6 +270,36 @@ export function wellSnow(materials: KitMaterials): THREE.Group {
   return group;
 }
 
+/** One light well beside the stairs: a barred opening, street light on the snow behind it. */
+export function snowyWell(materials: KitMaterials): THREE.Group {
+  const [w, h] = [1.7, 1.3];
+  const view = board(w, h, (ctx, cw, ch) => {
+    const night = ctx.createLinearGradient(0, 0, 0, ch);
+    night.addColorStop(0, '#4a5ca8');
+    night.addColorStop(0.6, '#a890b0');
+    night.addColorStop(1, '#ffc488');
+    ctx.fillStyle = night;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(cw * 0.4, ch * 1.02, cw * 0.8, ch * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  shine(view);
+  const frame = new ModelBuilder();
+  for (const y of [0, h])
+    frame.box(w + 0.2, 0.1, 0.16, 0x8a909c, { at: [0, y - h / 2, 0.05] }, 0.01);
+  for (const x of [-w / 2, w / 2]) frame.box(0.1, h, 0.16, 0x8a909c, { at: [x, 0, 0.05] }, 0.01);
+  for (const x of [-w / 6, w / 6]) frame.box(0.05, h, 0.05, 0x3a404c, { at: [x, 0, 0.09] }, 0);
+  // What blew in, on the sill.
+  frame.sphere(0.12, WHITE, { at: [-0.3, -h / 2 + 0.07, 0.12] }, [4.4, 0.7, 1]);
+  const group = modelGroup(frame, materials);
+  const fall = snowfall(w * 0.9, h, 0.05, 60, 0.11)(materials);
+  fall.position.set(0, -h / 2, 0.06);
+  group.add(view, fall);
+  return group;
+}
+
 /** What the loft costs, as long as it is. */
 export function viewBill(materials: KitMaterials): THREE.Group {
   const [w, h] = [0.86, 1.02];
@@ -511,6 +541,114 @@ export function haze(): THREE.Group {
   return group;
 }
 
+/** The haze machine on its case, hazing at the top and leaking at the bottom. */
+export function leakyMachine(materials: KitMaterials): THREE.Group {
+  const group = new THREE.Group();
+  const box = piece(hazeMachine.model(3), materials);
+  box.scale.setScalar(1.7);
+  box.position.y = 0.5;
+  const stand = modelGroup(
+    new ModelBuilder()
+      .box(0.92, 0.46, 0.8, 0x24242c, { at: [0, 0.25, 0] }, 0.02)
+      .box(0.96, 0.04, 0.84, STEEL, { at: [0, 0.48, 0] }, 0.01)
+      .box(0.96, 0.04, 0.84, STEEL, { at: [0, 0.03, 0] }, 0.01),
+    materials,
+  );
+  const cloud = haze();
+  cloud.position.set(0, 0.85, 0.45);
+  group.add(stand, box, cloud);
+  // Over the edge of the case and down its front.
+  const wet = liquid();
+  for (const [x, w, h] of [
+    [-0.16, 0.07, 0.5],
+    [0.02, 0.1, 0.5],
+    [0.2, 0.05, 0.3],
+  ] as const) {
+    const run = new THREE.Mesh(new THREE.CapsuleGeometry(w / 2, h - w, 6, 12), wet);
+    run.scale.z = 0.5;
+    run.position.set(x, 0.51 - h / 2, 0.43);
+    group.add(run);
+  }
+  for (let i = 0; i < 3; i++) {
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), wet);
+    animate(drop, (seconds) => {
+      const age = (seconds * 1.1 + i / 3) % 1;
+      drop.position.set(0.2 + i * 0.09, 0.45 - age * age * 0.45, 0.46);
+      drop.scale.set(1, 1.3, 1);
+    });
+    group.add(drop);
+  }
+  return group;
+}
+
+/** Haze fluid: pale blue, wet enough to mirror the lights. */
+function liquid(): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0x5ab8f0,
+    emissive: 0x1a5a90,
+    emissiveIntensity: 0.55,
+    roughness: 0.08,
+    clearcoat: 1,
+  });
+}
+
+/** A puddle about 3 × 4, with a rim, the lights in it, and rings where it drips. */
+export function puddle(): THREE.Group {
+  const group = new THREE.Group();
+  const outline = (grow: number): THREE.Shape => {
+    const points = Array.from({ length: 48 }, (_, n) => {
+      const a = (n / 48) * Math.PI * 2;
+      const r = 1 + 0.13 * Math.sin(a * 3 + 0.5) + 0.08 * Math.sin(a * 5 + 2);
+      return new THREE.Vector2(Math.cos(a) * (1.25 * r + grow), Math.sin(a) * (1.75 * r + grow));
+    });
+    const shape = new THREE.Shape();
+    shape.setFromPoints(
+      new THREE.SplineCurve([...points, points[0] ?? new THREE.Vector2()]).getPoints(160),
+    );
+    return shape;
+  };
+  const flat = (
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    y: number,
+  ): THREE.Mesh => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    group.add(mesh);
+    return mesh;
+  };
+  const glow = (color: number, opacity: number): THREE.MeshBasicMaterial =>
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  flat(new THREE.ShapeGeometry(outline(0.05)), glow(0xc8ecff, 0.95), 0.012);
+  const pool = flat(new THREE.ShapeGeometry(outline(0)), liquid(), 0.018);
+  pool.receiveShadow = true;
+  // Reflections: long soft streaks.
+  for (const [x, z, w, l] of [
+    [-0.7, 0.5, 0.1, 0.8],
+    [-0.5, 0.75, 0.05, 0.5],
+    [0.55, -0.3, 0.12, 0.9],
+    [0.75, 0.0, 0.05, 0.5],
+    [0.1, 1.3, 0.35, 0.09],
+  ] as const) {
+    const streak = flat(new THREE.CircleGeometry(1, 28), glow(0xffffff, 0.75), 0.024);
+    streak.scale.set(w, l / 2, 1);
+    streak.position.x = x;
+    streak.position.z = z;
+  }
+  for (let i = 0; i < 3; i++) {
+    const material = glow(0xffffff, 0.8);
+    const ring = flat(new THREE.RingGeometry(0.9, 1, 40), material, 0.026);
+    ring.position.set(0.05, 0.026, 0.9);
+    animate(ring, (seconds) => {
+      const age = (seconds * 0.5 + i / 3) % 1;
+      ring.scale.setScalar(0.1 + age * 0.55);
+      material.opacity = 0.8 * (1 - age);
+    });
+  }
+  return group;
+}
+
 /** Drops of sweat round a head, for whoever holds it. */
 export function sweat(): THREE.Group {
   const group = new THREE.Group();
@@ -547,8 +685,8 @@ export function viewsWall(): THREE.Group {
       ctx.fillStyle = '#5a2ed0';
       for (let i = 0; i < 24; i += 2) ctx.fillRect((width * i) / 24, 0, width / 24, height);
       const views = Math.floor(4_812_066 * (1 + seconds * 0.021)).toLocaleString('en-US');
-      line(ctx, views, 0.66, 0.28, 0.42, '#ffffff', { align: 'center' });
-      line(ctx, '▲ views ▲', 0.66, 0.6, 0.19, '#ffd84a', { align: 'center' });
+      line(ctx, views, 0.66, 0.25, 0.38, '#ffffff', { align: 'center' });
+      line(ctx, '▲ views ▲', 0.66, 0.53, 0.17, '#ffd84a', { align: 'center' });
     },
     96,
   );
@@ -775,11 +913,26 @@ function plaid(color: number): THREE.Texture {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(9, 3);
+  map.repeat.set(7, 3);
   return map;
 }
 
-/** A blanket round someone's shoulders, open at the front. */
+/**
+ * A blanket's outline from the neck down to the knees: its height, half its width, and how far
+ * it stands out in front and behind; and half the angle it is open at the front.
+ */
+const DRAPE: readonly (readonly [number, number, number, number, number])[] = [
+  [0.8, 0.17, 0.16, 0.2, 0.75],
+  [0.78, 0.27, 0.21, 0.27, 0.55],
+  [0.72, 0.37, 0.27, 0.34, 0.36],
+  [0.62, 0.43, 0.33, 0.39, 0.18],
+  [0.5, 0.45, 0.36, 0.4, 0.07],
+  [0.38, 0.42, 0.34, 0.38, 0.12],
+  [0.28, 0.39, 0.32, 0.36, 0.2],
+  [0.17, 0.385, 0.32, 0.36, 0.3],
+];
+
+/** A blanket pulled round someone's shoulders and held shut at the chest. */
 function blanketOf(color: number): PropMaker {
   return () => {
     const cloth = new THREE.MeshStandardMaterial({
@@ -787,23 +940,57 @@ function blanketOf(color: number): PropMaker {
       roughness: 1,
       side: THREE.DoubleSide,
     });
-    // Open over the chest: the seam is at +z, where they look.
-    const gap = 0.5;
-    const wrap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.5, 0.62, 28, 4, true, gap / 2, Math.PI * 2 - gap),
-      cloth,
+    const around = 72;
+    const rows = 28;
+    const at = (u: number, v: number): THREE.Vector3 => {
+      const t = v * (DRAPE.length - 1);
+      const k = Math.min(DRAPE.length - 2, Math.floor(t));
+      const blend = THREE.MathUtils.smoothstep(t - k, 0, 1);
+      const upper = DRAPE[k] ?? [0, 0, 0, 0, 0];
+      const lower = DRAPE[k + 1] ?? upper;
+      const mix = (n: 0 | 1 | 2 | 3 | 4): number => upper[n] + (lower[n] - upper[n]) * blend;
+      const open = mix(4);
+      // From one edge at the front (+z), round the back, to the other.
+      const angle = open + u * (Math.PI * 2 - open * 2);
+      // Folds: none on the shoulders, deeper to the hem.
+      const fold =
+        1 + v * v * (0.05 * Math.sin(angle * 9 + 0.6) + 0.035 * Math.sin(angle * 5 + v * 2));
+      const depth = Math.cos(angle) > 0 ? mix(2) : mix(3);
+      const hem = v ** 3 * (0.035 * Math.sin(angle * 3 + 1) + 0.015 * Math.sin(angle * 7));
+      return new THREE.Vector3(
+        Math.sin(angle) * mix(1) * fold,
+        mix(0) + hem,
+        Math.cos(angle) * depth * fold,
+      );
+    };
+    const drape = new THREE.PlaneGeometry(1, 1, around, rows);
+    const spots = drape.getAttribute('position');
+    for (let n = 0; n < spots.count; n++) {
+      const p = at((n % (around + 1)) / around, Math.floor(n / (around + 1)) / rows);
+      spots.setXYZ(n, p.x, p.y, p.z);
+    }
+    drape.computeVertexNormals();
+    const wrap = new THREE.Mesh(drape, cloth);
+    // A soft edge all the way round.
+    const steps = Array.from({ length: 41 }, (_, n) => n / 40);
+    const edge = new THREE.CatmullRomCurve3(
+      [
+        ...steps.map((v) => at(0, v)),
+        ...steps.slice(1).map((u) => at(u, 1)),
+        ...steps.slice(1).map((v) => at(1, 1 - v)),
+        ...steps.slice(1, -1).map((u) => at(1 - u, 0)),
+      ],
+      true,
     );
-    wrap.position.y = 0.4;
-    wrap.castShadow = wrap.receiveShadow = true;
-    const collar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.315, 0.05, 10, 28, Math.PI * 2 - gap),
-      cloth,
+    const trim = new THREE.Mesh(
+      new THREE.TubeGeometry(edge, 320, 0.013, 6, true),
+      new THREE.MeshStandardMaterial({ color, roughness: 1 }),
     );
-    collar.rotation.set(Math.PI / 2, 0, Math.PI / 2 + gap / 2);
-    collar.position.y = 0.71;
-    collar.castShadow = true;
     const group = new THREE.Group();
-    group.add(wrap, collar);
+    for (const mesh of [wrap, trim]) {
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    }
     return group;
   };
 }
@@ -840,5 +1027,5 @@ export const PHONE: Holdable = { make: phone, reach: 0.46, lift: 0.5, size: 1.1 
 export const SWEAT: Holdable = { make: sweat, reach: 0.05, lift: 1.12, size: 1 };
 export const BILL: Holdable = { make: viewBill, reach: 0.4, lift: 0.08, size: 0.68 };
 export const BLANKETS: readonly Holdable[] = [0xc8503c, 0x3c7a8c, 0xd8a040, 0x6a4a9c].map(
-  (color) => ({ make: blanketOf(color), reach: 0, lift: 0, size: 1.12 }),
+  (color) => ({ make: blanketOf(color), reach: 0, lift: 0, size: 1 }),
 );
