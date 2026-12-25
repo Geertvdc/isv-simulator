@@ -445,7 +445,15 @@ export function marshmallow(materials: KitMaterials): THREE.Group {
   return group;
 }
 
+/** The same, held out to the other side. */
+export function marshmallowLeft(materials: KitMaterials): THREE.Group {
+  const group = marshmallow(materials);
+  group.children[0]?.rotation.set(0, -1.9, 0);
+  return group;
+}
+
 export const MARSHMALLOW: Holdable = { make: marshmallow, reach: 0.34, lift: 0.56, size: 1 };
+export const MARSHMALLOW_LEFT: Holdable = { ...MARSHMALLOW, make: marshmallowLeft };
 
 /** The five tents, in the order they came, on one line. */
 export const TENTS: readonly PropMaker[] = [
@@ -508,6 +516,36 @@ export function boxWithCat(materials: KitMaterials): THREE.Group {
 
 export const RONNA_SIGN: Holdable = { make: ronnaSign, reach: 0.52, lift: 0.22, size: 0.72 };
 export const CAT_BOX: Holdable = { make: boxWithCat, reach: 0.5, lift: 0.42, size: 1.15 };
+
+/**
+ * Mom's car from The Garage, red as it was, on a museum plinth: it hides the
+ * beige wagon the level has far down in its lobby. The nose is -x, the plaque
+ * faces +z.
+ */
+export function carExhibit(materials: KitMaterials): THREE.Group {
+  const [w, h, d] = [3.0, 0.2, 1.7];
+  const group = modelGroup(
+    new ModelBuilder()
+      .box(w, h, d, 0x2c2f36, { at: [0, h / 2, 0] }, 0.02)
+      .box(w + 0.02, 0.025, d + 0.02, 0xc8a04a, { at: [0, h - 0.03, 0] }, 0),
+    materials,
+  );
+  const car = piece(familyCar.model(0), materials);
+  car.position.y = h;
+  car.rotation.y = -Math.PI / 2;
+  const plaque = board(1.5, 0.15, (ctx, cw, ch) => {
+    ctx.fillStyle = '#c8a04a';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#3a2a10';
+    ctx.font = `bold ${ch * 0.62}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('WHERE IT ALL BEGAN', cw / 2, ch * 0.54);
+  });
+  plaque.position.set(0, h / 2 - 0.01, d / 2 + 0.012);
+  group.add(car, plaque);
+  return group;
+}
 
 /** Somebody's mom's car, without a cat on it. */
 export const momsCar: PropMaker = (materials) => piece(familyCar.model(0), materials);
