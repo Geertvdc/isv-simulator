@@ -47,8 +47,8 @@ export const MIDDLE_MANAGEMENT_FILM: LevelFilm = {
       founders: [
         { at: [7.55, 0, 1.8], yaw: -0.6, pose: 'carry', holds: BOX },
         { at: [8.5, 0, 1.6], yaw: -0.6, pose: 'arms' },
-        { at: [8.95, 0, 1.75], yaw: -0.5, pose: 'think' },
-        { at: [8.2, 0, 1.0], yaw: -0.5, pose: 'arms' },
+        { at: [6.26, 0, 1.0], yaw: -0.2, pose: 'think' },
+        { at: [6.93, 0, 1.0], yaw: -0.3, pose: 'arms' },
       ],
       others: [{ who: createDerek, at: [5.35, 0, 1.75], yaw: 0.3, pose: 'wave' }],
     },
@@ -101,7 +101,7 @@ export const MIDDLE_MANAGEMENT_FILM: LevelFilm = {
         { at: [19.0, 0, 3.4], yaw: -0.4, pose: 'cheer' },
         { at: [20.15, 0, 3.0], yaw: -0.5, pose: 'think' },
         { at: [20.45, 0, 3.9], yaw: -0.6, pose: 'arms' },
-        { at: [20.05, 0, 1.9], yaw: -0.4, pose: 'arms' },
+        { at: [15.55, 0, 4.2], yaw: 0.4, pose: 'arms' },
       ],
       others: [
         { who: createDerek, at: [16.4, 0, 3.7], yaw: 0.35, pose: 'offer' },
