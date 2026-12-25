@@ -17,7 +17,15 @@ import {
   createIntern,
   createOtherIntern,
 } from './bigTechCast';
-import { CAT_BOX, MARSHMALLOW, RONNA_SIGN, TENTS, momsCar, risingSun } from './bigTechProps';
+import {
+  CAT_BOX,
+  MARSHMALLOW,
+  MARSHMALLOW_LEFT,
+  RONNA_SIGN,
+  TENTS,
+  momsCar,
+  risingSun,
+} from './bigTechProps';
 import type { LevelFilm, Prop } from '../types';
 
 /** The street in front of the garage, as in `garage.ts`. */
@@ -79,18 +87,18 @@ export const HACKATHON_FILM: LevelFilm = {
       ],
       props: HALL_TENTS,
     },
-    // Marshmallows.
+    // Marshmallows, over every screen they ever owned.
     {
-      eye: [7.1, 1.25, 9.4],
-      target: [9.7, 0.85, 4.8],
-      fov: 41,
+      eye: [10.5, 2.5, 12.0],
+      target: [10.5, 0.45, 5.6],
+      fov: 30,
       aspect: 1.59,
-      key: 1.6,
+      key: 1.9,
       founders: [
-        { at: [8.4, 0, 7.1], yaw: 0.05, pose: toast, holds: MARSHMALLOW },
-        { at: [9.95, 0, 7.15], yaw: -0.25, pose: toast, holds: MARSHMALLOW },
-        { at: [7.35, 0, 6.3], yaw: 0.2, pose: 'arms' },
-        { at: [11.1, 0, 7.0], yaw: -0.5, pose: 'cheer' },
+        { at: [9.42, 0, 8.3], yaw: 0.45, pose: toast, holds: MARSHMALLOW },
+        { at: [11.58, 0, 8.3], yaw: -0.45, pose: toast, holds: MARSHMALLOW_LEFT },
+        { at: [9.0, 0, 7.75], yaw: 0.5, pose: 'arms' },
+        { at: [12.0, 0, 7.75], yaw: -0.5, pose: 'think' },
       ],
       props: HALL_TENTS,
     },
@@ -112,19 +120,19 @@ export const HACKATHON_FILM: LevelFilm = {
     },
     // The judge has been waiting.
     {
-      eye: [18.0, 1.3, 16.2],
-      target: [18.0, 0.92, 10],
-      fov: 34,
+      eye: [18.0, 1.25, 15.4],
+      target: [18.0, 0.88, 11],
+      fov: 36,
       aspect: 2.12,
       key: 1.7,
       founders: [
-        { at: [16.35, 0, 12.4], yaw: 0.45, pose: 'arms' },
-        { at: [19.85, 0, 12.2], yaw: -0.5, pose: 'think' },
-        { at: [15.6, 0, 11.95], yaw: 0.6, pose: 'think' },
-        { at: [20.75, 0, 11.7], yaw: -0.6, pose: 'arms' },
+        { at: [16.7, 0, 12.0], yaw: 0.5, pose: 'arms' },
+        { at: [19.35, 0, 12.0], yaw: -0.5, pose: 'think' },
+        { at: [16.05, 0, 11.65], yaw: 0.6, pose: 'think' },
+        { at: [20.05, 0, 11.7], yaw: -0.6, pose: 'arms' },
       ],
-      others: [{ who: createMom, at: [17.98, 0, 10.35], yaw: 0, pose: 'arms' }],
-      props: [{ what: dinnerClock, at: [17.35, 0.94, 11.0], size: 0.95 }, ...HALL_TENTS],
+      others: [{ who: createMom, at: [17.92, 0, 11.85], yaw: 0, pose: 'arms' }],
+      props: [{ what: dinnerClock, at: [17.2, 0.94, 11.05], size: 0.95 }, ...HALL_TENTS],
     },
   ],
   ending: [

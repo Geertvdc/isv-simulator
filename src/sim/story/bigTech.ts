@@ -118,7 +118,7 @@ export const BIG_TECH_STORY: ChapterStory = {
         {
           kind: 'bubble',
           spot: 'top-left',
-          tail: 'right',
+          tail: 'left',
           text: "It's warmer than\nthe garage.",
         },
         {
