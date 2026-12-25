@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Character, createManager } from '../Characters';
+import type { Character } from '../Characters';
 import { type KitMaterials, ModelBuilder, tint } from '../kit';
 import { COLOR } from '../palette';
 import { INK, WHITE } from '../setDressing/shared';
@@ -129,9 +129,94 @@ export function createRev(materials: KitMaterials): StoryPerson {
   return person(torso, head.build().body, skin, knit, materials);
 }
 
-/** Derek, YOTTA's first manager: as he wanders the office in Scale-Up, with sleeves. */
-export function createDerek(materials: KitMaterials): StoryPerson {
-  return withSleeves(createManager(materials), 0x4a5266, materials, { x: 0.27, y: 0.54, z: 0 });
+/**
+ * Derek, YOTTA's first manager, in the round's suit, red tie and round black
+ * glasses, but with legs and a face for a close-up: he smiles, always. Coffee
+ * in one hand, the clipboard with your status in the other.
+ */
+export function createDerek(
+  materials: KitMaterials,
+  /** Another manager's colors, on the same suit. */
+  { skin, suit, tie, hair } = {
+    skin: COLOR.skinLight,
+    suit: 0x4a5266,
+    tie: 0xd2322d,
+    hair: 0x9aa0aa,
+  },
+): StoryPerson {
+  const trousers = tint(suit, -0.25);
+  const torso = new ModelBuilder()
+    .capsule(0.082, 0.12, trousers, { at: [-0.1, 0.14, 0] })
+    .capsule(0.082, 0.12, trousers, { at: [0.1, 0.14, 0] })
+    .sphere(0.085, 0x4a2c1c, { at: [-0.1, 0.03, 0.045] }, [0.9, 0.6, 1.55])
+    .sphere(0.085, 0x4a2c1c, { at: [0.1, 0.03, 0.045] }, [0.9, 0.6, 1.55])
+    // A boxy jacket with shoulder pads, over the start of a belly.
+    .box(0.44, 0.34, 0.34, suit, { at: [0, 0.37, 0] }, 0.11)
+    .capsule(0.085, 0.27, suit, { at: [0, 0.5, 0], rot: [0, 0, Math.PI / 2] })
+    // Collar, shirt, lapels, tie, one button, and a pocket square.
+    .torus(0.125, 0.03, WHITE, { at: [0, 0.575, 0.01], rot: [Math.PI / 2, 0, 0] })
+    .cone(0.095, 0.27, WHITE, { at: [0, 0.43, 0.166], rot: [Math.PI, 0, 0] }, 3)
+    .box(0.05, 0.05, 0.03, tie, { at: [0, 0.55, 0.17] }, 0)
+    .box(0.06, 0.2, 0.025, tie, { at: [0, 0.425, 0.205], rot: [-0.05, 0, 0] }, 0)
+    .box(0.05, 0.24, 0.03, tint(suit, 0.14), { at: [-0.085, 0.44, 0.17], rot: [0, 0, 0.3] }, 0)
+    .box(0.05, 0.24, 0.03, tint(suit, 0.14), { at: [0.085, 0.44, 0.17], rot: [0, 0, -0.3] }, 0)
+    .sphere(0.016, INK, { at: [0, 0.275, 0.172] })
+    .box(0.06, 0.035, 0.02, COLOR.gold, { at: [0.15, 0.46, 0.168] }, 0);
+  const r = 0.24;
+  const eye = r * 1.02;
+  const head = new ModelBuilder()
+    .cylinder(0.09, 0.1, 0.08, skin, { at: [0, 0.0, 0] })
+    .sphere(r, skin, { at: [0, r * 0.95, 0] }, [1, 1, 1])
+    // Slicked back, high over the forehead, grey at the sides.
+    .sphere(r * 1.07, hair, { at: [0, r * 1.2, -0.065] }, [1, 0.86, 0.95])
+    .sphere(0.075, hair, { at: [-0.1, r * 1.84, 0.075] }, [1.3, 0.55, 1.5])
+    .sphere(0.075, hair, { at: [0.02, r * 1.9, 0.08] }, [1.3, 0.55, 1.5])
+    .sphere(0.075, hair, { at: [0.12, r * 1.82, 0.06] }, [1.1, 0.55, 1.5])
+    .sphere(0.05, tint(skin, -0.1), { at: [-r, r * 0.88, 0] }, [0.5, 1, 0.8])
+    .sphere(0.05, tint(skin, -0.1), { at: [r, r * 0.88, 0] }, [0.5, 1, 0.8])
+    .sphere(0.034, tint(skin, -0.12), { at: [0, r * 0.82, r * 1.0] })
+    .box(0.05, 0.014, 0.014, INK, { at: [0, eye, r * 1.02] }, 0)
+    // The smile, a little too wide.
+    .torus(0.07, 0.011, 0x8a4040, { at: [0, r * 0.6, r * 0.93], rot: [0.25, 0, Math.PI] }, Math.PI);
+  for (const side of [-1, 1])
+    head
+      .sphere(0.034, INK, { at: [side * 0.088, eye, r * 0.91] }, [0.85, 1.15, 0.6])
+      .sphere(0.011, WHITE, { at: [side * 0.088 + 0.01, eye + 0.018, r * 1.0] })
+      .torus(0.063, 0.013, INK, { at: [side * 0.088, eye, r * 0.97] })
+      .box(
+        0.09,
+        0.022,
+        0.02,
+        tint(hair, -0.35),
+        { at: [side * 0.092, eye + 0.105, r * 0.9], rot: [0, 0, side * -0.18] },
+        0,
+      )
+      .sphere(0.036, 0xf0908a, { at: [side * 0.155, r * 0.66, r * 0.7] }, [1, 0.6, 0.4]);
+  const derek = person(torso, head.build().body, skin, suit, materials);
+  const mug = new ModelBuilder()
+    .cylinder(0.06, 0.055, 0.13, WHITE, { at: [0, 0.07, 0.06] })
+    .torus(0.04, 0.013, WHITE, { at: [0.065, 0.07, 0.06] })
+    .cylinder(0.052, 0.052, 0.004, COLOR.coffee, { at: [0, 0.135, 0.06] })
+    .build().body;
+  const clipboard = new ModelBuilder()
+    .box(0.24, 0.02, 0.32, COLOR.woodFrame, { at: [0, 0.05, 0.1], rot: [0.7, 0, 0] }, 0)
+    .box(0.2, 0.01, 0.26, WHITE, { at: [0, 0.064, 0.108], rot: [0.7, 0, 0] }, 0)
+    .box(0.09, 0.03, 0.035, COLOR.chrome, { at: [0, 0.16, 0.0], rot: [0.7, 0, 0] }, 0)
+    .build().body;
+  for (const [geometry, hand] of [
+    [mug, derek.rightHand],
+    [clipboard, derek.leftHand],
+  ] as const) {
+    const mesh = new THREE.Mesh(geometry, materials.body);
+    mesh.castShadow = true;
+    hand.add(mesh);
+  }
+  return {
+    ...derek,
+    scale: 1.34,
+    shoulder: { x: 0.26, y: 0.62, z: 0 },
+    geometries: [...derek.geometries, mug, clipboard],
+  };
 }
 
 /** Someone built for close-ups: sleeves join their hands to their shoulders. */
