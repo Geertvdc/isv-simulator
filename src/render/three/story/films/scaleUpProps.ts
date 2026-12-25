@@ -145,8 +145,8 @@ export function hiringPlan(materials: KitMaterials): THREE.Group {
     ctx.lineTo(cw * 0.69, ch * 0.39);
     ctx.lineTo(cw * 0.8, ch * 0.4);
     ctx.fill();
-    ctx.font = `bold ${ch * 0.2}px ${MARKER}`;
-    ctx.fillText('x2', cw * 0.83, ch * 0.32);
+    ctx.font = `bold ${ch * 0.17}px ${MARKER}`;
+    ctx.fillText('x2', cw * 0.81, ch * 0.31);
   });
   face.position.set(0, y, 0.028);
   group.add(face);
@@ -230,30 +230,58 @@ export function rain(): THREE.Group {
   return group;
 }
 
-/** What the mail hatch is for, on the back of a delivery note. */
-export function chuteSign(materials: KitMaterials): THREE.Group {
-  const [w, h] = [0.8, 0.62];
-  const group = modelGroup(
-    new ModelBuilder()
-      .box(w + 0.05, h + 0.05, 0.03, CARDBOARD, { at: [0, h / 2, 0] }, 0.01)
-      .box(0.05, 0.5, 0.03, WOOD, { at: [0, -0.2, -0.03] }, 0),
-    materials,
-  );
+/**
+ * The mail chute's mouth, dressed up for a close-up: a hopper with a hazard
+ * rim, wide open, and a board over it that says which way it goes.
+ */
+export function chuteMouth(materials: KitMaterials): THREE.Group {
+  const b = new ModelBuilder()
+    .box(1.0, 0.5, 0.62, 0x8e7dbe, { at: [0, 0.25, 0] }, 0.02)
+    .box(1.02, 0.06, 0.64, DARK, { at: [0, 0.03, 0] }, 0)
+    // The hole, and its sides, higher at the back.
+    .box(0.86, 0.02, 0.5, 0x121318, { at: [0, 0.505, 0] }, 0)
+    .box(1.04, 0.2, 0.08, DARK, { at: [0, 0.6, -0.29] }, 0.01);
+  // The rim in yellow and black, along the front and down both sides.
+  for (let k = 0; k < 8; k++)
+    b.box(0.13, 0.09, 0.09, k % 2 ? DARK : 0xf2b521, { at: [-0.455 + k * 0.13, 0.53, 0.29] }, 0);
+  for (const x of [-0.475, 0.475])
+    for (let k = 0; k < 4; k++)
+      b.box(0.09, 0.09, 0.13, k % 2 ? 0xf2b521 : DARK, { at: [x, 0.53, 0.18 - k * 0.13] }, 0);
+  for (const x of [-0.5, 0.5]) b.box(0.05, 1.5, 0.05, STEEL, { at: [x, 0.75, -0.33] }, 0);
+  const [w, h] = [1.3, 0.72];
+  b.box(w + 0.07, h + 0.07, 0.04, CARDBOARD, { at: [0, 1.76, -0.31] }, 0.01);
+  const group = modelGroup(b, materials);
   const face = board(w, h, (ctx, cw, ch) => {
     ctx.fillStyle = '#f7f8f4';
     ctx.fillRect(0, 0, cw, ch);
     ctx.textAlign = 'center';
-    writing(ctx, [{ text: 'DOWN', x: 0.5, y: 0.24, size: 0.34, color: YOTTA_VIOLET }]);
+    writing(ctx, [{ text: 'DOWN', x: 0.5, y: 0.28, size: 0.42, color: YOTTA_VIOLET }]);
     ctx.fillStyle = '#d0342c';
-    ctx.fillRect(cw * 0.44, ch * 0.44, cw * 0.12, ch * 0.26);
+    ctx.fillRect(cw * 0.45, ch * 0.52, cw * 0.1, ch * 0.2);
     ctx.beginPath();
-    ctx.moveTo(cw * 0.3, ch * 0.66);
-    ctx.lineTo(cw * 0.7, ch * 0.66);
-    ctx.lineTo(cw * 0.5, ch * 0.94);
+    ctx.moveTo(cw * 0.37, ch * 0.7);
+    ctx.lineTo(cw * 0.63, ch * 0.7);
+    ctx.lineTo(cw * 0.5, ch * 0.95);
     ctx.fill();
   });
-  face.position.set(0, h / 2, 0.018);
+  face.position.set(0, 1.76, -0.285);
   group.add(face);
+  return group;
+}
+
+/** A ticket on its way down, nose first, and the air it leaves behind. */
+export function fallingTicket(materials: KitMaterials): THREE.Group {
+  const lines = new ModelBuilder();
+  for (const [x, y, l] of [
+    [-0.16, 0.35, 0.12],
+    [0.01, 0.35, 0.1],
+    [0.17, 0.34, 0.12],
+  ] as const)
+    lines.box(0.022, l, 0.012, WHITE, { at: [x, y, 0] }, 0);
+  const group = modelGroup(lines, materials);
+  const ticket = oneTicket(materials);
+  ticket.rotation.set(1.15, 0, 0.12);
+  group.add(ticket);
   return group;
 }
 

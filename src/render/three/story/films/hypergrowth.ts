@@ -1,6 +1,5 @@
 import { LIFT_CHIME_TICKS } from '../../../../sim/balance';
 import { createDerek } from '../cast';
-import { oneTicket } from '../props';
 import type { Actor, ActorPose, Holdable, LevelFilm, OtherSpot, Shot } from '../types';
 import { STARTERS, seatedStarter } from './scaleUpCast';
 import {
@@ -10,7 +9,8 @@ import {
   UMBRELLA,
   everybodysDesk,
   flatDesks,
-  chuteSign,
+  chuteMouth,
+  fallingTicket,
   rain,
   segfault,
 } from './scaleUpProps';
@@ -18,7 +18,9 @@ import {
 /** The pavement lies this far under the ground floor. */
 const STREET = -0.46;
 
-/** They stand on more flat desks in there. */ const LIFTED = 0.4;
+/** In the lift they stand on more flat desks. */
+const LIFTED = 0.4;
+
 const [curls, bun, quiff, bob, blond, bald, short] = STARTERS as readonly [
   (typeof STARTERS)[number],
   (typeof STARTERS)[number],
@@ -155,20 +157,22 @@ export const HYPERGROWTH_FILM: LevelFilm = {
     },
     // Down the chute.
     {
-      eye: [18.2, 1.8, 6.0],
-      target: [12, 0.7, 6.45],
-      fov: 32,
+      eye: [20.4, 1.5, 6.15],
+      target: [16.3, 1.02, 6.0],
+      fov: 34,
       aspect: 2.12,
       key: 1.5,
       founders: [
-        { at: [12.95, 0, 6.85], yaw: 1.35, pose: letGo },
-        { at: [13.95, 0, 7.25], yaw: 1.7, pose: 'cheer' },
-        { at: [14.95, 0, 7.45], yaw: 1.9, pose: 'arms' },
-        { at: [12.7, 0, 7.3], yaw: 1.6, pose: 'cheer' },
+        { at: [16.2, 0, 6.98], yaw: 1.3, pose: letGo },
+        { at: [16.4, 0, 5.0], yaw: 1.7, pose: 'cheer' },
+        { at: [16.5, 0, 4.0], yaw: 1.7, pose: 'arms' },
+        { at: [15.3, 0.92, 4.4], yaw: 1.5, pose: 'cheer' },
       ],
       props: [
-        { what: chuteSign, at: [11.6, 1.25, 6.1], yaw: 1.4 },
-        { what: oneTicket, at: [13.05, 0.95, 6.4], toss: { to: [12.05, 0.7, 6.05], high: 0.2 } },
+        { what: chuteMouth, at: [16.2, 0, 6.0], yaw: 1.5 },
+        { what: flatDesks, at: [15.3, 0, 4.7], yaw: 1.5, size: 1.4 },
+        { what: flatDesks, at: [15.3, 0.47, 4.75], yaw: 1.6, size: 1.4 },
+        { what: fallingTicket, at: [16.2, 1.12, 6.0], yaw: 1.5, move: [0, -0.4, 0], size: 1.4 },
       ],
     },
   ],
