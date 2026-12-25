@@ -80,4 +80,43 @@ export const STARTUP_STORY: ChapterStory = {
       ],
     ],
   },
+  'on-call': {
+    page: [
+      [{ kind: 'caption', spot: 'top-left', text: '3 AM. The basement.' }],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'Everybody saw\nthe demo.' },
+        { kind: 'caption', spot: 'bottom-right', text: 'At once.', late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'Moppy mops at 3 AM.\nAlways.' },
+        {
+          kind: 'bubble',
+          spot: 'top-right',
+          tail: 'left',
+          text: "It won't stop\nfor us!",
+          late: true,
+        },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'left', text: "Who's on call?" },
+        { kind: 'caption', spot: 'bottom-right', text: 'Everyone.', late: true },
+      ],
+    ],
+    ending: [
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: 'Ten million!\nWith one condition.',
+        },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'Next: adult supervision.',
+          late: true,
+        },
+      ],
+    ],
+  },
 };
