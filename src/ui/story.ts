@@ -8,14 +8,8 @@ import type { Screen } from '../flow/flow';
 import { isOnlineHost } from '../flow/online';
 import { endingOf, storyOf } from '../flow/story';
 import { storyCanvases } from '../render/storyCanvases';
-import {
-  ENDING_HINT,
-  STORY_GUEST_HINT,
-  STORY_HINT,
-  type StoryLine,
-  type StoryPanel,
-  storySkipText,
-} from '../sim/content';
+import { ENDING_HINT, STORY_GUEST_HINT, STORY_HINT, storySkipText } from '../sim/content';
+import type { StoryLine, StoryPanel } from '../sim/story';
 import { type Mounted, el, mountScreen } from './dom';
 import type { ScreenView } from './screens';
 import { statusBar } from './statusBar';

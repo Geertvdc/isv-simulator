@@ -109,15 +109,11 @@ On a fresh save (left) only The Garage is open and everything past it is under c
 
 ### Story page
 
-The first time you pick a level that has one, a comic page tells what's going on: four panels, filmed live in the level's own world, with your own founders in the clothes you picked. All three levels of chapter 1 have one. The Garage: late summer, the car has to go, the big plan, and Mom, who wants her garage back by dinner. Open Plan Office: a first office with carpet but no walls. Down the Hall: a biscuit works by the canal, and Rev, the first hire, who wants a review of everything. The panels come by themselves; anyone's pick-up button brings the next one, and Esc or B twice by the same player skips the page. It plays once per save, and down on the briefing plays it again.
+The first time you pick a level that has one, a comic page tells what's going on: four panels, filmed live in the level's own world, with your own founders in the clothes you picked. The panels come by themselves; anyone's pick-up button brings the next one, and Esc or B twice by the same player skips the page. It plays once per save, and down on the briefing plays it again. A level without a page goes straight to the briefing.
 
 ![The Garage's story page](images/screens/story-garage.webp)
 
-![Open Plan Office's story page](images/screens/story-open-plan.webp)
-
-![Down the Hall's story page](images/screens/story-scale-up.webp)
-
-The panels' texts are in `STORY_PAGES` (`src/sim/content.ts`) and their pictures in `STORY_SHOTS` (`src/render/three/story/shots.ts`). A level without a page goes straight to the briefing.
+All pages and endings, chapter by chapter, and where their words and pictures live: [the story](story/README.md).
 
 ### Briefing
 
@@ -157,15 +153,9 @@ Esc or Start pauses. From here you can resume, restart, change settings, go to t
 
 ### Ending
 
-The first time you win a level that has one (at least one star), a single big comic panel closes its part of the story before the stars. In The Garage, Mom hands your founders an oversized cheque: $500, for "my garage back", and the caption says where YOTTA goes next. Open Plan Office ends on the first hire and a very long review, Down the Hall on an investor's mail. It moves on by itself after a few seconds, or with anyone's pick-up button, though not from mashing at the buzzer.
+The first time you win a level that has one (at least one star), a single big comic panel closes its part of the story before the stars, and says where YOTTA goes next. In The Garage, Mom hands your founders an oversized cheque: $500, for "my garage back". It moves on by itself after a few seconds, or with anyone's pick-up button, though not from mashing at the buzzer. `?scene=ending-garage` shows it.
 
 ![Mom's cheque after the first win in The Garage](images/screens/ending-garage.webp)
-
-![Rev's first review after the first win in Open Plan Office](images/screens/ending-open-plan.webp)
-
-![The investor's mail after the first win in Down the Hall](images/screens/ending-scale-up.webp)
-
-The words are in `STORY_ENDINGS` (`src/sim/content.ts`), the pictures in `ENDING_SHOTS` (`src/render/three/story/shots.ts`), and `?scene=ending`, `ending-open-plan` and `ending-scale-up` show them. A level needs a place to film in too: `LOCATIONS` in `StorySet.ts`.
 
 ### Results
 
