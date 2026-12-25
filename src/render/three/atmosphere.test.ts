@@ -5,6 +5,7 @@ import { parseLevelMap as parseDraftMap } from '../../sim/level';
 import {
   BACK_TO_BACK,
   DEMO_DAY,
+  DESIGN_SPRINT,
   DOWN_THE_HALL,
   GARAGE,
   HACKATHON,
@@ -30,6 +31,7 @@ import middleManagementDraft from '../../../maps/level-07-middle-management.txt?
 import { LEVEL_LOOKS } from '../mapLook';
 import { atriumPlan } from './atrium/plan';
 import { HALL, hallSpans } from './bonfire/levels';
+import { sprintSpans } from './prototype/levels';
 import { TOWERS_GROUND_Y, towerSpans, tribeAt } from './towers/levels';
 import { WALL_HEIGHT } from './layout';
 import { type Vec3, fitCamera3d, gridToWorld, projectPoint } from '../projection';
@@ -121,6 +123,7 @@ describe('atmosphereFor', () => {
       SYNERGY.id,
       THE_REORG.id,
       THE_ATRIUM.id,
+      DESIGN_SPRINT.id,
       MONOREPO.id,
       HACKATHON.id,
     ]);
@@ -992,7 +995,10 @@ describe('the heatwave morning (back-to-back)', () => {
     expect(a.vignette?.contrast).toBeLessThanOrEqual(1.15);
     expect(a.lowSky).toBeGreaterThan(a.sky.intensity);
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (other !== a && !['synergy', 'the-reorg', 'the-atrium', 'monorepo'].includes(id))
+      if (
+        other !== a &&
+        !['synergy', 'the-reorg', 'the-atrium', 'design-sprint', 'monorepo'].includes(id)
+      )
         expect(other.vignette?.contrast, id).toBeUndefined();
   });
 
@@ -1899,6 +1905,85 @@ describe('the autumn morning (the-atrium)', () => {
   });
 });
 
+describe('the film set (design-sprint)', () => {
+  const a = atmosphereFor('design-sprint');
+  const map = DESIGN_SPRINT.map;
+  const rgb = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+
+  it('gives design-sprint its own light', () => {
+    expect(atmosphereFor(LEVEL_LOOKS[DESIGN_SPRINT.id]?.scene)).toBe(ATMOSPHERES['design-sprint']);
+    expect(a).not.toBe(DEFAULT_ATMOSPHERE);
+  });
+
+  it('keys it warm from the upper left, 40 to 44° up, with crisp shadows', () => {
+    const { position: s, target: t } = sunPlacement(a, map);
+    const elevation = Math.atan2(s.y - t.y, Math.hypot(s.x - t.x, s.z - t.z)) * (180 / Math.PI);
+    expect(elevation).toBeGreaterThan(40);
+    expect(elevation).toBeLessThan(44);
+    expect(s.x).toBeLessThan(t.x);
+    expect(s.z).toBeLessThan(t.z);
+    const [r, , b] = rgb(a.sun.color);
+    expect(r - b).toBeGreaterThan(30);
+    expect(a.sun.softness).toBeLessThan(4);
+  });
+
+  it('keeps every wall inside the shadow camera', () => {
+    const { position: s, target: t, reach } = sunPlacement(a, map);
+    const d = Math.hypot(s.x - t.x, s.y - t.y, s.z - t.z);
+    const n = { x: (s.x - t.x) / d, y: (s.y - t.y) / d, z: (s.z - t.z) / d };
+    for (const x of [-0.5, map.width - 0.5])
+      for (const z of [-0.5, map.height - 0.5])
+        for (const y of [0, WALL_HEIGHT]) {
+          const p = gridToWorld(x, z, y);
+          const q = { x: p.x - t.x, y: p.y - t.y, z: p.z - t.z };
+          const along = q.x * n.x + q.y * n.y + q.z * n.z;
+          // In front of the camera's near plane (1), and within its half-size sideways.
+          expect(d - along).toBeGreaterThan(1);
+          expect(Math.hypot(q.x - along * n.x, q.y - along * n.y, q.z - along * n.z)).toBeLessThan(
+            reach,
+          );
+        }
+  });
+
+  it('fills nearly neutral, with nothing in the air and no haze over the paper sky', () => {
+    for (const c of [a.fill.color, a.sky.sky]) {
+      const [r, , b] = rgb(c);
+      expect(b).toBeGreaterThanOrEqual(r);
+      expect(b - r).toBeLessThan(20);
+    }
+    for (const key of ['fog', 'motes', 'petals', 'beams', 'shafts'] as const)
+      expect(a[key], key).toBeUndefined();
+    expect(a.vignette?.opacity).toBeCloseTo(0.35);
+    expect(a.vignette?.inner).toBeCloseTo(0.7);
+  });
+
+  it('lights it only with what low keeps too', () => {
+    for (const key of ['lamps', 'accents', 'sides', 'stationFill'] as const)
+      expect(a[key], key).toBeUndefined();
+  });
+
+  it('lays a warm pool on the nook and a clean one over the keyboard islands', () => {
+    const pools = floodPlacements(a, map);
+    const at = (part: string) => pools.find((p) => p.flood.part === part);
+    expect(pools).toHaveLength(2);
+    const nook = sprintSpans(map)?.nook;
+    const sign = at('nook');
+    expect(sign?.target.x).toBeCloseTo(((nook?.x0 ?? 0) + (nook?.x1 ?? 0)) / 2);
+    expect(sign?.target.z).toBeCloseTo(((nook?.y0 ?? 0) + (nook?.y1 ?? 0)) / 2);
+    const [r, , b] = rgb(sign?.flood.color ?? 0);
+    expect(r - b).toBeGreaterThan(60);
+    // Every keyboard stands in the islands' pool.
+    const islands = at('islands');
+    for (let y = 0; y < map.height; y++)
+      for (let x = 0; x < map.width; x++)
+        if (getTile(map, x, y) === 'keyboard')
+          expect(
+            Math.hypot(x - (islands?.target.x ?? 99), y - (islands?.target.z ?? 99)),
+          ).toBeLessThan(islands?.flood.radius ?? 0);
+    expect(floodPlacements(a, GARAGE.map)).toEqual([]);
+  });
+});
+
 describe('the autumn dusk (monorepo)', () => {
   const a = atmosphereFor('monorepo');
   const map = MONOREPO.map;
@@ -1994,9 +2079,10 @@ describe('the autumn dusk (monorepo)', () => {
     expect(accentSpots(a, GARAGE.map, []).some((s) => s.accent.anchor === 'merge')).toBe(false);
   });
 
-  it('floods no other level but the hackathon’s hall, and no map without a courtyard', () => {
+  it('floods no other level but the hackathon’s hall and the film set, and no map without a courtyard', () => {
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (id !== 'monorepo' && id !== 'hackathon') expect(other.floods, id).toBeUndefined();
+      if (!['monorepo', 'hackathon', 'design-sprint'].includes(id))
+        expect(other.floods, id).toBeUndefined();
     expect(floodPlacements(DEFAULT_ATMOSPHERE, map)).toEqual([]);
     expect(floodPlacements(a, GARAGE.map)).toEqual([]);
   });
