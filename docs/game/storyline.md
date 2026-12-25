@@ -2,7 +2,7 @@
 
 The campaign tells one story: **YOTTA**, a startup founded by two people in Mom's garage, grows level by level into the kind of tech giant it used to make fun of. Each level is one chapter of that story: a place, a moment, a joke, and a reason why that level's mechanic exists.
 
-This page is canon for level design and environment passes. A level's map, its world, its props and its light should all tell this level's beat. The players never read this page, so **the story has to show in the world**: in the backdrop, the props, the people outside and the signs on the walls.
+This page is canon for level design and environment passes. A level's map, its world, its props and its light should all tell this level's beat. The players never read this page, so **the story has to show in the world**: in the backdrop, the props, the people outside and the signs on the walls. A level can also have a story page, a four-panel comic before its first round, and an ending after its first win (The Garage has both).
 
 Where a level already has an environment brief, that brief is the detailed version and wins on details: [garage](../plan/garage-environment.md), [open plan](../plan/open-plan-environment.md), [down the hall](../plan/down-the-hall-environment.md), [seed round](../plan/seed-round-environment.md), [demo day](../plan/demo-day-environment.md), [on call](../plan/on-call-environment.md), [middle management](../plan/middle-management-environment.md), [hypergrowth](../plan/hypergrowth-environment.md), [hot desking](../plan/hot-desking-environment.md), [back to back](../plan/back-to-back-environment.md), [synergy](../plan/synergy-environment.md), [the reorg](../plan/the-reorg-environment.md), [the atrium](../plan/the-atrium-environment.md), [design sprint](../plan/design-sprint-environment.md), [monorepo](../plan/monorepo-environment.md), [hackathon](../plan/hackathon-environment.md). Everything else here is a starting point: change it when a pass finds something funnier, and update this page when you do.
 
@@ -96,7 +96,9 @@ _Two founders and a dream._ YOTTA is two people and a laptop each. Everything is
 - **Outside:** the house behind, the evicted station wagon on the driveway, the street, a neighbour mowing, a garden gnome.
 - **Running gags:** the cardboard YOTTA sign, Prod as a cutting in a mug, Segfault asleep on the car's roof, the plan on a whiteboard propped against the paint tins.
 - **Level design hooks:** small and cramped on purpose; 4 players crowding round one pipeline is the joke. The workbench and shelving are the counters.
-- **How it ends:** Mom writes the first angel cheque, on one condition: she wants her garage back.
+- **Story page:** late summer, Mom's garage; first the car had to go (pushed out by hand, the cat stayed on it); "We're going to change the world!"; and Mom: "That's lovely. Can it do recipes? You have until dinner. Then I want my garage back." The round's clock is that dinner.
+- **Without a star:** no cheque, but a note from Mom on the results: "Dinner's ready. Try again tomorrow, dear."
+- **How it ends:** Mom writes the first angel cheque, on one condition: she wants her garage back. In the game after the first win: an oversized "Bank of Mom" cheque for $500, memo "my garage back". "Here's your first investment. Now get out of my garage." Then: "Monday: Unit 4. It has carpet."
 
 ### 1-2 Open Plan Office (`open-plan`)
 
