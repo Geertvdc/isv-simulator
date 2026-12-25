@@ -12,13 +12,12 @@ import {
   segfault,
 } from './enterpriseProps';
 
-const HANDSET: Holdable = { make: handset, reach: 0.36, lift: 0.62, size: 1.1 };
 const INVITE: Holdable = { make: invite, reach: 0.56, lift: 0.66, size: 1.1 };
 
-/** One hand holds the phone to their chest, the other covers the mouthpiece. */
+/** One hand holds the phone away from their ear, the other covers the mouthpiece. */
 const onThePhone: ActorPose = (pose, t) => {
-  pose.leftHand = { x: 0.02, y: 0.62, z: 0.33 };
-  pose.rightHand = { x: 0.03, y: 0.47, z: 0.36 };
+  pose.leftHand = { x: -0.44, y: 0.92, z: 0.14 };
+  pose.rightHand = { x: -0.32, y: 0.7, z: 0.3 };
   pose.nod = Math.sin(t * 1.7) * 0.04;
 };
 
@@ -31,33 +30,33 @@ export const BACK_TO_BACK_FILM: LevelFilm = {
     without: new Set([sprawledCat]),
   },
   page: [
-    // Out of the lift, and there's their name on the wall, in steel.
+    // Out of the lift on floor 38, and there's their name on the wall, in steel.
     {
-      eye: [10.7, 1.25, 1.9],
-      target: [10.7, 0.96, -2.7],
+      eye: [10.62, 1.7, 2.2],
+      target: [10.62, 0.9, -2.7],
       fov: 37,
       aspect: 2.34,
       key: 1.3,
       founders: [
-        { at: [9.55, 0, -0.85], yaw: 0.35, pose: 'cheer' },
-        { at: [12.5, 0, -1.3], yaw: -0.35, pose: 'arms' },
-        { at: [8.6, 0, -1.3], yaw: 0.4, pose: 'arms' },
-        { at: [13.2, 0, -2.0], yaw: -0.4, pose: 'arms' },
+        { at: [8.92, 0, -1.6], yaw: 0.35, pose: 'wave' },
+        { at: [8.3, 0, -1.7], yaw: 0.4, pose: 'arms' },
+        { at: [7.8, 0, -1.9], yaw: 0.4, pose: 'arms' },
+        { at: [12.45, 0, -0.9], yaw: -0.5, pose: 'arms' },
       ],
-      props: [{ what: segfault, at: [11.15, 0.03, -1.55], yaw: 0.1 }],
+      props: [{ what: segfault, at: [11.1, 0.03, -1.4], yaw: 0.1 }],
     },
     // The meeting room called Mom.
     {
-      eye: [15.7, 1.35, 14.0],
-      target: [15.7, 1.08, 8.5],
-      fov: 34,
+      eye: [15.8, 1.35, 14.0],
+      target: [15.8, 1.08, 8.5],
+      fov: 38,
       aspect: 1.59,
       key: 1.3,
       founders: [
-        { at: [17.4, 0, 9.0], yaw: -0.4, pose: 'cheer' },
-        { at: [14.25, 0, 9.0], yaw: 0.5, pose: 'arms' },
-        { at: [17.95, 0, 8.5], yaw: -0.5, pose: 'arms' },
-        { at: [13.7, 0, 9.0], yaw: 0.5, pose: 'arms' },
+        { at: [17.3, 0, 9.0], yaw: -0.4, pose: 'cheer' },
+        { at: [14.35, 0, 9.0], yaw: 0.5, pose: 'arms' },
+        { at: [18.05, 0, 9.1], yaw: -0.5, pose: 'arms' },
+        { at: [13.6, 0, 9.1], yaw: 0.5, pose: 'arms' },
       ],
       others: [{ who: createMom, at: [15.25, 0, 9.3], yaw: 0.25, pose: 'think' }],
       props: [
@@ -67,19 +66,19 @@ export const BACK_TO_BACK_FILM: LevelFilm = {
     },
     // Derek's week.
     {
-      eye: [16.3, 1.35, 6.7],
-      target: [16.3, 0.98, 1.8],
-      fov: 37,
+      eye: [16.2, 1.35, 6.7],
+      target: [16.2, 0.98, 1.8],
+      fov: 41,
       aspect: 1.81,
       key: 1.3,
       founders: [
-        { at: [15.2, 0, 2.4], yaw: 0.5, pose: 'think' },
-        { at: [14.2, 0, 2.1], yaw: 0.5, pose: 'arms' },
-        { at: [13.6, 0, 1.7], yaw: 0.6, pose: 'arms' },
-        { at: [14.5, 0, 1.5], yaw: 0.5, pose: 'cheer' },
+        { at: [15.4, 0, 2.4], yaw: 0.5, pose: 'think' },
+        { at: [14.75, 0, 2.3], yaw: 0.5, pose: 'arms' },
+        { at: [14.15, 0, 2.2], yaw: 0.6, pose: 'arms' },
+        { at: [13.6, 0, 2.3], yaw: 0.6, pose: 'think' },
       ],
-      others: [{ who: createDerek, at: [18.25, 0, 2.3], yaw: -0.4, pose: 'offer', holds: INVITE }],
-      props: [{ what: calendarWall, at: [16.7, 0, 1.4] }],
+      others: [{ who: createDerek, at: [18.55, 0, 2.3], yaw: -0.4, pose: 'offer', holds: INVITE }],
+      props: [{ what: calendarWall, at: [17.0, 0, 1.4] }],
     },
     // In session: the red lamps are on and nobody knows why.
     {
@@ -124,13 +123,14 @@ export const BACK_TO_BACK_FILM: LevelFilm = {
       aspect: 1.9226,
       key: 1.3,
       founders: [
-        { at: [5.2, 0, 2.3], yaw: -0.35, pose: onThePhone, holds: HANDSET },
+        { at: [5.2, 0, 2.3], yaw: -0.35, pose: onThePhone },
         { at: [1.65, 0, 2.3], yaw: 0.5, pose: 'think' },
         { at: [6.1, 0, 1.9], yaw: -0.5, pose: 'think' },
         { at: [1.0, 0, 1.9], yaw: 0.5, pose: 'arms' },
       ],
       props: [
         { what: monolithCall, at: [3.3, 0, 1.4] },
+        { what: handset, at: [4.73, 0.92, 2.32], yaw: -0.35, size: 1.4 },
         { what: segfault, at: [3.0, 0.56, 4.85], yaw: 0.2 },
       ],
     },

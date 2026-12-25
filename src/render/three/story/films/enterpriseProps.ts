@@ -271,7 +271,7 @@ export function monolithCall(materials: KitMaterials): THREE.Group {
 
 /** The desk phone's handset, its cord hanging. */
 export function handset(materials: KitMaterials): THREE.Group {
-  const shell = 0xf4efe0;
+  const shell = 0xffc21a;
   const b = new ModelBuilder()
     .box(0.07, 0.3, 0.05, shell, {}, 0.02)
     .cylinder(0.055, 0.06, 0.06, shell, { at: [0, 0.13, 0.045], rot: [Math.PI / 2, 0, 0] })
