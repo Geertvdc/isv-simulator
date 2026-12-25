@@ -43,7 +43,7 @@ Anywhere: **M** or the speaker button in the top right turns all sound off and o
 
 ### Title
 
-The title screen says **OverEngineered** (the game's new name; only the title screen uses it so far) over the world map, which drifts slowly behind it with every chapter in view: the garage on the left, the city on the right, the journey ahead. It waits for any button. After that it shows the main menu: Play (couch play on this machine), Host online, Join online, Settings and Credits. The menus look like a code editor in dark mode: the logo reads `<OverEngineered/>` with a blinking cursor, every menu is a window with a file name in its title bar (`main.ts`, `settings.json`) and numbered lines, screen names are tags like `<Settings/>`, the selected line gets a `>` prompt, and the button hint runs along the bottom like an editor's status bar; going on to the lobby, the camera swoops down and the clouds roll back in over the chapters you haven't opened yet.
+The title screen says **OverEngineered** (the game's new name; only the title screen uses it so far) over the world map, which drifts slowly behind it with every chapter in view: the garage on the left, the city on the right, the journey ahead. It waits for any button. After that it shows the main menu: Play (couch play on this machine), Host online, Join online, Settings and Credits. The menus look like a code editor in dark mode: the logo reads `<OverEngineered/>` with a blinking cursor, every menu is a window with a file name in its title bar (`main.ts`, `settings.json`) and numbered lines, screen names are tags like `<Settings/>`, the selected line gets a `>` prompt, and the button hint runs along the bottom like an editor's status bar; going on to the map, the camera swoops down and the clouds roll back in over the chapters you haven't opened yet.
 
 |                                            |                                               |
 | ------------------------------------------ | --------------------------------------------- |
@@ -59,13 +59,15 @@ Settings → Online profile shows this browser's user ID and display name. Copy 
 
 ![Online profile](images/screens/profile.webp)
 
-### Lobby
+### Crew: who's founding YOTTA?
 
-Press Enter or gamepad A to join. The first Enter joins the left keyboard, the second the right keyboard; every gamepad joins with A. Each player gets a color, number and owner shape (circle, triangle, square, diamond), independent of their role and hairstyle. Joining does not also confirm or start. Player 1 continues to level selection with their pick-up button.
+The only place where you have to pick a character. The founders line up in front of Mom's garage, on the driveway, with a pile of moving boxes on every free spot. Each spot says which key joins there: E for the left half of the keyboard, right Shift for the right half, A on a gamepad. Each player gets a color, number and owner shape (circle, triangle, square, diamond), independent of their role and hairstyle.
 
-Everyone starts as a **generalist**. Left/right on your own controls chooses a role; each compact card shows the live character, its strength/tradeoff and skill bars for all five coding domains, testing, design and repair. All bars share one scale and mark the 1.00x baseline, with exact multipliers alongside. Four players fit on one screen without scrolling; narrow screens use a two-by-two layout. Generalist is dependable everywhere; frontend/backend specialists prefer their coding domain, QA prefers testing, and platform prefers infrastructure coding with a smaller repair bonus. Every role can do every task, duplicate roles are allowed, and roles do not change movement, scoring or unattended build speed. The numbers are work-speed multipliers: 2.00x means twice the work speed (half the task time).
+Left/right on your own controls changes your role, and your founder changes clothes on the spot. The card says what the role is like and, in a few words, what it's good (▲) and bad (▼) at. Everyone starts as a **generalist**, good at every job; frontend and backend specialists prefer their coding domain, QA prefers testing, and platform prefers infrastructure coding with a smaller repair bonus. Every role can do every task, duplicate roles are allowed, and roles do not change movement, scoring or unattended build speed.
 
-![Compact four-player lobby with comparable skill bars](images/screens/lobby.webp)
+Press your join key again for READY. When everyone is ready, "Off we go in 3…" counts down and the van leaves for the map. B takes back your own last step; Esc takes back one step at the keyboard, a ready before a seat.
+
+![Two founders in front of the garage, boxes on the free spots](images/screens/lobby.webp)
 
 ### Playing online
 
@@ -73,7 +75,7 @@ Online play needs the game server (`npm run dev:online` runs it with the game). 
 
 ![Join online with a wrong code](images/screens/join-code.webp)
 
-The online lobby shows the code (with Copy), everyone in the room, the host's badge and each machine's couch players in their owner colors/shapes and selected role outfits. Couch players on every machine join with Enter or gamepad A, as on the couch (4 players per room in total). Each machine can change only its own players' roles. The host continues with their pick-up button and picks the level; everyone else sees "Host is choosing a level" (and the level select's hint says the host picks). Only the host's devices drive level select, pause (which pauses the whole room) and results; **everyone confirms their own players on the intro**. Settings and the online profile aren't reachable from an online room. Leave room leaves; so does Esc or gamepad B twice.
+The online lobby is the same crew line-up, with the code (with Copy), everyone in the room and the host's badge above it. Couch players on every machine join as on the couch (4 players per room in total), and each machine can change only its own players' roles. **Everyone readies their own players**, and then the host picks the level; everyone else sees that the host picks. Only the host's devices drive level select, skip the story, pause (which pauses the whole room) and results. Settings and the online profile aren't reachable from an online room. Leave room leaves; so does Esc or gamepad B twice.
 
 ![Online lobby with two machines](images/screens/online-lobby.webp)
 
@@ -83,7 +85,7 @@ Things go wrong on real networks, and the room copes:
 
 - **Dropped connection** (wifi blip, laptop lid): your screen shows "Connection lost. Reconnecting…" and the game keeps trying for 20 seconds; the others see "<name> reconnecting…" and your players stand still meanwhile. Back in, you're in the same round with the same players. If it doesn't work in time you get a message and Back to the title.
 - **Reloading the page** in a room takes you straight back in (same tab, within 20 seconds).
-- Roles survive reconnect and controller takeover. A drop during team confirmation clears that machine's ready states; connected players can continue without it. Rejoining before countdown means confirming again.
+- Roles survive reconnect and controller takeover. A drop during the briefing clears that machine's ready states; connected players can continue without it. Rejoining before countdown means confirming again.
 - **The host leaves or drops:** the next person who joined takes over the menus (level select, pause, results), even without a player of their own.
 - **Joining while a round runs:** you watch it ("you're watching, you'll join after it"), then press Enter or gamepad A on the results or the level select to play the next round.
 - Leaving mid-round still counts the round for you; the round counts for everyone who was there when it started.
@@ -93,7 +95,7 @@ For trying it out: `ROUND_SECONDS=30 npm run dev:online` makes every online roun
 
 ### Level select
 
-The level select is a 3D map of the campaign: startup to enterprise, left to right. The island is a circuit board (traces, vias, silkscreen chips and gold contact fingers round its edge) on a dark editor grid, and the road is a data bus with cyan packets and a via at every stop. It runs from a garage in a small town, past the startup offices and a growing downtown, to the enterprise towers and the Big Tech campus. Every level is a numbered tag-shaped flag beside the road (1-1, 1-2, …) and a moving van drives to the selected one; the camera follows it. Arrows, WASD or the stick drive the van along the road to the next or previous flag; Enter, E or gamepad A plays that level, Esc or B goes back to the lobby.
+The level select is a 3D map of the campaign: startup to enterprise, left to right. The island is a circuit board (traces, vias, silkscreen chips and gold contact fingers round its edge) on a dark editor grid, and the road is a data bus with cyan packets and a via at every stop. It runs from a garage in a small town, past the startup offices and a growing downtown, to the enterprise towers and the Big Tech campus. Every level is a numbered tag-shaped flag beside the road (1-1, 1-2, …) and a moving van drives to the selected one; the camera follows it. Arrows, WASD or the stick drive the van along the road to the next or previous flag; Enter, E or gamepad A plays that level, Esc or B goes back to the crew.
 
 The card in a top corner (a window on the level's file, `level-1-1.ts`) shows the selected level's name, blurb and your best stars and score; the banner top left names the chapter as a folder (`~/campaign/Garage/`) with its new trick as a comment, and the star badge top right adds up your best stars. Played flags carry their stars.
 
@@ -105,13 +107,21 @@ A level opens once the level before it has at least 1 star; a chapter opens once
 
 On a fresh save (left) only The Garage is open and everything past it is under clouds. Further in (right), the flags behind the van carry their stars, the Scale-Up is open, and the sign at the Enterprise's barrier asks for 13 stars.
 
-### Level intro card
+### Story page
 
-Before every round, including retries, team confirmation shows the level's name, a compact **Planned workload** band and everyone's role cards. **Level guide** swaps the team area for recipes, tutorial and detailed workload without scrolling or hiding the forecast; **Back to team** returns to readiness. Up/down on a keyboard or controller toggles the guide too. The forecast comes from the level, not your chosen roles: classic levels announce general-domain features; domain-enabled work also describes its authored feature mix and any full-stack parts or incidents. Coverage notes are advice, never permission checks.
+The first time you pick a level that has one, a comic page tells what's going on: four panels, filmed live in the level's own world, with your own founders in the clothes you picked. The Garage has the first: late summer, the car has to go, the big plan, and Mom, who wants her garage back by dinner. The panels come by themselves; anyone's pick-up button brings the next one, and Esc or B twice by the same player skips the page. It plays once per save, and down on the briefing plays it again.
 
-Each player can revise their own role here, then press their pick-up button (E, Right Shift or gamepad A) to ready. Enter is join-only and cannot ready both keyboard players together. Changing a role clears that player's ready. **Every connected participating player must be ready** before countdown; roles then freeze until the next round's confirmation. Roles stay selected across retries and next levels but readiness resets.
+![The Garage's story page](images/screens/story-garage.webp)
 
-![The Garage team confirmation online, with authored workload and separate player readiness](images/screens/role-confirmation.webp)
+The panels' texts are in `STORY_PAGES` (`src/sim/content.ts`) and their pictures in `STORY_SHOTS` (`src/render/three/story/shots.ts`). A level without a page goes straight to the briefing.
+
+### Briefing
+
+The briefing shows the level exactly as you'll play it, from the same camera, with a note taped over it. In The Garage it's from Mom: what she wants, the points for one star and how long you have. Numbered pins with a dotted route show the five stops of a ticket. Other levels' notes hold their tip, recipes and goal. Up opens the **level guide** with recipes and the workload in detail.
+
+Each player's card at the bottom shows their own keys and how well their role fits this level's work. You can still change your role here with left/right, but you don't have to: press your pick-up button when you're ready. Changing a role clears that player's ready. **Every connected participating player must be ready** before the countdown; roles then freeze for the round. Restart and retry skip the briefing and go straight to the countdown.
+
+![The Garage's briefing: Mom's note, five pins and everyone's own keys](images/screens/intro-garage.webp)
 
 In a round, role labels beside player badges identify strengths without replacing owner colors/shapes. Tickets and orders show domain labels separately from workflow kind: a frontend-domain **feature** still needs code/test/build, unlike a code-only frontend **part** for merging. Contextual work labels show actual contributions, not just someone holding work nearby: a paired contribution includes design/pair modifiers and explicitly lists the pair total; review says when its quorum is met.
 
@@ -129,7 +139,7 @@ The cards that teach something:
 
 ### Countdown and first-level hints
 
-"3, 2, 1, Ship it!" and the round starts. The very first time you play The Garage, labels point at the inbox, the keyboard and the ship hatch until each one has been used once.
+The note flies off, the goal stays for a moment, "3, 2, 1, SHIP IT!" and the round starts. The very first time you play The Garage, labels point at the inbox, the keyboard and the ship hatch until each one has been used once.
 
 |                                             |                                                             |
 | ------------------------------------------- | ----------------------------------------------------------- |
@@ -137,13 +147,21 @@ The cards that teach something:
 
 ### Pause
 
-Esc or Start pauses. From here you can resume, restart, change settings, go to the level select, change players (back to the lobby) or quit to the title.
+Esc or Start pauses. From here you can resume, restart, change settings, go to the level select, change players (back to the crew) or quit to the title.
 
 ![Pause menu](images/screens/pause.webp)
 
+### Ending
+
+The first time you win a level that has one (at least one star), a single big comic panel closes its part of the story before the stars. In The Garage, Mom hands your founders an oversized cheque: $500, for "my garage back", and the caption says where YOTTA goes next. It moves on by itself after a few seconds, or with anyone's pick-up button, though not from mashing at the buzzer.
+
+![Mom's cheque after the first win in The Garage](images/screens/ending-garage.webp)
+
+The words are in `STORY_ENDINGS` (`src/sim/content.ts`), the pictures in `ENDING_SHOTS` (`src/render/three/story/shots.ts`), and `?scene=ending` shows it.
+
 ### Results
 
-The stars fill in one by one. The results also say when you beat your best score, unlocked the next level or opened a new chapter.
+The stars fill in one by one. Without a star in The Garage, there's a note from Mom instead of a cheque: "Dinner's ready. Try again tomorrow, dear." (`STORY_LOSSES` in `src/sim/content.ts`). The results also say when you beat your best score, unlocked the next level or opened a new chapter.
 
 ![Results with two stars](images/screens/results.webp)
 
