@@ -219,7 +219,7 @@ export function designSprintScene(map: LevelMap): Scene {
   // ---- Backstage ----
   for (const s of plan.braces) put(brace, s.x, s.z, { yaw: s.side < 0 ? Math.PI : 0 });
   put(filmLamp, plan.lamp.x, plan.lamp.z, { yaw: plan.lamp.yaw, hot: true });
-  put(boardRoll, plan.roll.x, plan.roll.z);
+  put(boardRoll, plan.roll.x, plan.roll.z, { shade: 0.72 });
   put(cutterTable, plan.cutter.x, plan.cutter.z);
 
   // ---- In front: the sheet the outdoors was cut from ----
