@@ -3,6 +3,7 @@
 Every level with a story has a **story page** before its first round (four panels, filmed live in the level's own world with your own founders) and an **ending** after its first win (one big panel, which says where YOTTA goes next). This folder shows them, one file per chapter, in campaign order. What happens and why is in the [storyline](../storyline.md); how to make one is in the [level-story skill](../../../.agents/skills/level-story/SKILL.md).
 
 - [Chapter 1: Garage](1-garage.md)
+- [Chapter 2: Startup](2-startup.md)
 
 |             | Words                              | Pictures                                            |
 | ----------- | ---------------------------------- | --------------------------------------------------- |
