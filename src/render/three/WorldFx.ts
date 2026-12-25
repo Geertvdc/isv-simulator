@@ -51,6 +51,7 @@ import {
 import { lightWellsFor } from './lightWells';
 import { loftRoom } from './rooms/loftRoom';
 import { SCENES } from './scenes';
+import { type DesignSprintPlan, designSprintPlan } from './scenes/designSprint';
 import { GROUND, type Scene, type ScenePiece } from './scenes/types';
 import { coffeeVan, narrowboat, quayLamp } from './setDressing/canal';
 import { trussRig } from './setDressing/demoDay';
@@ -224,6 +225,61 @@ interface Ripple {
   phase: number;
 }
 
+/** The paper's sweep from wall to floor and how it lies there (`skyPaper`), and where on the sweep the sunset sheet ends. */
+const PAPER_SWEEP = 1.1;
+const PAPER_LIE = 0.022;
+const SHEET_END = 1.1;
+
+/**
+ * A sheet a hair over the Design Sprint's paper floor, from the sunset
+ * sheet's lower edge out to where the paper is cut off, for `Atmosphere.dusk`:
+ * warm at the hills' foot, its evening color from `depth` tiles in front of it.
+ */
+export function duskPaper(
+  { paper, sign }: Pick<DesignSprintPlan, 'paper' | 'sign'>,
+  dusk: NonNullable<Atmosphere['dusk']>,
+): THREE.BufferGeometry {
+  // Under the thinnest things that lie on the paper (the van's slot).
+  const y0 = GROUND + PAPER_LIE + 0.0015;
+  // Rows from the back to the front: along the rest of the sweep, over the floor to the cut, and on.
+  const rows: { y: number; z: number; x1: number }[] = [];
+  for (let i = 0; i <= 5; i++) {
+    const a = SHEET_END + (i / 5) * (Math.PI / 2 - SHEET_END);
+    rows.push({
+      y: y0 + PAPER_SWEEP * (1 - Math.sin(a)),
+      z: paper.back + PAPER_SWEEP * (1 - Math.cos(a)),
+      x1: paper.x1,
+    });
+  }
+  const floor = (z0: number, z1: number, x1: number) => {
+    const n = Math.ceil((z1 - z0) / 0.5);
+    for (let i = 0; i <= n; i++) rows.push({ y: y0, z: z0 + ((z1 - z0) * i) / n, x1 });
+  };
+  floor(paper.back + PAPER_SWEEP, paper.cut.z, paper.x1);
+  floor(paper.cut.z, paper.front, paper.cut.x);
+  const position: number[] = [];
+  const color: number[] = [];
+  const index: number[] = [];
+  const evening = new THREE.Color(dusk.color);
+  const warm = new THREE.Color(dusk.warm);
+  const c = new THREE.Color();
+  rows.forEach(({ y, z, x1 }, i) => {
+    const near = 1 - Math.min(1, Math.max(0, (z - sign.z) / dusk.depth));
+    c.copy(evening).lerp(warm, dusk.warmth * near);
+    position.push(paper.x0, y, z, x1, y, z);
+    color.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    const k = i * 2;
+    // Where one strip ends and the next begins, two rows share a place: nothing between them.
+    if (i > 0 && z > (rows[i - 1]?.z ?? z) + 1e-6) index.push(k - 2, k, k - 1, k - 1, k, k + 1);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 /**
  * Things in the 3D world that only show state or react to events: pipeline
  * warning glow, smoke and sparks on a broken pipeline, the meeting room rug,
@@ -328,6 +384,11 @@ export class WorldFx {
   private readonly shares: { light: THREE.SpotLight; share: DayShare }[] = [];
   /** The sunrise's bars on the floor (`Atmosphere.mullions.sunrise`). */
   private bars: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  /** The evening on the set's paper floor (`Atmosphere.dusk`), and its opacity at the end. */
+  private dusk: {
+    mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+    opacity: number;
+  } | null = null;
   shakeEnabled = true;
 
   constructor(
@@ -372,6 +433,7 @@ export class WorldFx {
     this.buildRain(atmosphere);
     this.buildBeams(atmosphere);
     this.findDayLights(world, atmosphere);
+    this.buildDusk(atmosphere);
     world.traverse((obj) => {
       const flood = obj.userData[FIRE_KEY] as Flood | undefined;
       if (flood && obj instanceof THREE.PointLight) this.fires.push({ light: obj, flood });
@@ -474,6 +536,26 @@ export class WorldFx {
     };
   }
 
+  /** The evening on the paper floor (`Atmosphere.dusk`), hidden until the day brings it. */
+  private buildDusk(atmosphere: Atmosphere): void {
+    const { dusk } = atmosphere;
+    const plan = dusk && designSprintPlan(this.map);
+    if (!dusk || !plan) return;
+    const mesh = new THREE.Mesh(
+      duskPaper(plan, dusk),
+      new THREE.MeshLambertMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
+    );
+    mesh.receiveShadow = true;
+    mesh.visible = false;
+    this.root.add(mesh);
+    this.dusk = { mesh, opacity: dusk.opacity };
+  }
+
   /** The sun and fill `createLights` made, for a day that passes (`Atmosphere.day`). */
   private findDayLights(world: THREE.Scene, atmosphere: Atmosphere): void {
     if (!atmosphere.day) return;
@@ -506,6 +588,10 @@ export class WorldFx {
     if (this.bars) {
       this.bars.material.opacity = light.bars;
       this.bars.visible = light.bars > 0;
+    }
+    if (this.dusk) {
+      this.dusk.mesh.material.opacity = light.dusk * this.dusk.opacity;
+      this.dusk.mesh.visible = light.dusk > 0;
     }
     day.sun.color.setHex(light.sun.color);
     day.sun.intensity = light.sun.intensity;

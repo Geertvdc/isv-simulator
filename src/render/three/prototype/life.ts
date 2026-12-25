@@ -105,6 +105,12 @@ class SetLife implements CampusLook {
       side: THREE.DoubleSide,
     });
     const lane = new THREE.PlaneGeometry(1, 0.8).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+    // Freshest behind the brushes (x 0), gone at its far end.
+    const at = lane.getAttribute('position');
+    const fade = new Float32Array(at.count * 4).fill(1);
+    for (let i = 0; i < at.count; i++) fade[i * 4 + 3] = 1 - Math.min(1, Math.abs(at.getX(i)));
+    lane.setAttribute('color', new THREE.BufferAttribute(fade, 4));
+    wiped.vertexColors = true;
     const trail = new THREE.Mesh(lane, wiped);
     this.group.add(trail);
     this.add('garage', garageModel(van));

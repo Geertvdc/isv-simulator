@@ -410,6 +410,15 @@ export interface Atmosphere {
     sunrise?: boolean;
   };
   /**
+   * The evening on the paper floor round the Design Sprint's set (see
+   * `duskPaper` in `WorldFx`), coming in with the day (`DayLight.dusk`): the
+   * paper goes to `color`, mixed with `warm` by the share `warmth` at the
+   * hills' foot and less of it over `depth` tiles forward. A lit sheet just
+   * over the paper, `opacity` strong at the end, so shadows still fall on it
+   * and nothing standing on it, nor the play floor, changes. On every quality.
+   */
+  dusk?: { color: number; warm: number; warmth: number; depth: number; opacity: number };
+  /**
    * Small motion in the scene round the level (see `WorldFx`), all of it off
    * on `low` and none of it moving within a tile of the play area: steam over
    * the coffee van's hatch, smoke from the narrowboat's chimney, light
@@ -528,7 +537,7 @@ export interface Atmosphere {
  * never light it. In a hall round a fire pit the parts are the pit (`fire`)
  * and the rooms left and right of the hall (`fort`, `server`), and the merge
  * station (`merge`), `height` over the play floor. On a map with a revolving
- * door (`sprintSpans`): the `nook` between the studio and the hall, the
+ * door (`sprintSpans`): the `studio`, the `nook` between it and the hall, the
  * middle of the keyboard `islands`, and the `inbox`.
  */
 export interface Flood {
@@ -558,7 +567,7 @@ export interface Flood {
 type TowerPart = 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
 type HallPart = 'fire' | 'fort' | 'server' | 'merge';
 /** The parts of the Design Sprint's set (`Flood.part`). */
-type SprintPart = 'nook' | 'islands' | 'inbox';
+type SprintPart = 'studio' | 'nook' | 'islands' | 'inbox';
 
 /**
  * Where an accent light hangs: over the inbox tiles, pulled `out` toward the
@@ -615,6 +624,8 @@ export interface DayLight {
   server?: number;
   /** How far the sunrise's bars on the floor (`Atmosphere.mullions.sunrise`) have come in, 0 to 1; 0 without. */
   bars?: number;
+  /** How far the evening on the set's paper floor (`Atmosphere.dusk`) has come in, 0 to 1; 0 without. */
+  dusk?: number;
 }
 
 /** Marks what `Stage` hides on `low`: the ambient motion of `Atmosphere.ambient`. */
@@ -1802,6 +1813,7 @@ const FILM_SUNSET: DayLight = {
   },
   fill: { color: 0xdcd0f2, intensity: 1.3 },
   sky: 2.45,
+  dusk: 1,
 };
 
 /**
@@ -1810,16 +1822,18 @@ const FILM_SUNSET: DayLight = {
  * crisp shadows that show how thick the cardboard is, and a pale, nearly
  * neutral fill that keeps the violet mat violet in them. It holds until past
  * halfway and then sets with the paper sun, by the round's clock. No fog,
- * motes or leaves: the paper sky behind the hall stays even and clear. Three
- * quiet pools, kept on `low`: a warm one on the original sign in the nook, a
- * clean one over the keyboard islands, and one on the inbox, in the
- * studio's shade.
+ * motes or leaves: the paper sky behind the hall stays even and clear. The
+ * film lamp's own soft warm pool lies over the studio and the start of the
+ * corridor, and three quiet ones, all kept on `low`: a warm one on the
+ * original sign in the nook, a clean one over the keyboard islands, and one
+ * on the inbox, in the studio's shade.
  */
 const FILM_SET: Atmosphere = {
   sun: { ...FILM_AFTERNOON.sun, reach: 0.8, softness: 2 },
-  sky: { sky: 0xeceef4, ground: 0xb8aca4, intensity: 2.65 },
+  sky: { sky: 0xeceef4, ground: 0xb8aca4, intensity: 2.5 },
   fill: FILM_AFTERNOON.fill,
   day: { phases: [FILM_AFTERNOON, FILM_SUNSET], byClock: true },
+  dusk: { color: 0x767c9a, warm: 0xe0a07c, warmth: 0.35, depth: 3, opacity: 0.85 },
   occlusion: 2.2,
   environment: 0.16,
   // Past the paper's edge: the dim workshop.
@@ -1830,8 +1844,19 @@ const FILM_SET: Atmosphere = {
     inner: 0.7,
     contrast: 1.04,
     exposure: 0.97,
+    // The hall's far front corner sinks a little, away from the lamp.
+    glows: [{ color: 0x2c2638, opacity: 0.14, x: 0.9, y: 0.76, reach: 0.2 }],
   },
   floods: [
+    {
+      part: 'studio',
+      color: 0xffe2b0,
+      intensity: 1.4,
+      radius: 5,
+      height: 9,
+      from: { x: -5, y: -2 },
+      shift: { x: 0, y: 1 },
+    },
     {
       part: 'nook',
       color: 0xffcf96,
@@ -2039,13 +2064,13 @@ function hallMiddles(
   };
 }
 
-/** The middle of the nook, the keyboard islands and the inbox; empty on a map without a revolving door. */
+/** The middle of the studio, the nook, the keyboard islands and the inbox; empty on a map without a revolving door. */
 function sprintMiddles(
   map: LevelMap,
 ): Partial<Record<SprintPart, { x: number; y: number; ground: number }>> {
   const spans = sprintSpans(map);
   if (!spans) return {};
-  const { nook } = spans;
+  const { studio, nook } = spans;
   const middleOf = (kind: Tile) => {
     const tiles = tilesOf(map, (t) => t === kind);
     const mean = (values: number[]) => values.reduce((a, v) => a + v, 0) / values.length;
@@ -2055,6 +2080,7 @@ function sprintMiddles(
   const islands = middleOf('keyboard');
   const inbox = middleOf('inbox');
   return {
+    studio: { x: (studio.x0 + studio.x1) / 2, y: (studio.y0 + studio.y1) / 2, ground: 0 },
     nook: { x: (nook.x0 + nook.x1) / 2, y: (nook.y0 + nook.y1) / 2, ground: 0 },
     ...(islands ? { islands } : {}),
     ...(inbox ? { inbox } : {}),
@@ -2201,6 +2227,7 @@ export function dayLight(
     wash: 1,
     server: 1,
     bars: 0,
+    dusk: 0,
   };
   const at = (phase: number): DayLight =>
     phases[Math.min(Math.max(phase, 1), phases.length) - 1] ?? own;
@@ -2228,6 +2255,7 @@ export function dayLight(
     wash: mix(a.wash ?? 1, b.wash ?? 1),
     server: mix(a.server ?? 1, b.server ?? 1),
     bars: mix(a.bars ?? 0, b.bars ?? 0),
+    dusk: mix(a.dusk ?? 0, b.dusk ?? 0),
   };
 }
 
