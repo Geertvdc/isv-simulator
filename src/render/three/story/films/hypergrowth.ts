@@ -97,8 +97,8 @@ export const HYPERGROWTH_FILM: LevelFilm = {
       founders: [
         { at: [3.75, STREET, 12.9], yaw: 0.6, pose: 'wave' },
         { at: [4.7, STREET, 12.6], yaw: 0.5, pose: 'cheer' },
-        { at: [2.98, STREET, 12.35], yaw: 0.6, pose: 'cheer' },
-        { at: [4.2, STREET, 12.05], yaw: 0.5, pose: 'wave' },
+        { at: [2.79, STREET, 12.5], yaw: 0.6, pose: 'cheer' },
+        { at: [5.33, STREET, 12.3], yaw: 0.4, pose: 'wave' },
       ],
       others: [
         ...queue(curls, 6.45, 13.1, 'carry', TOTE),
@@ -121,8 +121,8 @@ export const HYPERGROWTH_FILM: LevelFilm = {
       founders: [
         { at: [3.15, 0, 5.2], yaw: -0.6, pose: 'think' },
         { at: [4.05, 0, 5.4], yaw: -0.6, pose: 'arms' },
-        { at: [2.55, 0, 4.3], yaw: -0.2, pose: 'arms' },
-        { at: [3.7, 0, 4.4], yaw: -0.4, pose: 'think' },
+        { at: [2.62, 0, 4.3], yaw: -0.2, pose: 'arms' },
+        { at: [1.99, 0, 4.1], yaw: 0, pose: 'think' },
       ],
       others: [{ who: seatedStarter, at: [1.6, 0.34, 5.65], yaw: 0.35, pose: sitting }],
       props: [{ what: flatDesks, at: [1.85, 0, 5.5], yaw: 0.05 }],
@@ -137,8 +137,8 @@ export const HYPERGROWTH_FILM: LevelFilm = {
       founders: [
         { at: [4.3, 0, 6.2], yaw: 0.5, pose: 'carry', holds: TICKET },
         { at: [3.35, 0, 5.9], yaw: 0.5, pose: 'think' },
-        { at: [3.75, 0, 5.2], yaw: 0.5, pose: 'arms' },
-        { at: [2.8, 0, 4.9], yaw: 0.6, pose: 'arms' },
+        { at: [4.97, 0, 5.9], yaw: 0.5, pose: 'arms' },
+        { at: [3.51, 0, 4.9], yaw: 0.5, pose: 'arms' },
       ],
       others: [
         { who: createDerek, at: [6.5, LIFTED, 4.75], yaw: -0.25, pose: 'wave' },
