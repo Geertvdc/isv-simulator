@@ -111,8 +111,8 @@ export const MONOREPO_FILM: LevelFilm = {
       founders: [
         { at: [11.1, 0, 7.4], yaw: 0.3, pose: 'cheer' },
         { at: [14.2, 0, 7.3], yaw: -0.3, pose: 'cheer' },
-        { at: [10.2, 0, 6.05], yaw: 0.4, pose: 'cheer' },
-        { at: [14.85, 0, 6.2], yaw: -0.4, pose: 'cheer' },
+        { at: [9.88, 0, 6.3], yaw: 0.4, pose: 'arms' },
+        { at: [15.21, 0, 6.5], yaw: -0.4, pose: 'arms' },
       ],
       others: [
         { who: createFrontEnder, at: [12.3, 0, 7.45], yaw: 0.72, pose: hug },

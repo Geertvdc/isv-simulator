@@ -55,7 +55,7 @@ export const DESIGN_SPRINT_FILM: LevelFilm = {
         { at: [13.0, 0, 3.0], yaw: 0.15, pose: leanOn },
         { at: [13.95, 0, 2.7], yaw: -0.4, pose: 'cheer' },
         { at: [11.3, 0, 2.2], yaw: 0.4, pose: 'think' },
-        { at: [14.5, 0, 1.8], yaw: -0.4, pose: 'cheer' },
+        { at: [14.9, 0, 2.1], yaw: -0.4, pose: 'think' },
       ],
       props: [{ what: tippingRack, at: [12.3, 0, 2.9] }],
     },
@@ -86,7 +86,7 @@ export const DESIGN_SPRINT_FILM: LevelFilm = {
         { at: [2.0, 0, 5.28], yaw: 0.2, pose: 'arms' },
         { at: [0.55, 0, 6.2], yaw: 0.6, pose: 'think' },
         { at: [4.1, 0, 6.2], yaw: -0.6, pose: 'arms' },
-        { at: [4.95, 0, 6.0], yaw: -0.6, pose: 'arms' },
+        { at: [1.14, 0, 5.8], yaw: 0.4, pose: 'arms' },
       ],
       round: (state, shownMs) => {
         state.tick = Math.floor(shownMs * 0.06);
