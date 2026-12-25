@@ -138,7 +138,7 @@ _New: production incidents._ The money is real, the customers are real, and so i
 - **Outside:** the skyline at blue hour, the crane tower under construction across the street with its blinking red light, and far off the MONOLITH tower with its glowing logo.
 - **Running gags:** YOTTA in lit letters on the roof, Prod in a far too big designer planter, a deflating "WE RAISED!" balloon, Segfault on the terrace bean bag, the plan as a printed roadmap.
 - **Level design hooks:** two ways round the middle; the server closet is a real room.
-- **How it ends:** LAUNCHPAD gives them a Demo Day slot. The product isn't finished.
+- **How it ends:** LAUNCHPAD gives them a Demo Day slot. The product isn't finished. In the game after the first win: Rev and the founders with a gold invitation as big as a door. "A Demo Day slot! Is it finished?" Then: "No. Next: three minutes on stage."
 
 ### 2-2 Demo Day (`demo-day`)
 
@@ -149,7 +149,7 @@ _New: production incidents._ The money is real, the customers are real, and so i
 - **Outside:** the hall: investor seats, stage lighting, truss, a livestream camera. Mom in the front row with a RESERVED card, a MONOLITH scout two seats along taking notes.
 - **Running gags:** YOTTA's pitch slide on the LED wall, Prod on a stage monitor (they brought it for luck), Segfault on a reserved seat, the plan as a pitch slide ("Step 2: ???").
 - **Level design hooks:** a dry route over the stage always exists; the spill zone is the haze machine, never a drink tap.
-- **How it ends:** the demo goes viral. That night, the servers don't.
+- **How it ends:** the demo goes viral. That night, the servers don't. In the game after the first win: the LED wall counts five million views and Mom holds up her phone. "You're going viral, dear. Is that bad?" Then: "Next: 3 AM, in the basement."
 
 ### 2-3 On Call (`on-call`)
 
@@ -160,7 +160,7 @@ _New: production incidents._ The money is real, the customers are real, and so i
 - **Outside:** the rest of the basement: the foundation wall with light wells full of snow and sodium streetlight, a security guard asleep at the lobby desk upstairs (seen through a light well), the stairs down from the lobby, the boiler room with the night cleaner on a coffee break, bike storage and a storage cage full of Demo Day's leftovers, and Moppy's empty charging dock.
 - **Running gags:** a YOTTA sticker on a server rack, Prod brought down from the loft "for the oxygen" in its far-too-big planter, Segfault asleep on the warmest server, the plan as an incident runbook with "2. ???" circled, and in the storage cage the LAUNCHPAD roll-up, Demo Day's flight cases and the deflated "WE RAISED!" balloon.
 - **Level design hooks:** the ring round the server room gives two ways round; Moppy decides which one is dry.
-- **How it ends:** by morning it's up, the Series A has landed, and the investors want "adult supervision".
+- **How it ends:** by morning it's up, the Series A has landed, and the investors want "adult supervision". In the game after the first win: the founders in blankets at sunrise, Segfault riding past on Moppy, and the term sheet with an asterisk. "Ten million! With one condition." Then: "Next: adult supervision."
 
 ## Chapter 3: Scale-Up
 
