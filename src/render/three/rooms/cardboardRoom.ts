@@ -55,6 +55,10 @@ export interface CardboardRoom extends RoomPlan {
   /** The cutting mat's outlines, and the tiles it covers. */
   mat: Corner[][];
   matTiles: GridPoint[];
+  /** The mat's printed numbers, along its long edges where nothing covers them. */
+  numbers: { n: number; x: number; y: number }[];
+  /** Where the bin stands: it gets a heap of crumpled paper. */
+  bin: Pt | null;
   /** The outline of the whole office, for the plan drawn on the paper. */
   office: Corner[][];
   drawings: WallDrawing[];
@@ -70,7 +74,6 @@ export interface CardboardRoom extends RoomPlan {
   cat: Pt | null;
   prod: Pt | null;
   scissors: Pt | null;
-  roll: Pt | null;
   /** "This side up" on a side face that shows: which way it faces. */
   arrows: { x: number; y: number; faces: 1 | -1 }[];
   /** Braces on the outside of the left and right walls: where they lean, and which way they stick out. */
@@ -85,6 +88,8 @@ const EMPTY: CardboardRoom = {
   runs: [],
   mat: [],
   matTiles: [],
+  numbers: [],
+  bin: null,
   office: [],
   drawings: [],
   edges: [],
@@ -96,7 +101,6 @@ const EMPTY: CardboardRoom = {
   cat: null,
   prod: null,
   scissors: null,
-  roll: null,
   arrows: [],
   braces: [],
 };
@@ -229,6 +233,20 @@ export function cardboardRoom(map: LevelMap): CardboardRoom {
       if (!isOut(map, x, y)) all.push({ x, y });
     }
 
+  // Numbers where two mat tiles meet along the front, and along the back of the hall;
+  // none behind a station, half hidden.
+  const numbers: CardboardRoom['numbers'] = [];
+  for (const { x, y } of matTiles) {
+    if (!isMat(x + 1, y)) continue;
+    const pair = [x, x + 1];
+    const station = (row: number) =>
+      pair.some((tx) => blocked(tx, row) && getTile(map, tx, row) !== 'wall');
+    if (station(y + 1)) continue;
+    if (pair.every((tx) => !isMat(tx, y + 1))) numbers.push({ n: x, x: x + HALF, y: y + 0.08 });
+    if (y === hall.back + 1 && x >= hall.left && pair.every((tx) => !isMat(tx, y - 1)))
+      numbers.push({ n: x, x: x + HALF, y: y - 0.12 });
+  }
+
   const drawings: WallDrawing[] = [];
   const backs = (row: number, x0: number, x1: number, kinds: readonly Drawing[]) => {
     stretches(x0, x1, (x) => tall(x, row) && getTile(map, x, row + 1) === 'floor').forEach(
@@ -278,6 +296,7 @@ export function cardboardRoom(map: LevelMap): CardboardRoom {
   const along = edges.find((e) => e.low && e.x0 < 0 && e.y > spans.door.y);
   const prototype = along ? { x0: along.x0, x1: along.x1, y: along.y - HALF } : null;
 
+  const bin = tilesOf(map, 'bin')[0];
   const inboxes = tilesOf(map, 'inbox');
   const inX = Math.min(...inboxes.map((t) => t.x));
   const rows = inboxes.map((t) => t.y);
@@ -301,6 +320,8 @@ export function cardboardRoom(map: LevelMap): CardboardRoom {
     runs,
     mat: outline(matTiles, () => true),
     matTiles,
+    numbers,
+    bin: bin ? [bin.x, bin.y] : null,
     office: outline(all, () => true),
     drawings,
     edges,
@@ -313,7 +334,6 @@ export function cardboardRoom(map: LevelMap): CardboardRoom {
     cat: rack ? [rack.x, rack.y] : null,
     prod: tall(prodX, studioBack + 1) ? [prodX, studioBack + HALF] : null,
     scissors: rightMid,
-    roll: column(hall.left, hallEnd),
     arrows: [
       ...(nookMid ? [{ x: nookMid[0], y: nookMid[1], faces: 1 as const }] : []),
       ...(rightMid ? [{ x: rightMid[0], y: rightMid[1], faces: -1 as const }] : []),
