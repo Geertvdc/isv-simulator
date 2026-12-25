@@ -50,4 +50,48 @@ export const ENTERPRISE_STORY: ChapterStory = {
       ],
     ],
   },
+  synergy: {
+    page: [
+      [
+        { kind: 'caption', spot: 'top-left', text: 'MONOLITH sent its executives.' },
+        { kind: 'caption', spot: 'bottom-right', text: 'All of them.', late: true },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: "Let's align!" },
+        { kind: 'caption', spot: 'bottom-right', text: 'That means sticky notes.', late: true },
+      ],
+      [
+        {
+          kind: 'caption',
+          spot: 'top-left',
+          text: "When it's time to align, the walls fold away.",
+        },
+      ],
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: "Wasn't there a door here?",
+        },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: "There's always a way round.",
+          late: true,
+        },
+      ],
+    ],
+    ending: [
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'You need a reorg.' },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'That was $400,000. Next: moving day.',
+          late: true,
+        },
+      ],
+    ],
+  },
 };
