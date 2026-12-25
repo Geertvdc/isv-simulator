@@ -1,46 +1,25 @@
 import * as THREE from 'three';
-import { LEVELS } from '../../../sim/levels';
+import { LEVELS, type Level } from '../../../sim/levels';
 import type { RoleId } from '../../../sim/roles';
-import type { PlayerId } from '../../../sim/state';
+import { withoutReorgTiles } from '../../../sim/reorgs';
+import { type GameState, type PlayerId, createGame } from '../../../sim/state';
+import { beltsStopped } from '../../../sim/campus';
 import { LEVEL_LOOKS, DEFAULT_LOOK } from '../../mapLook';
 import { atmosphereFor } from '../atmosphere';
-import {
-  type Character,
-  applyPose,
-  createDeveloper,
-  createExtra,
-  disposeCharacter,
-} from '../Characters';
-import { type KitMaterials, type Model, kitMaterials } from '../kit';
+import { type Character, applyPose, createDeveloper, disposeCharacter } from '../Characters';
+import { kitMaterials } from '../kit';
 import { createLights, dressScene } from '../look';
-import { buildMap } from '../MapView';
+import { type MapView, buildMap } from '../MapView';
+import { Mechanics } from '../Mechanics';
 import { type Pose, playerPose, strideHz } from '../pose';
+import { ROOMS } from '../rooms';
 import { SCENES } from '../scenes';
-import { courierVan, hazardLamp, parcelCage } from '../setDressing/businessPark';
-import type { SetPiece } from '../setDressing/shared';
-import { boxStack, catLoaf, familyCar, mower } from '../setDressing/suburb';
+import { catLoaf, familyCar } from '../setDressing/suburb';
 import { type Stage, disposeTree } from '../stage';
-import { GROUND_Y, Surroundings } from '../surroundings';
-import { ticketModel } from '../ticketModels';
-import {
-  type StoryPerson,
-  bigCheque,
-  createMom,
-  createRev,
-  dinnerClock,
-  investorEmail,
-  laptop,
-  movingBox,
-  planBoard,
-  prodCutting,
-  reachSleeves,
-  reviewScroll,
-  wallQuote,
-  yogaMat,
-  yottaPrintout,
-  yottaSign,
-} from './props';
-import type { ActorPose, Prop, Shot, Spot, Vec } from './shots';
+import { Surroundings } from '../surroundings';
+import { reachSleeves } from './cast';
+import { piece } from './props';
+import type { Actor, ActorPose, Location, Prop, PropMaker, Shot, Spot, Vec } from './types';
 
 /** Who plays a founder: the player, dressed for their role. */
 export interface CastMember {
@@ -48,47 +27,6 @@ export interface CastMember {
   roleId: RoleId;
 }
 
-/** What filming in a level changes about its world. */
-interface Location {
-  /** The sky, from the top down to the horizon. */
-  sky: readonly string[];
-  haze: { color: number; near: number; far: number };
-  /** The camera-side key light's color. */
-  key: number;
-  /** Pieces of the level's world that stay away: they'd stand in a picture, or a shot moves them. */
-  without: ReadonlySet<SetPiece>;
-  /** Where the family car stands when a shot doesn't say; none leaves it out. */
-  car?: NonNullable<Shot['car']>;
-}
-
-/** The levels the story is filmed in, by id. */
-const LOCATIONS: Readonly<Record<string, Location>> = {
-  // Golden hour. The car and its cat move from shot to shot, and nobody mows through a close-up.
-  garage: {
-    sky: ['#6f7cc4', '#d59ab0', '#ffbf86', '#ffd9a0'],
-    haze: { color: 0xd9a08a, near: 22, far: 70 },
-    key: 0xffe0c0,
-    without: new Set([familyCar, catLoaf, mower]),
-    // As `scenes/garage.ts` parks it.
-    car: { at: [-1.8, GROUND_Y, 3.1], yaw: Math.PI + 0.21 },
-  },
-  // A crisp Monday morning. The courier isn't here yet.
-  'open-plan': {
-    sky: ['#7fb2e4', '#b4d4ee', '#dce9f2', '#eef0ea'],
-    haze: { color: 0xc4d4e0, near: 26, far: 80 },
-    key: 0xfff4e4,
-    without: new Set([courierVan, hazardLamp, parcelCage]),
-  },
-  // The evening sets in over the canal.
-  'scale-up': {
-    sky: ['#5a5a9c', '#c98a94', '#f0a878', '#f4b878'],
-    haze: { color: 0x8a6f92, near: 24, far: 75 },
-    key: 0xffdcb4,
-    without: new Set([catLoaf]),
-  },
-};
-/** The crew lines up in front of Mom's garage, whatever they go on to play. */
-export const CREW_LOCATION = 'garage';
 /** How long people walk and the car rolls (`move`) once a picture shows. */
 const MOVE_MS = 3200;
 /** How high the car's roof is, for the cat. */
@@ -99,33 +37,36 @@ const TOSS_EVERY_MS = 1900;
 
 /**
  * A level as a film set: its own world without the round, with the players'
- * characters, the rest of the story's cast and the props each `Shot` asks for. One set films every picture; only what a shot shows is visible
- * while it is drawn. Drawn on the shared stage canvas, like the renderers.
+ * characters, the rest of the story's cast and the props each `Shot` asks
+ * for. One set films every picture; only what a shot shows is visible while
+ * it is drawn. The level's machines stand as a quiet round has them. Drawn on the shared stage canvas, like the renderers.
  */
 export class StorySet {
   private readonly world = new THREE.Scene();
   private readonly materials = kitMaterials();
   private readonly surroundings: Surroundings;
   private readonly key: THREE.DirectionalLight;
-  private readonly location: Location;
   private readonly car = new THREE.Group();
   private readonly cat: THREE.Object3D;
-  private readonly mom: StoryPerson;
-  private readonly rev: StoryPerson;
-  private readonly tenant: Character;
+  private readonly level: Level;
+  private readonly mapView: MapView;
+  private readonly mechanics: Mechanics;
+  /** Each shot's own round, which its `round` poses. */
+  private readonly rounds = new Map<Shot, GameState>();
   private readonly people = new Map<string, Character>();
-  /** Built on first use; `kind:n` for the nth of its kind in a shot. */
-  private readonly props = new Map<string, THREE.Group>();
+  /** Built on first use; the nth is for the nth of its kind in a shot. */
+  private readonly others = new Map<Actor, Character[]>();
+  private readonly props = new Map<PropMaker, THREE.Group[]>();
   private cast: readonly CastMember[] = [];
 
   constructor(
     private readonly stage: Stage,
-    readonly levelId: string,
+    levelId: string,
+    readonly location: Location,
   ) {
     const level = LEVELS.find((l) => l.id === levelId);
-    const location = LOCATIONS[levelId];
-    if (!level || !location) throw new Error(`Nowhere to film ${levelId}`);
-    this.location = location;
+    if (!level) throw new Error(`Nowhere to film ${levelId}`);
+    this.level = level;
     this.key = new THREE.DirectionalLight(location.key, 1.6);
     const look = LEVEL_LOOKS[levelId] ?? DEFAULT_LOOK;
     const atmosphere = atmosphereFor(look.scene);
@@ -147,19 +88,15 @@ export class StorySet {
     this.cat.position.set(0.05, CAR_ROOF, -0.1);
     this.cat.rotation.y = 0.5;
     this.car.add(piece(familyCar.model(0), this.materials), this.cat);
-    this.mom = createMom(this.materials);
-    this.rev = createRev(this.materials);
-    this.tenant = createExtra(3, this.materials);
+    this.mapView = buildMap(withoutReorgTiles(level.map), look);
+    this.mechanics = new Mechanics(this.world, level.map, ROOMS[look.walls]);
     this.world.add(
       ...createLights(level.map, atmosphere),
-      buildMap(level.map, look).root,
+      this.mapView.root,
       this.surroundings.root,
       this.key,
       this.key.target,
       this.car,
-      this.mom.root,
-      this.rev.root,
-      this.tenant.root,
     );
   }
 
@@ -195,13 +132,13 @@ export class StorySet {
     this.stage.resize(view.width, view.height);
     this.aim(shot, view.width / view.height);
     const moved = Math.min(1, Math.max(0, shownMs / MOVE_MS));
-    for (const prop of this.props.values()) prop.visible = false;
-    const counts = new Map<string, number>();
+    for (const pool of this.props.values()) for (const prop of pool) prop.visible = false;
+    for (const pool of this.others.values()) for (const person of pool) person.root.visible = false;
     for (const prop of shot.props ?? []) {
-      const n = counts.get(prop.what) ?? 0;
-      counts.set(prop.what, n + 1);
-      const group = this.prop(prop.what, n);
-      group.position.set(...(prop.toss ? tossed(prop.at, prop.toss, shownMs) : prop.at));
+      const group = this.prop(prop.what);
+      group.position.set(
+        ...(prop.toss ? tossed(prop.at, prop.toss, shownMs) : along(prop.at, prop.move, moved)),
+      );
       group.rotation.set(prop.toss ? 0.5 + Math.sin(timeMs / 160) * 0.35 : 0, prop.yaw ?? 0, 0);
       group.scale.setScalar(prop.size ?? 1);
     }
@@ -212,16 +149,9 @@ export class StorySet {
       person.root.visible = spot !== undefined;
       if (spot) this.place(person, spot, i, moved, timeMs);
     });
-    for (const [person, spot, i] of [
-      [this.mom, shot.mom, 5],
-      [this.rev, shot.rev, 6],
-      [this.tenant, shot.tenant, 7],
-    ] as const) {
-      person.root.visible = spot !== undefined;
-      if (spot) this.place(person, spot, i, moved, timeMs);
-    }
-    reachSleeves(this.mom);
-    reachSleeves(this.rev);
+    shot.others?.forEach((spot, i) => {
+      this.place(this.other(spot.who), spot, i + 5, moved, timeMs);
+    });
     const car = shot.car ?? this.location.car;
     this.car.visible = car !== undefined;
     if (car) {
@@ -230,6 +160,13 @@ export class StorySet {
       this.car.rotation.set(0, yaw, move && moved < 1 ? Math.sin(timeMs / 90) * 0.008 : 0);
     }
     this.cat.scale.setScalar(1 + Math.sin(timeMs / 600) * 0.02);
+    const state = this.roundOf(shot);
+    shot.round?.(state, shownMs);
+    this.mechanics.sync(
+      { state, renderPos: () => undefined, renderManagerPos: () => undefined },
+      timeMs,
+    );
+    this.mapView.update(timeMs, beltsStopped(state));
     this.surroundings.update(timeMs, true);
     this.stage.render(this.world, view.deltaMs);
   }
@@ -237,7 +174,9 @@ export class StorySet {
   destroy(): void {
     for (const person of this.people.values()) disposeCharacter(person);
     this.people.clear();
-    for (const person of [this.mom, this.rev, this.tenant]) disposeCharacter(person);
+    for (const pool of this.others.values()) pool.forEach(disposeCharacter);
+    this.others.clear();
+    this.mechanics.destroy();
     this.surroundings.destroy();
     this.stage.forget(this.world);
     if (this.world.background instanceof THREE.Texture) this.world.background.dispose();
@@ -267,10 +206,11 @@ export class StorySet {
     person.root.position.set(...along(spot.at, spot.move, moved));
     person.root.rotation.y = spot.yaw;
     applyPose(person, actorPose(spot.pose, (i * 0.37) % 1, timeMs, walking));
+    reachSleeves(person);
     if (!spot.holds) return;
     // In both hands, out in front.
-    const held = this.prop(`held-${spot.holds}`, i);
-    const { reach, lift, size } = HELD[spot.holds];
+    const held = this.prop(spot.holds.make);
+    const { reach, lift, size } = spot.holds;
     held.position.set(
       person.root.position.x + Math.sin(spot.yaw) * reach,
       person.root.position.y + lift,
@@ -280,16 +220,40 @@ export class StorySet {
     held.scale.setScalar(size);
   }
 
-  private prop(kind: PropName, n: number): THREE.Group {
-    const key = `${kind}:${n}`;
-    let group = this.props.get(key);
+  private roundOf(shot: Shot): GameState {
+    let state = this.rounds.get(shot);
+    if (!state) {
+      state = createGame(this.level, 1, [1]);
+      this.rounds.set(shot, state);
+    }
+    return state;
+  }
+
+  /** The next one of its kind that this shot doesn't show yet. */
+  private prop(make: PropMaker): THREE.Group {
+    const pool = this.props.get(make) ?? [];
+    this.props.set(make, pool);
+    let group = pool.find((g) => !g.visible);
     if (!group) {
-      group = PROPS[kind](this.materials);
-      this.props.set(key, group);
+      group = make(this.materials);
+      pool.push(group);
       this.world.add(group);
     }
     group.visible = true;
     return group;
+  }
+
+  private other(who: Actor): Character {
+    const pool = this.others.get(who) ?? [];
+    this.others.set(who, pool);
+    let person = pool.find((p) => !p.root.visible);
+    if (!person) {
+      person = who(this.materials);
+      pool.push(person);
+      this.world.add(person.root);
+    }
+    person.root.visible = true;
+    return person;
   }
 }
 
@@ -319,64 +283,6 @@ function tossed(at: Vec, { to, high }: NonNullable<Prop['toss']>, shownMs: numbe
   return [x, y + Math.sin(share * Math.PI) * high, z];
 }
 
-type Held = NonNullable<Spot['holds']>;
-type PropName = Prop['what'] | `held-${Held}`;
-
-/** How far in front of whoever holds it, how high, and how big. */
-const HELD: Record<Held, { reach: number; lift: number; size: number }> = {
-  box: { reach: 0.5, lift: 0.62, size: 1.15 },
-  sign: { reach: 0.52, lift: 0.22, size: 0.72 },
-  mat: { reach: 0.42, lift: 0.6, size: 1 },
-};
-
-const PROPS: Record<PropName, (materials: KitMaterials) => THREE.Group> = {
-  sign: yottaSign,
-  'held-sign': yottaSign,
-  'held-box': movingBox,
-  'held-mat': yogaMat,
-  quote: wallQuote,
-  review: reviewScroll,
-  email: investorEmail,
-  printout: yottaPrintout,
-  cat: (m) => piece(catLoaf.model(0), m),
-  ticket: (m) => tickets(m, 1),
-  plan: planBoard,
-  prod: prodCutting,
-  laptop,
-  clock: dinnerClock,
-  cheque: bigCheque,
-  boxes: (m) => piece(boxStack.model(0), m),
-  tickets: (m) => tickets(m, 3),
-};
-
-function piece(model: Model, materials: KitMaterials): THREE.Group {
-  const group = new THREE.Group();
-  for (const [geometry, material] of [
-    [model.body, materials.body],
-    [model.glow, materials.glow],
-    [model.glass, materials.glass],
-  ] as const) {
-    if (!geometry?.getAttribute('position')) continue;
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = material === materials.body;
-    group.add(mesh);
-  }
-  return group;
-}
-
-/** A pile of `count` requests, not quite straight. */
-function tickets(materials: KitMaterials, count: number): THREE.Group {
-  const group = new THREE.Group();
-  for (let i = 0; i < count; i++) {
-    const mesh = new THREE.Mesh(ticketModel('feature').body, materials.body);
-    mesh.position.set(Math.sin(i * 2.3) * 0.03, i * 0.075, Math.cos(i * 1.7) * 0.02);
-    mesh.rotation.y = Math.sin(i * 3.1) * 0.22;
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-  return group;
-}
-
 /** Bigger gestures than a round ever needs: the camera is close. */
 function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: boolean): Pose {
   const t = timeMs / 1000 + phase * 5;
@@ -396,6 +302,10 @@ function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: bool
   );
   if (kind === 'idle' || kind === 'type' || kind === 'carry') return pose;
   pose.gesture = true;
+  if (typeof kind === 'function') {
+    kind(pose, t);
+    return pose;
+  }
   const hands = (y: number, z: number, x: number): void => {
     pose.leftHand = { x: -x, y, z };
     pose.rightHand = { x, y, z };

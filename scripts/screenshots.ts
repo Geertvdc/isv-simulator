@@ -22,9 +22,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { helloFor, joinRoomByCode } from '../src/net/client';
 import { CREW_GO_STEPS, CREW_GO_STEP_MS } from '../src/sim/balance';
-import { CHAPTERS } from '../src/sim/levels';
+import { CHAPTERS, LEVELS } from '../src/sim/levels';
 import { SCENES, isEndingScene } from '../src/sim/sceneCatalog';
-import { STORY_PAGES } from '../src/sim/content';
+import { STORIES } from '../src/sim/story';
 
 const args = process.argv.slice(2);
 const arg = (name: string): string | undefined =>
@@ -245,7 +245,7 @@ async function openIntro(page: Page, chapter: number, row: number): Promise<void
 /** From a level's story page to its briefing, with a picture of the whole page. */
 async function throughStory(page: Page, id: string): Promise<void> {
   // All its panels and their late lines.
-  for (let i = 1; i < (STORY_PAGES[id]?.length ?? 0); i++) {
+  for (let i = 1; i < (STORIES[id]?.page.length ?? 0); i++) {
     await sleep(700);
     await page.key('KeyE');
   }
@@ -437,23 +437,36 @@ const SHOTS: Record<string, Shot> = {
     for (const [id, chapter, row] of intros) {
       await toLevelSelect(page);
       await openIntro(page, chapter, row);
-      if (STORY_PAGES[id]) await throughStory(page, id);
+      if (STORIES[id]) await throughStory(page, id);
       await page.shot(`screens/intro-${id}`);
     }
   },
 
-  async 'screens/ending'(page) {
-    for (const [scene, level] of [
-      ['ending', 'garage'],
-      ['ending-open-plan', 'open-plan'],
-      ['ending-scale-up', 'scale-up'],
-    ] as const) {
-      await showScene(page, scene);
-      // The panel pops in, and its caption a moment later.
-      await sleep(2500);
-      await page.shot(`screens/ending-${level}`);
-    }
-  },
+  // Every story page and ending, by level: `--only=story-seed-round`, `--only=ending-`.
+  ...Object.fromEntries(
+    Object.keys(STORIES).flatMap((id): [string, Shot][] => [
+      [
+        `screens/story-${id}`,
+        async (page) => {
+          await toLevelSelect(page);
+          for (let i = 0; i < LEVELS.findIndex((l) => l.id === id); i++)
+            await page.key('ArrowRight');
+          await page.key('Enter');
+          await sleep(500);
+          await throughStory(page, id);
+        },
+      ],
+      [
+        `screens/ending-${id}`,
+        async (page) => {
+          await showScene(page, `ending-${id}`);
+          // The panel pops in, and its caption a moment later.
+          await sleep(2500);
+          await page.shot(`screens/ending-${id}`);
+        },
+      ],
+    ]),
+  ),
 
   async 'screens/results'(page) {
     await showScene(page, 'results');

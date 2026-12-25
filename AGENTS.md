@@ -18,7 +18,7 @@ Internal Zure game. An Overcooked-style couch co-op game about shipping software
 6. `src/render/` reads state and syncs sprites keyed by entity id. It may hold visual-only state (tweens, animation frames, interpolation).
 7. `src/ui/` reads state and dispatches commands.
 8. Every tunable number lives in `src/sim/balance.ts`.
-9. Text content (ticket names, order names, level names) lives in `src/sim/content.ts` so anyone can add jokes.
+9. Text content (ticket names, order names, level names) lives in `src/sim/content.ts` so anyone can add jokes; the story's words live per chapter in `src/sim/story/`.
 10. Projection math (grid to screen and back) lives only in `src/render/projection.ts`. The sim works in plain grid/world coordinates; changing the camera angle or switching views must only touch `src/render/`.
 11. No Phaser physics. Movement and collision are our own code in `src/sim/`, deterministic and tested.
 12. Stick and keyboard directions are screen-relative: "up" moves up on screen, whatever the camera angle. The input layer converts them to world directions (with a helper in `src/render/projection.ts`) before they become input commands.
@@ -56,6 +56,7 @@ Reusable agent workflows live in `.agents/skills/<name>/SKILL.md` (the cross-age
 - `ship`: open a PR, wait for CI, rebase-merge into main, pull main.
 - `screenshots`: retake the docs screenshots, check them and commit them.
 - `level-environment`: give one level a hand-built, story-telling world round one unmistakable image (parallel builder agents, a critic, a second round, a final rating); 5-3 Monorepo is the model.
+- `level-story`: give a level or a chapter its opening comic and ending, filmed in the level's own world; one builder agent per chapter, stacked pull requests.
 
 ## Working on phases
 

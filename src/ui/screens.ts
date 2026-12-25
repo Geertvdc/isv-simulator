@@ -21,13 +21,13 @@ import {
   LEVEL_UNLOCKED_TEXT,
   MENU_HINT,
   MENU_LABELS,
-  lossNote,
   NEW_BEST_TEXT,
   PAUSED_TITLE,
   PRESS_ANY_BUTTON_TEXT,
   SETTINGS_TITLE,
   WINDOW_FILES,
 } from '../sim/content';
+import { lossNote } from '../sim/story';
 import { parseCredits } from './credits';
 import { el } from './dom';
 import { createLogo } from './logo';

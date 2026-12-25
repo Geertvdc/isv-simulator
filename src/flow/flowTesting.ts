@@ -12,7 +12,7 @@ import {
   menuItems,
 } from './flow';
 import { type SaveData, createSave } from './save';
-import { STORY_PAGES } from '../sim/content';
+import { STORIES } from '../sim/story';
 import { updateFlow } from './updateFlow';
 
 export const IDS = ['garage', 'open-plan', 'scale-up'];
@@ -21,7 +21,7 @@ export const FLAT = IDS.map((id) => ({ levelIds: [id], starGate: 0 }));
 
 /** A save whose player has seen every story page, so levels open on their briefing. */
 export function seenSave(): SaveData {
-  return { ...createSave(), storySeen: Object.keys(STORY_PAGES) };
+  return { ...createSave(), storySeen: Object.keys(STORIES) };
 }
 
 export function ctx(extra: Partial<FlowContext> = {}): FlowContext {
