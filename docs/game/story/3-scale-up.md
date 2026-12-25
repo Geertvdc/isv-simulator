@@ -19,3 +19,13 @@ Forty new people, their desks still in the box, and one tiny lift for all of the
 Won: one desk is up, for everyone. Derek has an idea about that.
 
 ![Hypergrowth's ending](../images/screens/ending-hypergrowth.webp)
+
+## 3-3 Hot Desking
+
+Nobody has a desk, the booking app is down, the stairs are closed, and there are two Dereks.
+
+![Hot Desking's story page](../images/screens/story-hot-desking.webp)
+
+Won: the finished glass tower across the street is to let.
+
+![Hot Desking's ending](../images/screens/ending-hot-desking.webp)
