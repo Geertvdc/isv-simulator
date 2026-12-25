@@ -111,4 +111,48 @@ export const BIG_TECH_STORY: ChapterStory = {
       ],
     ],
   },
+  hackathon: {
+    page: [
+      [{ kind: 'caption', spot: 'top-left', text: 'One night. The whole company.' }],
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: "It's warmer than\nthe garage.",
+        },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'Every screen they ever owned.',
+          late: true,
+        },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'One tent for\nevery chapter.' },
+        {
+          kind: 'bubble',
+          spot: 'top-right',
+          tail: 'right',
+          text: 'I reviewed\nthe tents.',
+          late: true,
+        },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'Dinner was at six, dear.' },
+        { kind: 'caption', spot: 'bottom-right', text: 'Ship it by sunrise.', late: true },
+      ],
+    ],
+    ending: [
+      [
+        { kind: 'caption', spot: 'top-left', text: 'The winners quit the next morning.' },
+        {
+          kind: 'caption',
+          spot: 'top-right',
+          text: "To start a company.\nIn their mom's garage.",
+          late: true,
+        },
+      ],
+    ],
+  },
 };
