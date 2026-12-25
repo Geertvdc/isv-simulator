@@ -175,7 +175,7 @@ _New: the wandering manager._ YOTTA has money, headcount and a manager. It doesn
 - **Outside:** the rest of the floor (reception with a receptionist on the phone and a visitor waiting, breakout corners, a printer with a paper jam, the lifts) inside a glass curtain wall; past it the city in spring, small and far below: cherry trees in rows, traffic, a bus stop, a window cleaner's cradle on the glass. Across the street the crane tower, half-clad in glass, with its crane on top.
 - **Running gags:** YOTTA in violet vinyl beside reception, Prod in reception in a ceramic pot, Segfault on Derek's chair (he hasn't noticed), Derek's old MONOLITH lanyard and his "10 years of service" certificate, the plan as Derek's org chart (Derek on top of `1. Build it`, `2. ???`, `3. Profit`). On the shipped map his glass corner office sits outside the back-right corner; on the redesign draft it's the walled office in the map, with a walnut desk and a putting mat.
 - **Level design hooks:** the biggest single floor so far; one narrow aisle runs past Derek's office door.
-- **How it ends:** the next funding round arrives with a hiring plan: double the team by summer.
+- **How it ends:** Derek unveils the hiring plan: the team doubles on Monday. Rev has a question.
 
 ### 3-2 Hypergrowth (`hypergrowth`)
 
@@ -186,7 +186,7 @@ _New: the wandering manager._ YOTTA has money, headcount and a manager. It doesn
 - **Outside:** rain, the wet street right outside the ground floor and a storey below the first floor's glass, umbrellas, wet cherry trees, the courier van at the loading bay, and across the street the crane tower almost done: two bare top floors in orange netting, the crane still on the roof. Between the floors, the open lift shaft.
 - **Running gags:** a violet WELCOME TO YOTTA banner strung across the top of the lift shaft, Prod on the stair landing in a bigger pot, Segfault asleep on the roof of the lift car in the shaft, the plan as an onboarding checklist (DAY 1 ticks, then `1. Build it`, `2. ???`, `3. Profit`) by the post room hatch.
 - **Level design hooks:** two floors side by side as islands; the solo player waits for the lift or takes the stairs.
-- **How it ends:** there are more people than desks. Someone suggests hot desking.
+- **How it ends:** one flat-packed desk is up, a cardboard box marked EVERYONE, and the whole company stands round it. Derek wonders: what if nobody had a desk?
 
 ### 3-3 Hot Desking (`hot-desking`)
 
@@ -197,7 +197,7 @@ _New: the wandering manager._ YOTTA has money, headcount and a manager. It doesn
 - **Outside:** the upper floors stand over neighbouring rooftops a few storeys down, the building's glass façade dropping into the haze; at street level, one pavement and street across the front. The crane comes down: the glass tower across the street is finished and an estate agent's cherry picker is putting up a "TO LET" banner.
 - **Running gags:** YOTTA on the violet locker doors, Prod on the only desk nobody can book (a RESERVED: PROD card, on the left terrace by the meeting room), Segfault asleep in an open locker on the hot-desk floor's back wall, the plan as a desk-booking spreadsheet, the stairs taped off with cones and a stair sign by the lift.
 - **Level design hooks:** three floors, one lift with three stops; the test lab is the middle stop.
-- **How it ends:** YOTTA rents the whole glass tower across the street. It's going to be YOTTA Tower.
+- **How it ends:** the test lab looks out at the finished glass tower across the street, TO LET. YOTTA rents the whole of it. It's going to be YOTTA Tower.
 
 ## Chapter 4: Enterprise
 
