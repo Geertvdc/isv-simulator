@@ -491,7 +491,9 @@ X.......C<<<<<.....4.T
 
 ![Design Sprint](images/levels/design-sprint.webp)
 
-A cosy design studio behind a revolving door (one person at a time) and a hatch, a hallway, and a big engineering hall built for pairing. Designed tickets leave the studio over a belt.
+![Design Sprint near the end, the painted sunset down](images/levels/design-sprint-late.webp)
+
+A whole office made of cardboard and marker pen, and it went straight to production: a cosy design studio behind a revolving door (one person at a time) and a hatch, a hallway, and a big engineering hall built for pairing. Designed tickets leave the studio over a belt.
 
 - **New here:** Design at the whiteboard, pair programming, the revolving door.
 - **Extras:** design 60%, pairing

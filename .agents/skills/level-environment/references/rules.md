@@ -11,7 +11,7 @@ What fourteen passes and their critics taught. Issue numbers don't matter; these
 - **Walls are architecture, not blocks.** Continuous runs with one cap, one plinth and rounded or mitred corners. A row of separate blocks with gaps is the "bunch of tiles" look. Low front walls easily read as counters or railings.
 - **The edge of the room is the setting.** The back wall is the backdrop's own wall: no strip of lawn between them.
 - **Everything belongs to this place and moment.** Nothing from an earlier or later level unless the storyline calls it a callback.
-- **Nothing that reads as cooking.** No food, catering, bars, crates or kegs. Check the misreads too: a boiler looked like a cooking pot, a sleeping cat like a roast chicken. Mugs are fine.
+- **Nothing that reads as cooking.** No food, catering, bars, crates or kegs. Check the misreads too: a boiler looked like a cooking pot, a sleeping cat like a roast chicken, a glass dome like a cake, a small garage with an arch like an oven. Mugs are fine.
 - **Signs:** few, large, legible at 1:1 on the 1440×810 shot, or a symbol instead. Critics found unreadable or hidden signs in almost every round 1.
 
 ## It must make sense
@@ -42,6 +42,11 @@ What fourteen passes and their critics taught. Issue numbers don't matter; these
 - **Ticket cards float over stations and players.** A sign right behind the inbox is always covered: put it beside.
 - Work out what the camera sees by projecting points, as the scene tests do. Don't guess.
 
+## The mechanic's state
+
+- **Colour the whole object, not a sign or the floor beside it.** 5-2's door had a `BUSY` board and a red floor disc, and a ticket card or a waiting player hid them exactly when somebody needed them. Turning the whole door red fixed it.
+- **Shoot the mechanic in use,** with a player and a ticket card in front of it, and once free.
+
 ## Stations win
 
 - Stations are the most saturated things on screen, and **every station top is brighter than every counter, cap and floor**. This failed in most round 1s. Measure it.
@@ -55,6 +60,7 @@ What fourteen passes and their critics taught. Issue numbers don't matter; these
 
 - **A light source is brighter than what it lights, and stands against something dark.** 5-4's bonfire first lost to its own glow on the floor, then sank into a pit wall of the same orange. Set targets as a relation ("the screen at least 50 over the floor in front, the pit wall under 55"), not as one mean per area: an area mean gets met by bleaching the fire or darkening everything else.
 - **Lit from inside means unlit material** (`glow`) with a hot spot, not lighter paint on lit cloth.
+- **A round may end in another picture than it starts.** `Atmosphere.day.byClock` turns the light with the round's clock (`dusk` colours the ground round the set). In 5-2 a painted sunset that comes down like a blind was worth a whole point; it only worked once the floor turned with the sky.
 - Light is part of the one image: warm against cool, dark against lit. An even grade made 3-2 look flat.
 - Aim for a mean luminance of 95 to 115. A level that is dark on purpose may sit near 85 if every station and ticket reads.
 - The sun stands 38 to 44° high, so wall shadows don't swallow the back row. Keep the fill only slightly blue, or yellow stations go olive.
@@ -77,7 +83,7 @@ Deterministic: no `Math.random`, use `tileHash` with salts. Merge static geometr
 | Light               | the `Atmosphere` interface in `atmosphere.ts` (comments explain each feature), then one preset near yours         |
 | Pixel lettering     | `pixelText` in `reorg/models.ts`, `pixels` in `boardroom/models.ts`, `lettering` in `setDressing/businessPark.ts` |
 
-**Hooks a room can fill in** (`RoomDressing`): `wall`, `floor`, `foundation`, `counter`, `wallTops`, `frontWallProps`, `swapModels`, `lamp`, `placeStory`, `movingTiles` (partitions, rolling desks), `gates` (turnstiles, meeting doors), `drops` (gaps), `conveyor` (belt bodies and chevron colours), `campus` (travelators and life in a drop), `shuttle`, `wet` (its own colours for a spill), `wetJoined` (neighbouring wet tiles become one puddle). Not on main yet: `revolvingDoors`, which 5-2's branch adds.
+**Hooks a room can fill in** (`RoomDressing`): `wall`, `floor`, `foundation`, `counter`, `wallTops`, `frontWallProps`, `swapModels`, `lamp`, `placeStory`, `movingTiles` (partitions, rolling desks), `gates` (turnstiles, meeting doors), `drops` (gaps), `conveyor` (belt bodies and chevron colours), `campus` (travelators and life in a drop), `shuttle`, `wet` (its own colours for a spill), `wetJoined` (neighbouring wet tiles become one puddle). `revolvingDoors` (5-2's cardboard drum).
 
 **Scene props move by `alive`:** `breathe`, `purr`, `spray`, `sway`, `blink`, `peck`, `wisp`, `bob`, `spin`, `pace`. `hot` keeps small lights glowing. **Poses:** `idle`, `chatting`, `watering`, `mowing`, `phoning`, `carrying`, `sipping`, `smoking`.
 

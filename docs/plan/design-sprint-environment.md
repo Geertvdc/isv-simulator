@@ -1,16 +1,18 @@
 # Design Sprint environment pass
 
-**Status:** in progress (second pass, started over). Level 5-2 (`design-sprint`, "Design Sprint"), the second level of Big Tech, gets a hand-built world. A first pass (branch `design-sprint-pass-1`, never merged) put a tidy autumn studio with forty small props here; the user wasn't happy with it and nothing of it is used, apart from the revolving-door hook.
+**Status:** done (second pass, started over). Level 5-2 (`design-sprint`, "Design Sprint"), the second level of Big Tech, gets a hand-built world. A first pass (branch `design-sprint-pass-1`, never merged) put a tidy autumn studio with forty small props here; the user wasn't happy with it and nothing of it is used, apart from the revolving-door hook.
 
-|                      | High                                                  | Low |
-| -------------------- | ----------------------------------------------------- | --- |
-| Before               | ![](images/design-sprint-environment/before.webp)     |     |
-| First pass (dropped) | ![](images/design-sprint-environment/first-pass.webp) |     |
-| After                |                                                       |     |
+|                      | High                                                  | Low                                                       |
+| -------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
+| Before               | ![](images/design-sprint-environment/before.webp)     |                                                           |
+| First pass (dropped) | ![](images/design-sprint-environment/first-pass.webp) |                                                           |
+| After, 3:00          | ![](images/design-sprint-environment/after.webp)      | ![](images/design-sprint-environment/after-low.webp)      |
+| After, 0:20          | ![](images/design-sprint-environment/after-late.webp) | ![](images/design-sprint-environment/after-late-low.webp) |
+| After, door taken    | ![](images/design-sprint-environment/after-door.webp) |                                                           |
 
-| Critic's score | Before | Round 1 | Final |
-| -------------- | ------ | ------- | ----- |
-| out of 10      |        |         |       |
+| Critic's score | Before | First pass (dropped) | Round 1 | Round 2 | Last short round | As shipped |
+| -------------- | ------ | -------------------- | ------- | ------- | ---------------- | ---------- |
+| out of 10      | 2.5    | 4.5                  | 7.5     | 8.5     | 8.8              | **9**      |
 
 **Goal:** a stranger looks at the shot for two seconds and says "somebody built a whole office out of cardboard, and they're really working in it". Squint and there are cardboard-brown walls round a violet cutting mat, a pale sheet of paper on the left, and a paper-blue sky with a cardboard sun behind it.
 
@@ -113,7 +115,7 @@ A bright workshop afternoon: one warm key from the upper left as if from a big f
 
 | Gag      | Where                                                                                                                 | Track              |
 | -------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Logo     | the original garage sign under a glass dome in the nook, with a rope round it; the giant copy over the hills          | Centrepiece, World |
+| Logo     | the original garage sign in a glass museum case in the nook, with a rope round it; the giant copy over the hills      | Centrepiece, World |
 | Segfault | the only real animal in the set, asleep in the only real cardboard box, on the hall's back wall between BB and TT     | Room               |
 | Prod     | a small real cutting in a mug, beside a cut-out of itself five times bigger                                           | Room               |
 | The plan | on the hall's front wall, in marker: `1 BUILD IT  2 ???  3 PROFIT`, with `BUILD IT` crossed out and `DRAW IT` over it | Room               |
@@ -124,9 +126,9 @@ A bright workshop afternoon: one warm key from the upper left as if from a big f
 
 1. The sun goes along its arc with the round's clock; its crank turns.
 2. Two clouds slide on strings.
-3. The revolving door turns when somebody goes through; its flag flips from `IN` to `BUSY`.
-4. **When a ticket ships,** a flat cardboard van runs along a slot in front of the hatch and off to the right.
-5. A bird on a stick bobs along behind the hills: under it you see the designer who holds it.
+3. The revolving door turns when somebody goes through; its flag flips from `IN` to `BUSY`, and the whole drum turns from violet to red.
+4. **When a ticket ships,** a flat cardboard van runs along a slot in front of the hatch into a small cardboard garage.
+5. In the last part of the round a second roll of sky, painted as a sunset, comes down like a blind, and the light turns warm with it.
 6. A designer paints the last cut-out tree; the brush goes up and down.
 7. Cardboard Moppy is pulled along behind the wall.
 8. Segfault breathes.
@@ -145,7 +147,7 @@ The [skill's rules](../../.agents/skills/level-environment/references/rules.md) 
 | Track           | Owns                                                                                                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Room**        | `rooms/cardboard.ts`, `rooms/cardboardRoom.ts` (+test), `roomModels/cardboard.ts`, `setDressing/cardboardWallTops.ts`, the `cardboard` and `cardboardFloors` rows in `look.ts`    |
-| **Centrepiece** | `prototype/` (+tests) except `levels.ts` and `craft.ts`: the revolving door, the belt, the nook, the sun and its crank, clouds, bird, van, cardboard Moppy                        |
+| **Centrepiece** | `prototype/` (+tests) except `levels.ts` and `craft.ts`: the revolving door, the belt, the nook, the sun and its crank, clouds, sunset roll, van, cardboard Moppy                 |
 | **World**       | `scenes/designSprint.ts` (+test), `setDressing/designSprint.ts`: the sky paper, hills, buildings, trees, the giant sign, designers, backstage left and right, the ground in front |
 | **Light**       | `atmosphere.ts` (+test), `stage.ts`, `WorldFx.ts`, `createLights` in `look.ts`                                                                                                    |
 
@@ -153,11 +155,32 @@ The [skill's rules](../../.agents/skills/level-environment/references/rules.md) 
 
 ## Done when
 
-- [ ] Squinting at the shot shows brown walls round a violet floor, a pale sheet on the left and a blue sky.
-- [ ] The beat reads with no explanation: an office made of cardboard, in use.
-- [ ] It reads as cardboard, not wood, and looks like no other level.
-- [ ] The door says "one at a time" at a glance, and shows when it is taken.
-- [ ] The running gags and the moving gimmicks are in place, findable, not distracting.
-- [ ] Stations are the brightest and most saturated things on screen.
-- [ ] Other levels unchanged.
-- [ ] `npm run check` passes.
+- [x] Squinting at the shot shows brown walls round a violet floor, a pale sheet on the left and a blue sky.
+- [x] The beat reads with no explanation: an office made of cardboard, in use.
+- [x] It reads as cardboard, not wood, and looks like no other level.
+- [x] The door says "one at a time" at a glance, and shows when it is taken.
+- [x] The running gags and the moving gimmicks are in place, findable, not distracting.
+- [x] Stations are the brightest and most saturated things on screen.
+- [x] Other levels unchanged.
+- [x] `npm run check` passes.
+
+## How it went
+
+**Round 1** (Room, Centrepiece, World and Light in parallel). **Critic: 7.5/10.** It read in two seconds and looked like no other level. Against it: the sunset changed nothing but the sun, the door was a small brown thing between brown walls, the drawing paper was muddy, the glass dome looked like a cake, the sky was dull, the back row was crowded and a bird on a stick covered the sun.
+
+**Round 2: 8.5/10.** **Centrepiece:** a second roll of sky painted as a sunset comes down between 55% and 90% of the round; a museum case instead of the dome; Moppy as a robot; no bird. **Room:** paler paper with this office's own plan on it, darker front caps with a torn corner, a brighter inbox. **World:** a bluer sky over a darker workshop, and the offcut sheet whose holes are the cloud, the tree, the van and the door. **Light:** follows the round's clock.
+
+**Last short round: 8.8/10, then 9/10** after two touch-ups. The door is violet all over and red all over while it is taken, so it shows past a ticket card and a waiting player. The evening colour reaches the paper on the floor. The film lamp lights the studio a little. The van drives into a cardboard garage; that first had an arch, which read as an oven, and now has a square doorway with a roller door.
+
+**Reusable:** `RoomDressing.revolvingDoors` (a room draws its own revolving doors), `Atmosphere.day.byClock` (light that follows the round's clock) and `Atmosphere.dusk` (evening colour on the ground round the set), all opt-in; `prototype/craft.ts` (marker lines, letters, cut-outs and corrugated edges).
+
+**Measured** (1440×810, SwiftShader): mean luminance 105 at 3:00 and 99 at 0:20, the same on low within 1.5. Station paint 177 to 235, drawing paper 153 to 167, front caps 110 to 123, cutting mat 63 to 88. Monorepo and The Atrium differ from shots taken before the pass by 1.55 and 1.64, which is animation noise.
+
+## Leftovers
+
+- The light at 3:00 is even: you can measure the film lamp's pool, but you barely see it. That makes 3:00 a weaker picture than 0:20.
+- Players and the `IN` board cover part of the floor plan, and its door swing reads as a loose violet hump.
+- The giant scissors don't fit a life-size set. They stay, as the one oversized joke.
+- The van's garage sits close to the timer.
+- A second ticket shipped within 2.4 seconds of the first doesn't send a second van. On low the van, the clouds and Moppy stand still.
+- The sunset, the door and the van were filmed and work; the frame rate on a real GPU is not measured, and nobody has played it yet.
