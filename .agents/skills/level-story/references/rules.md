@@ -23,6 +23,9 @@ Set `aspect` to exactly that. Panels move only a little: a walk (`move`), a toss
 - **The level's world is the set.** Look for its best corner before you build a prop. Take away what blocks the view with `without`, or walk round it. Only build what the joke needs, with real lettering in marker pen or on a screen (`board`, `writing`, `shine`): big, few words.
 - **Machines are real.** Lifts, belts, folding walls and wet floor come from the round: pose them with `Shot.round` (it changes a `GameState` that never ticks).
 - **Light:** `key` 1.2 to 2. Night levels stay night: a face must read, the dark round it stays dark. `location.sky` and `haze` match the level.
+- **A mechanic is caught in the act.** Walls half folded, a ticket falling into the chute: a still of a wall that is simply open teaches nothing.
+- **People of the scene can't be removed** (`without` only takes named set pieces). Put the camera or the founders where nobody merges with them.
+- **A sign or a lamp in front of lettering** reads as part of it. Move the camera until every word is whole.
 - Segfault is in at least one picture per level, asleep.
 
 ## The words
