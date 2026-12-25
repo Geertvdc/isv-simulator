@@ -141,6 +141,7 @@ describe('exposureFor', () => {
           'synergy',
           'the-reorg',
           'the-atrium',
+          'design-sprint',
           'monorepo',
           'hackathon',
         ].includes(id)
@@ -153,5 +154,7 @@ describe('exposureFor', () => {
     expect(exposureFor(ATMOSPHERES['the-reorg']?.vignette)).toBeGreaterThan(EXPOSURE);
     expect(exposureFor(ATMOSPHERES['the-atrium']?.vignette)).toBeGreaterThan(EXPOSURE);
     expect(exposureFor(ATMOSPHERES.monorepo?.vignette)).toBeGreaterThan(EXPOSURE);
+    // The film set only a hair: its bright sky light does the lifting.
+    expect(exposureFor(ATMOSPHERES['design-sprint']?.vignette)).toBeCloseTo(0.97);
   });
 });

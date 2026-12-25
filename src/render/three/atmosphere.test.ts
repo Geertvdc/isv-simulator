@@ -1983,6 +1983,8 @@ describe('the film set (design-sprint)', () => {
     });
     expect(noon.fill).toEqual(a.fill);
     expect(noon.sky).toBe(a.sky.intensity);
+    expect(noon.dusk).toBe(0);
+    expect(dayLight(a, at(1)).dusk).toBe(1);
     // The sunset: orange, about 8° lower, a more violet fill.
     const dusk = dayLight(a, at(1));
     const up = (from: { x: number; y: number; height: number }) =>
@@ -1996,13 +1998,23 @@ describe('the film set (design-sprint)', () => {
 
   it('leaves the other levels’ days to their reorgs', () => {
     for (const [id, other] of Object.entries(ATMOSPHERES))
-      if (other !== a) expect(other.day?.byClock, id).toBeUndefined();
+      if (other !== a) {
+        expect(other.day?.byClock, id).toBeUndefined();
+        expect(other.dusk, id).toBeUndefined();
+      }
   });
 
   it('lays a warm pool on the nook and a clean one over the keyboard islands', () => {
     const pools = floodPlacements(a, map);
     const at = (part: string) => pools.find((p) => p.flood.part === part);
-    expect(pools).toHaveLength(3);
+    expect(pools).toHaveLength(4);
+    // The film lamp's own pool: warm, from the upper left, gone before the hall.
+    const lamp = at('studio');
+    expect(lamp?.position.x).toBeLessThan(lamp?.target.x ?? -99);
+    expect(lamp?.position.z).toBeLessThan(lamp?.target.z ?? -99);
+    expect((lamp?.target.x ?? 99) + (lamp?.flood.radius ?? 99)).toBeLessThan(
+      sprintSpans(map)?.hall.left ?? 0,
+    );
     // And one on the inbox, on every quality, over both its tiles.
     const inbox = at('inbox');
     for (let y = 0; y < map.height; y++)

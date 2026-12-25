@@ -24,6 +24,7 @@ import {
 } from '../../sim/levels';
 import { createGame } from '../../sim/state';
 import { HALL } from './bonfire/levels';
+import { designSprintPlan } from './scenes/designSprint';
 import {
   DAY_SHARE_KEY,
   type DayShare,
@@ -36,6 +37,7 @@ import {
 import {
   SWEEP_FLOOR,
   WorldFx,
+  duskPaper,
   ambientAnchors,
   beaconAngle,
   beaconFlare,
@@ -361,6 +363,36 @@ describe('the day passing (the-reorg)', () => {
     fx.sync(state, 0);
     expect(sun.position.y).toBeLessThan(afternoon.y - 1);
     expect(sun.color.getHex()).toBe(film.day?.phases[1]?.sun.color);
+  });
+
+  it('lays the evening over 5-2’s paper only, under the play floor, as the sun sets', () => {
+    const film = atmosphereFor('design-sprint');
+    const plan = designSprintPlan(DESIGN_SPRINT.map);
+    if (!film.dusk || !plan) throw new Error('no dusk or plan');
+    const geometry = duskPaper(plan, film.dusk);
+    const box = new THREE.Box3().setFromBufferAttribute(
+      geometry.getAttribute('position') as THREE.BufferAttribute,
+    );
+    expect(box.min.x).toBeCloseTo(plan.paper.x0);
+    expect(box.max.x).toBeCloseTo(plan.paper.x1);
+    expect(box.max.z).toBeCloseTo(plan.paper.front);
+    expect(box.max.y).toBeLessThan(0);
+    // Facing up all over.
+    const normal = geometry.getAttribute('normal');
+    for (let i = 0; i < normal.count; i++) expect(normal.getY(i)).toBeGreaterThan(0);
+    const { world, fx, state } = lit(DESIGN_SPRINT, film);
+    const sheets: THREE.Mesh[] = [];
+    world.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshLambertMaterial)
+        sheets.push(o as THREE.Mesh);
+    });
+    expect(sheets).toHaveLength(1);
+    fx.sync(state, 0);
+    expect(sheets[0]?.visible).toBe(false);
+    state.tick = state.settings.durationTicks;
+    fx.sync(state, 0);
+    expect(sheets[0]?.visible).toBe(true);
+    expect((sheets[0]?.material as THREE.Material).opacity).toBeCloseTo(film.dusk.opacity);
   });
 
   it('leaves every other level’s sun where it was', () => {
