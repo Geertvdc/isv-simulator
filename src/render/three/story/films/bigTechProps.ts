@@ -7,6 +7,7 @@ import {
   scaleUpTent,
   startupTent,
 } from '../../setDressing/hackathon';
+import { segfaultCat } from '../../setDressing/onCall';
 import { CARDBOARD, STEEL, WHITE, WOOD } from '../../setDressing/shared';
 import { familyCar } from '../../setDressing/suburb';
 import {
@@ -17,7 +18,6 @@ import {
   movingBox,
   piece,
   shine,
-  sleepingCat,
   writing,
 } from '../props';
 import type { Holdable, PropMaker } from '../types';
@@ -498,7 +498,7 @@ export function ronnaSign(materials: KitMaterials): THREE.Group {
 /** A moving box, and Segfault, who has moved in already. */
 export function boxWithCat(materials: KitMaterials): THREE.Group {
   const group = movingBox(materials);
-  const cat = sleepingCat(materials);
+  const cat = piece(segfaultCat.model(0), materials);
   cat.position.set(0, 0.19, 0);
   cat.rotation.y = 0.3;
   cat.scale.setScalar(0.85);
@@ -507,7 +507,7 @@ export function boxWithCat(materials: KitMaterials): THREE.Group {
 }
 
 export const RONNA_SIGN: Holdable = { make: ronnaSign, reach: 0.52, lift: 0.22, size: 0.72 };
-export const CAT_BOX: Holdable = { make: boxWithCat, reach: 0.5, lift: 0.56, size: 1.15 };
+export const CAT_BOX: Holdable = { make: boxWithCat, reach: 0.5, lift: 0.42, size: 1.15 };
 
 /** Somebody's mom's car, without a cat on it. */
 export const momsCar: PropMaker = (materials) => piece(familyCar.model(0), materials);
