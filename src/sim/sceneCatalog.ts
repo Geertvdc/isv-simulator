@@ -160,10 +160,20 @@ const HACKATHON_SCENES: Scene[] = HACKATHON_LEVEL
 
 const DESIGN_SPRINT_LEVEL = LEVELS.find((l) => l.id === 'design-sprint');
 
-/** Design Sprint twenty seconds before the end, and its revolving door taken, a ticket on the belt, a pair at one island. */
-const DESIGN_SPRINT_SCENES: Scene[] = DESIGN_SPRINT_LEVEL
+/** Design Sprint twenty seconds before the end with nobody at the revolving door, and that revolving door taken, a ticket on the belt, a pair at one island. */
+const DESIGN_SPRINT_LATE = DESIGN_SPRINT_LEVEL
+  ? reorgScene('level-design-sprint-late', DESIGN_SPRINT_LEVEL, 0, 0, 160)
+  : undefined;
+const DESIGN_SPRINT_SCENES: Scene[] = DESIGN_SPRINT_LATE
   ? [
-      reorgScene('level-design-sprint-late', DESIGN_SPRINT_LEVEL, 0, 0, 160),
+      {
+        ...DESIGN_SPRINT_LATE,
+        // Player 1 off their spawn, so the whole revolving door shows.
+        setup(state) {
+          DESIGN_SPRINT_LATE.setup(state);
+          stand(state, 1, { x: 6, y: 7 }, { x: 1, y: 0 });
+        },
+      },
       {
         id: 'design-sprint-door',
         levelId: 'design-sprint',
