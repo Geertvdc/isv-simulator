@@ -2,7 +2,7 @@ import { createMom, createRev } from '../cast';
 import { BOX, oneTicket } from '../props';
 import type { Pose } from '../../pose';
 import { createArtDirector, createDesigner } from './bigTechCast';
-import { ROLLS, markerBin, rethinkSheet } from './bigTechProps';
+import { ROLLS, carExhibit, markerBin, rethinkSheet } from './bigTechProps';
 import type { Holdable, LevelFilm } from '../types';
 
 /** The campus lawn and the atrium's lobby lie this far under the wings' floor. */
@@ -57,18 +57,19 @@ export const THE_ATRIUM_FILM: LevelFilm = {
     },
     // Mom finds her car, on a plinth.
     {
-      eye: [10.55, -0.95, 10.6],
-      target: [10.6, -1.62, 6.9],
-      fov: 45,
+      eye: [10.6, -0.95, 10.6],
+      target: [10.6, -1.59, 7.4],
+      fov: 53,
       aspect: 1.59,
-      key: 1.4,
+      key: 1.5,
       founders: [
-        { at: [11.45, LOBBY, 7.85], yaw: -0.3, pose: 'arms' },
-        { at: [12.12, LOBBY, 7.5], yaw: -0.4, pose: 'think' },
-        { at: [11.35, LOBBY, 5.6], yaw: -0.1, pose: 'cheer' },
-        { at: [10.3, LOBBY, 5.4], yaw: 0, pose: 'cheer' },
+        { at: [11.9, LOBBY, 8.3], yaw: -0.45, pose: 'arms' },
+        { at: [9.75, LOBBY, 5.6], yaw: 0.1, pose: 'cheer' },
+        { at: [11.4, LOBBY, 5.5], yaw: -0.1, pose: 'wave' },
+        { at: [10.55, LOBBY, 5.3], yaw: 0, pose: 'cheer' },
       ],
-      others: [{ who: createMom, at: [9.45, LOBBY, 7.95], yaw: 0.35, pose: 'cheer' }],
+      others: [{ who: createMom, at: [9.33, LOBBY, 8.3], yaw: 0.4, pose: 'cheer' }],
+      props: [{ what: carExhibit, at: [10.7, LOBBY, 7.55], yaw: 0.08, size: 0.85 }],
     },
     // One on each belt, going nowhere.
     {
