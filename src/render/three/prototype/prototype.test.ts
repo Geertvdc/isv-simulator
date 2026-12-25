@@ -96,6 +96,8 @@ describe('the revolving door', () => {
       look.sync(state, 0);
       expect(front()).toBeLessThan(-0.7);
       expect(part(root, 'discTaken').visible).toBe(true);
+      expect(part(root, 'drumTaken').visible).toBe(true);
+      expect(part(root, 'drumFree').visible).toBe(false);
       expect(part(root, 'discFree').visible).toBe(false);
       stand(state, door.x, door.y + 1);
       state.tick += 60;
@@ -115,7 +117,7 @@ describe('the revolving door', () => {
       expect(v.x).toBeGreaterThan(door.x - 0.7);
       expect(v.x).toBeLessThan(door.x + 1.72);
     }
-    for (const v of points(part(root, 'drum')))
+    for (const v of points(part(root, 'drumFree')))
       if (Math.abs(v.x - door.x) < 0.25 && v.z > door.y) expect(v.y).toBeLessThan(0.1);
   });
 

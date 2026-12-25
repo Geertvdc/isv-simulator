@@ -91,8 +91,12 @@ export function discModel(taken: boolean): Model {
   return b.build();
 }
 
-/** What stands still: the two side shells and the violet rim, open to the front. */
-export function drumModel(): Model {
+/** The drum's red while somebody is in it: its rim shows over anyone who waits in front. */
+const TAKEN_RED = 0xd8483e;
+
+/** What stands still: the two side shells and the rim, open to the front; violet when free, red when taken. */
+export function drumModel(taken: boolean): Model {
+  const paint = taken ? TAKEN_RED : CRAFT.violet;
   const b = new ModelBuilder();
   for (const s of [0, Math.PI] as const) {
     const from = s - 44 * DEG;
@@ -101,7 +105,7 @@ export function drumModel(): Model {
       b,
       sector(DRUM.inner, DRUM.outer, from, to),
       { at: [0, DRUM.height / 2, 0], rot: FLAT },
-      { thick: DRUM.height, edge: CRAFT.violet, color: CRAFT.violet },
+      { thick: DRUM.height, edge: paint, color: paint },
     );
     // A marker line down both edges of the way in, so the drum stands off the walls.
     const a = s === 0 ? from : to;
@@ -119,7 +123,7 @@ export function drumModel(): Model {
     b,
     sector(inner, rimOuter, from, to),
     { at: [0, height + rim / 2, 0], rot: FLAT },
-    { thick: rim, edge: CRAFT.violet, color: CRAFT.violet },
+    { thick: rim, edge: paint, color: paint },
   );
   roundEdge(b, inner + 0.045, rimOuter - 0.045, from, to, [0, height + rim + 0.004, 0]);
   return b.build();
@@ -566,20 +570,44 @@ export function garageModel(plan: VanPlan): Model {
   ];
   const rot: [number, number, number] = [VAN_TILT, 0, 0];
   const front = plan.z + 0.16;
-  // Dark behind the van and under it, open on the side it comes in.
-  b.box(w, h, 0.02, CRAFT.ink, { at: lean(h / 2, plan.z - 0.14), rot }, 0);
-  b.box(w - 0.02, 0.03, 0.46, CRAFT.ink, { at: [x, GROUND + 0.03, plan.z - 0.07] }, 0);
-  // The front, one piece with the arch cut out of it.
+  // Dim behind the van and under it, open on the side it comes in.
+  b.box(w, h, 0.02, CRAFT.kraftDark, { at: lean(h / 2, plan.z - 0.14), rot }, 0);
+  b.box(w - 0.02, 0.03, 0.46, CRAFT.kraftDark, { at: [x, GROUND + 0.03, plan.z - 0.07] }, 0);
+  // The front, one piece with a square doorway cut out of it: an arch reads as an oven's mouth.
   const side = w / 2;
-  const half = side - 0.12;
-  const arch = ring(1, Math.PI, 0, 14).map(([cx, cy]): Pt => [cx * half, 0.2 + cy * 0.24]);
-  cutout(
-    b,
-    [[-side, 0], [-half, 0], ...arch, [half, 0], [side, 0], [side, h], [-side, h]],
-    { at: lean(0, front), rot },
-    { thick: 0.05, outline: 0.035 },
+  const half = side - 0.1;
+  const top = 0.45;
+  const outline: Pt[] = [
+    ...([
+      [-side, 0],
+      [-half, 0],
+      [-half, top],
+      [half, top],
+    ] as const),
+    ...([
+      [half, 0],
+      [side, 0],
+      [side, h],
+      [-side, h],
+    ] as const),
+  ];
+  cutout(b, outline, { at: lean(0, front), rot }, { thick: 0.05, outline: 0.035 });
+  // The roller door, half up: pale slats with a marker line between them.
+  const slats = 3;
+  const slat = 0.075;
+  for (let i = 0; i < slats; i++) {
+    const at = lean(top - slat * (i + 0.5), front - 0.02);
+    b.box(half * 2, slat - 0.018, 0.02, 0xe4dccb, { at, rot }, 0);
+  }
+  b.box(
+    half * 2,
+    slat * slats,
+    0.01,
+    CRAFT.ink,
+    { at: lean(top - (slat * slats) / 2, front - 0.03), rot },
+    0,
   );
-  // The roof, and its cut edge over the arch.
+  // The roof, and its cut edge over the door.
   const [, y, z] = lean(h, plan.z);
   b.box(w + 0.06, 0.03, 0.36, CRAFT.kraft, { at: [x, y, z] }, 0);
   corrugated(b, w + 0.06, 0.1, { at: lean(h - 0.03, front + 0.035), rot }, { wave: 0.12 });
