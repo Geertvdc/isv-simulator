@@ -75,7 +75,7 @@ export const HACKATHON_FILM: LevelFilm = {
         { at: [8.55, 0, 9.4], yaw: 0.3, pose: 'cheer' },
         { at: [7.5, 0, 9.0], yaw: 0.4, pose: 'cheer' },
         { at: [13.35, 0, 9.3], yaw: -0.3, pose: 'cheer' },
-        { at: [6.6, 0, 8.5], yaw: 0.4, pose: 'wave' },
+        { at: [9.37, 0, 9.2], yaw: 0.2, pose: 'wave' },
       ],
       others: [
         { who: createMom, at: [12.4, 0, 9.5], yaw: -0.2, pose: 'wave' },
@@ -97,8 +97,8 @@ export const HACKATHON_FILM: LevelFilm = {
       founders: [
         { at: [9.42, 0, 8.3], yaw: 0.45, pose: toast, holds: MARSHMALLOW },
         { at: [11.58, 0, 8.3], yaw: -0.45, pose: toast, holds: MARSHMALLOW_LEFT },
-        { at: [9.0, 0, 7.75], yaw: 0.5, pose: 'arms' },
-        { at: [12.0, 0, 7.75], yaw: -0.5, pose: 'think' },
+        { at: [8.74, 0, 7.5], yaw: 0.5, pose: 'arms' },
+        { at: [12.26, 0, 7.5], yaw: -0.5, pose: 'think' },
       ],
       props: HALL_TENTS,
     },
@@ -113,7 +113,7 @@ export const HACKATHON_FILM: LevelFilm = {
         { at: [8.35, 0, 16.7], yaw: 0.3, pose: 'arms' },
         { at: [9.5, 0, 16.4], yaw: 0.3, pose: 'think' },
         { at: [10.65, 0, 16.4], yaw: 0.1, pose: 'think' },
-        { at: [6.95, 0, 15.9], yaw: 0.4, pose: 'arms' },
+        { at: [7.22, 0, 15.9], yaw: 0.4, pose: 'arms' },
       ],
       others: [{ who: createRev, at: [12.2, 0, 16.8], yaw: -0.25, pose: 'arms' }],
       props: TENTS.map((what, i) => ({ what, at: [6.1 + i * 2.05, 0, 13.4], size: 0.76 })),
