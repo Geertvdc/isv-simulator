@@ -8,12 +8,15 @@ import {
   STORY_SKIP_MS,
 } from '../sim/balance';
 import { type Flow, type FlowContext, finishRound, resultsReady } from './flow';
-import { atLevelSelect, back, confirm, ctx, down, playing, press } from './flowTesting';
+import { atLevelSelect, back, confirm, ctx, down, playing } from './flowTesting';
 import { createSave } from './save';
 import { storyOf, storySkipper } from './story';
 import { updateFlow } from './updateFlow';
 
 const at = (c: FlowContext, nowMs: number): FlowContext => ({ ...c, nowMs });
+
+/** A campaign of one level that has no story (yet). */
+const BARE = { levelIds: ['plain'], chapters: [{ levelIds: ['plain'], starGate: 0 }] };
 
 /** The garage picked for the first time: its story page just opened, at 0 ms. */
 function atStory(c: FlowContext): Flow {
@@ -85,9 +88,8 @@ describe('the story page', () => {
   });
 
   it('skips levels without a page, and has nothing to replay there', () => {
-    const c = ctx({ unlockAll: true, save: createSave() });
+    const c = ctx({ ...BARE, save: createSave() });
     const flow = atLevelSelect(c);
-    updateFlow(flow, [press('pad-0', { nav: { x: 1, y: 0 } })], c);
     updateFlow(flow, confirm(), c);
     expect(flow.screen).toBe('intro');
     updateFlow(flow, down(), c);
@@ -97,9 +99,8 @@ describe('the story page', () => {
 
 describe('the ending', () => {
   const START = 5000;
-  const finished = (stars: number, c = ctx(), levelIndex = 0): [Flow, FlowContext] => {
+  const finished = (stars: number, c = ctx()): [Flow, FlowContext] => {
     const flow = playing(c);
-    flow.levelIndex = levelIndex;
     const end = at(c, START);
     expect(finishRound(flow, { score: stars * 60, stars }, end).effects).toEqual([
       { type: 'saveChanged' },
@@ -116,7 +117,7 @@ describe('the ending', () => {
   });
 
   it('is skipped for levels without one, and for pictures of the results', () => {
-    expect(finished(3, ctx({ unlockAll: true }), 1)[0].screen).toBe('results');
+    expect(finished(3, ctx(BARE))[0].screen).toBe('results');
     expect(finished(3, ctx({ skipEndings: true }))[0].screen).toBe('results');
   });
 

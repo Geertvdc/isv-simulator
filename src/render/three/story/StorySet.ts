@@ -4,24 +4,40 @@ import type { RoleId } from '../../../sim/roles';
 import type { PlayerId } from '../../../sim/state';
 import { LEVEL_LOOKS, DEFAULT_LOOK } from '../../mapLook';
 import { atmosphereFor } from '../atmosphere';
-import { type Character, applyPose, createDeveloper, disposeCharacter } from '../Characters';
+import {
+  type Character,
+  applyPose,
+  createDeveloper,
+  createExtra,
+  disposeCharacter,
+} from '../Characters';
 import { type KitMaterials, type Model, kitMaterials } from '../kit';
 import { createLights, dressScene } from '../look';
 import { buildMap } from '../MapView';
 import { type Pose, playerPose, strideHz } from '../pose';
-import { garageScene } from '../scenes/garage';
+import { SCENES } from '../scenes';
+import { courierVan, hazardLamp, parcelCage } from '../setDressing/businessPark';
+import type { SetPiece } from '../setDressing/shared';
 import { boxStack, catLoaf, familyCar, mower } from '../setDressing/suburb';
 import { type Stage, disposeTree } from '../stage';
 import { GROUND_Y, Surroundings } from '../surroundings';
 import { ticketModel } from '../ticketModels';
 import {
+  type StoryPerson,
   bigCheque,
   createMom,
+  createRev,
   dinnerClock,
+  investorEmail,
   laptop,
   movingBox,
   planBoard,
   prodCutting,
+  reachSleeves,
+  reviewScroll,
+  wallQuote,
+  yogaMat,
+  yottaPrintout,
   yottaSign,
 } from './props';
 import type { ActorPose, Prop, Shot, Spot, Vec } from './shots';
@@ -32,57 +48,108 @@ export interface CastMember {
   roleId: RoleId;
 }
 
-/** The level the story is filmed in: Mom's garage. */
-const FILM_LEVEL = 'garage';
+/** What filming in a level changes about its world. */
+interface Location {
+  /** The sky, from the top down to the horizon. */
+  sky: readonly string[];
+  haze: { color: number; near: number; far: number };
+  /** The camera-side key light's color. */
+  key: number;
+  /** Pieces of the level's world that stay away: they'd stand in a picture, or a shot moves them. */
+  without: ReadonlySet<SetPiece>;
+  /** Where the family car stands when a shot doesn't say; none leaves it out. */
+  car?: NonNullable<Shot['car']>;
+}
+
+/** The levels the story is filmed in, by id. */
+const LOCATIONS: Readonly<Record<string, Location>> = {
+  // Golden hour. The car and its cat move from shot to shot, and nobody mows through a close-up.
+  garage: {
+    sky: ['#6f7cc4', '#d59ab0', '#ffbf86', '#ffd9a0'],
+    haze: { color: 0xd9a08a, near: 22, far: 70 },
+    key: 0xffe0c0,
+    without: new Set([familyCar, catLoaf, mower]),
+    // As `scenes/garage.ts` parks it.
+    car: { at: [-1.8, GROUND_Y, 3.1], yaw: Math.PI + 0.21 },
+  },
+  // A crisp Monday morning. The courier isn't here yet.
+  'open-plan': {
+    sky: ['#7fb2e4', '#b4d4ee', '#dce9f2', '#eef0ea'],
+    haze: { color: 0xc4d4e0, near: 26, far: 80 },
+    key: 0xfff4e4,
+    without: new Set([courierVan, hazardLamp, parcelCage]),
+  },
+  // The evening sets in over the canal.
+  'scale-up': {
+    sky: ['#5a5a9c', '#c98a94', '#f0a878', '#f4b878'],
+    haze: { color: 0x8a6f92, near: 24, far: 75 },
+    key: 0xffdcb4,
+    without: new Set([catLoaf]),
+  },
+};
+/** The crew lines up in front of Mom's garage, whatever they go on to play. */
+export const CREW_LOCATION = 'garage';
 /** How long people walk and the car rolls (`move`) once a picture shows. */
 const MOVE_MS = 3200;
 /** How high the car's roof is, for the cat. */
 const CAR_ROOF = 0.98;
-/** Where the car stands when a shot doesn't say (as `scenes/garage.ts` parks it). */
-const CAR_PARKED: NonNullable<Shot['car']> = { at: [-1.8, GROUND_Y, 3.1], yaw: Math.PI + 0.21 };
-const SKY = ['#6f7cc4', '#d59ab0', '#ffbf86', '#ffd9a0'] as const;
-const HAZE = { color: 0xd9a08a, near: 22, far: 70 };
+/** How long a thrown thing flies, and how long until the next one. */
+const TOSS_MS = 900;
+const TOSS_EVERY_MS = 1900;
 
 /**
- * Mom's garage as a film set: the level's own world at golden hour, without
- * the round, with the players' characters, Mom and the props each `Shot`
- * asks for. One set films every picture; only what a shot shows is visible
+ * A level as a film set: its own world without the round, with the players'
+ * characters, the rest of the story's cast and the props each `Shot` asks for. One set films every picture; only what a shot shows is visible
  * while it is drawn. Drawn on the shared stage canvas, like the renderers.
  */
 export class StorySet {
   private readonly world = new THREE.Scene();
   private readonly materials = kitMaterials();
   private readonly surroundings: Surroundings;
-  private readonly key = new THREE.DirectionalLight(0xffe0c0, 1.6);
+  private readonly key: THREE.DirectionalLight;
+  private readonly location: Location;
   private readonly car = new THREE.Group();
   private readonly cat: THREE.Object3D;
-  private readonly mom: Character;
+  private readonly mom: StoryPerson;
+  private readonly rev: StoryPerson;
+  private readonly tenant: Character;
   private readonly people = new Map<string, Character>();
   /** Built on first use; `kind:n` for the nth of its kind in a shot. */
   private readonly props = new Map<string, THREE.Group>();
   private cast: readonly CastMember[] = [];
 
-  constructor(private readonly stage: Stage) {
-    const level = LEVELS.find((l) => l.id === FILM_LEVEL);
-    if (!level) throw new Error(`No level ${FILM_LEVEL}`);
-    const look = LEVEL_LOOKS[FILM_LEVEL] ?? DEFAULT_LOOK;
+  constructor(
+    private readonly stage: Stage,
+    readonly levelId: string,
+  ) {
+    const level = LEVELS.find((l) => l.id === levelId);
+    const location = LOCATIONS[levelId];
+    if (!level || !location) throw new Error(`Nowhere to film ${levelId}`);
+    this.location = location;
+    this.key = new THREE.DirectionalLight(location.key, 1.6);
+    const look = LEVEL_LOOKS[levelId] ?? DEFAULT_LOOK;
     const atmosphere = atmosphereFor(look.scene);
     dressScene(this.world, stage.renderer, atmosphere);
-    this.world.background = eveningSky();
-    this.world.fog = new THREE.Fog(HAZE.color, HAZE.near, HAZE.far);
-    // The car and its cat move from shot to shot, and nobody mows through a close-up.
-    const scene = garageScene(level.map);
-    const loose = new Set([familyCar, catLoaf, mower]);
-    this.surroundings = new Surroundings(level.map, undefined, {
-      ...scene,
-      pieces: scene.pieces.filter((p) => !loose.has(p.piece)),
-      people: scene.people.filter((p) => p.pose !== 'mowing'),
-    });
+    this.world.background = skyTexture(location.sky);
+    const { haze } = location;
+    this.world.fog = new THREE.Fog(haze.color, haze.near, haze.far);
+    const scene = SCENES[look.scene ?? '']?.(level.map);
+    this.surroundings = new Surroundings(
+      level.map,
+      undefined,
+      scene && {
+        ...scene,
+        pieces: scene.pieces.filter((p) => !location.without.has(p.piece)),
+        people: scene.people.filter((p) => p.pose !== 'mowing'),
+      },
+    );
     this.cat = piece(catLoaf.model(0), this.materials);
     this.cat.position.set(0.05, CAR_ROOF, -0.1);
     this.cat.rotation.y = 0.5;
     this.car.add(piece(familyCar.model(0), this.materials), this.cat);
     this.mom = createMom(this.materials);
+    this.rev = createRev(this.materials);
+    this.tenant = createExtra(3, this.materials);
     this.world.add(
       ...createLights(level.map, atmosphere),
       buildMap(level.map, look).root,
@@ -91,6 +158,8 @@ export class StorySet {
       this.key.target,
       this.car,
       this.mom.root,
+      this.rev.root,
+      this.tenant.root,
     );
   }
 
@@ -132,8 +201,8 @@ export class StorySet {
       const n = counts.get(prop.what) ?? 0;
       counts.set(prop.what, n + 1);
       const group = this.prop(prop.what, n);
-      group.position.set(...prop.at);
-      group.rotation.set(0, prop.yaw ?? 0, 0);
+      group.position.set(...(prop.toss ? tossed(prop.at, prop.toss, shownMs) : prop.at));
+      group.rotation.set(prop.toss ? 0.5 + Math.sin(timeMs / 160) * 0.35 : 0, prop.yaw ?? 0, 0);
       group.scale.setScalar(prop.size ?? 1);
     }
     this.cast.forEach((member, i) => {
@@ -143,11 +212,23 @@ export class StorySet {
       person.root.visible = spot !== undefined;
       if (spot) this.place(person, spot, i, moved, timeMs);
     });
-    this.mom.root.visible = shot.mom !== undefined;
-    if (shot.mom) this.place(this.mom, shot.mom, 5, moved, timeMs);
-    const { at, yaw, move } = shot.car ?? CAR_PARKED;
-    this.car.position.set(...along(at, move, moved));
-    this.car.rotation.set(0, yaw, move && moved < 1 ? Math.sin(timeMs / 90) * 0.008 : 0);
+    for (const [person, spot, i] of [
+      [this.mom, shot.mom, 5],
+      [this.rev, shot.rev, 6],
+      [this.tenant, shot.tenant, 7],
+    ] as const) {
+      person.root.visible = spot !== undefined;
+      if (spot) this.place(person, spot, i, moved, timeMs);
+    }
+    reachSleeves(this.mom);
+    reachSleeves(this.rev);
+    const car = shot.car ?? this.location.car;
+    this.car.visible = car !== undefined;
+    if (car) {
+      const { at, yaw, move } = car;
+      this.car.position.set(...along(at, move, moved));
+      this.car.rotation.set(0, yaw, move && moved < 1 ? Math.sin(timeMs / 90) * 0.008 : 0);
+    }
     this.cat.scale.setScalar(1 + Math.sin(timeMs / 600) * 0.02);
     this.surroundings.update(timeMs, true);
     this.stage.render(this.world, view.deltaMs);
@@ -156,7 +237,7 @@ export class StorySet {
   destroy(): void {
     for (const person of this.people.values()) disposeCharacter(person);
     this.people.clear();
-    disposeCharacter(this.mom);
+    for (const person of [this.mom, this.rev, this.tenant]) disposeCharacter(person);
     this.surroundings.destroy();
     this.stage.forget(this.world);
     if (this.world.background instanceof THREE.Texture) this.world.background.dispose();
@@ -188,18 +269,18 @@ export class StorySet {
     applyPose(person, actorPose(spot.pose, (i * 0.37) % 1, timeMs, walking));
     if (!spot.holds) return;
     // In both hands, out in front.
-    const held = this.prop(spot.holds === 'box' ? 'held-box' : 'held-sign', 0);
-    const reach = spot.holds === 'box' ? 0.5 : 0.52;
+    const held = this.prop(`held-${spot.holds}`, i);
+    const { reach, lift, size } = HELD[spot.holds];
     held.position.set(
       person.root.position.x + Math.sin(spot.yaw) * reach,
-      person.root.position.y + (spot.holds === 'box' ? 0.62 : 0.22),
+      person.root.position.y + lift,
       person.root.position.z + Math.cos(spot.yaw) * reach,
     );
     held.rotation.set(0, spot.yaw, 0);
-    held.scale.setScalar(spot.holds === 'box' ? 1.15 : 0.72);
+    held.scale.setScalar(size);
   }
 
-  private prop(kind: Prop['what'] | 'held-box' | 'held-sign', n: number): THREE.Group {
+  private prop(kind: PropName, n: number): THREE.Group {
     const key = `${kind}:${n}`;
     let group = this.props.get(key);
     if (!group) {
@@ -231,20 +312,41 @@ function along(at: Vec, move: Vec | undefined, share: number): Vec {
   return [at[0] + move[0] * share, at[1] + move[1] * share, at[2] + move[2] * share];
 }
 
-const PROPS: Record<
-  Prop['what'] | 'held-box' | 'held-sign',
-  (materials: KitMaterials) => THREE.Group
-> = {
+/** Where something flying from `at` is: off, there, and a moment later the next one. */
+function tossed(at: Vec, { to, high }: NonNullable<Prop['toss']>, shownMs: number): Vec {
+  const share = Math.min(1, (shownMs % TOSS_EVERY_MS) / TOSS_MS);
+  const [x, y, z] = along(at, [to[0] - at[0], to[1] - at[1], to[2] - at[2]], share);
+  return [x, y + Math.sin(share * Math.PI) * high, z];
+}
+
+type Held = NonNullable<Spot['holds']>;
+type PropName = Prop['what'] | `held-${Held}`;
+
+/** How far in front of whoever holds it, how high, and how big. */
+const HELD: Record<Held, { reach: number; lift: number; size: number }> = {
+  box: { reach: 0.5, lift: 0.62, size: 1.15 },
+  sign: { reach: 0.52, lift: 0.22, size: 0.72 },
+  mat: { reach: 0.42, lift: 0.6, size: 1 },
+};
+
+const PROPS: Record<PropName, (materials: KitMaterials) => THREE.Group> = {
   sign: yottaSign,
   'held-sign': yottaSign,
   'held-box': movingBox,
+  'held-mat': yogaMat,
+  quote: wallQuote,
+  review: reviewScroll,
+  email: investorEmail,
+  printout: yottaPrintout,
+  cat: (m) => piece(catLoaf.model(0), m),
+  ticket: (m) => tickets(m, 1),
   plan: planBoard,
   prod: prodCutting,
   laptop,
   clock: dinnerClock,
   cheque: bigCheque,
   boxes: (m) => piece(boxStack.model(0), m),
-  tickets: ticketPile,
+  tickets: (m) => tickets(m, 3),
 };
 
 function piece(model: Model, materials: KitMaterials): THREE.Group {
@@ -262,10 +364,10 @@ function piece(model: Model, materials: KitMaterials): THREE.Group {
   return group;
 }
 
-/** Three requests, not quite straight. */
-function ticketPile(materials: KitMaterials): THREE.Group {
+/** A pile of `count` requests, not quite straight. */
+function tickets(materials: KitMaterials, count: number): THREE.Group {
   const group = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < count; i++) {
     const mesh = new THREE.Mesh(ticketModel('feature').body, materials.body);
     mesh.position.set(Math.sin(i * 2.3) * 0.03, i * 0.075, Math.cos(i * 1.7) * 0.02);
     mesh.rotation.y = Math.sin(i * 3.1) * 0.22;
@@ -331,6 +433,16 @@ function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: bool
       pose.nod = -0.06 + Math.sin(t * 1.7) * 0.03;
       pose.bob = Math.abs(Math.sin(t * 2)) * 0.02;
       break;
+    case 'throw':
+      // One arm up after it.
+      pose.rightHand = { x: 0.24, y: 1.02 + Math.sin(t * 3) * 0.03, z: 0.3 };
+      pose.lean = 0.14;
+      break;
+    case 'catch':
+      hands(0.86 + Math.sin(t * 5) * 0.04, 0.36, 0.26);
+      pose.nod = -0.2;
+      pose.bob = Math.abs(Math.sin(t * 5)) * 0.03;
+      break;
     case 'arms':
       hands(0.46, 0.08, 0.36);
       break;
@@ -338,8 +450,8 @@ function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: bool
   return pose;
 }
 
-/** Peach at the horizon up to lavender. */
-function eveningSky(): THREE.Texture {
+/** `colors` from the top of the sky to the horizon. */
+function skyTexture(colors: readonly string[]): THREE.Texture {
   const canvas = document.createElement('canvas');
   canvas.width = 4;
   canvas.height = 256;
@@ -347,7 +459,7 @@ function eveningSky(): THREE.Texture {
   if (ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, 256);
     [0, 0.45, 0.75, 1].forEach((stop, i) => {
-      sky.addColorStop(stop, SKY[i] ?? SKY[0]);
+      sky.addColorStop(stop, colors[i] ?? '#ffffff');
     });
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 4, 256);

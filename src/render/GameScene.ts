@@ -20,6 +20,7 @@ import { type LevelMap, type Tile, getTile } from '../sim/level';
 import { type Bot, botInput, createBot } from '../sim/bot';
 import { LEVELS, levelById, type Level } from '../sim/levels';
 import type { GameEvent } from '../sim/orders';
+import { isEndingScene } from '../sim/sceneCatalog';
 import { type Scene, sceneDone, sceneInputs, sceneState } from '../sim/scenes';
 import { type GameState, createGame } from '../sim/state';
 import { GameLoop } from './GameLoop';
@@ -210,7 +211,7 @@ export class GameScene extends Phaser.Scene {
         save: options.save,
         unlockAll: options.unlockAll,
         scene: options.scene !== null,
-        showEnding: options.scene?.id === 'ending',
+        showEnding: isEndingScene(options.scene?.id ?? ''),
         kiosk: options.kiosk,
         practiceLevelId: options.practiceLevel?.id ?? null,
       },
