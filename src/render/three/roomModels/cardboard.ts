@@ -214,7 +214,7 @@ const MARGIN = { side: 0.13, back: 0.1, front: 0.27 };
 /** The curled corner's size. */
 const CURL = 0.55;
 /** The sheet lies in full light, so its paint is well under `CRAFT.paper`: pale, but the whiteboards win. */
-const SHEET_PAPER = 0x93928d;
+const SHEET_PAPER = 0x8f8c82;
 const PLAN_INK = 0x4a4266;
 const PLAN_VIOLET = 0x6a48c8;
 
@@ -280,7 +280,8 @@ export function paperModel(room: CardboardRoom, map: { width: number; height: nu
   // The plan: this very office to scale. Its outline, the studio's front wall and its door.
   const [w, h] = [s.x1 - s.x0, s.y1 - s.y0];
   const k = Math.min((w - 0.5) / map.width, (h - 1.2) / map.height);
-  const [ox, oy] = [(s.x0 + s.x1) / 2 - ((map.width - 1) / 2) * k, s.y0 + 0.72 + 0.5 * k];
+  // Well to the back and a little right: a developer working there hides the nook, not the door or the hall.
+  const [ox, oy] = [(s.x0 + s.x1) / 2 + 0.09 - ((map.width - 1) / 2) * k, s.y0 + 0.2 + 0.5 * k];
   const at = (x: number, y: number): InkPt => m(ox + x * k, oy + y * k);
   const pen = (pts: readonly InkPt[], closed = false, color = PLAN_INK, width = 0.07) =>
     ink(b, pts, floorAt(0.004), { width, closed, color, shake: 0.006 });
@@ -304,9 +305,9 @@ export function paperModel(room: CardboardRoom, map: { width: number; height: nu
   const [b0, b1] = [at(studio.x1 - 1.2, beltY), at(hall.left + 1.6, beltY)];
   pen([b0, b1], false, PLAN_VIOLET, 0.06);
   pen([[b1[0] - 0.15, b1[1] + 0.13], b1, [b1[0] - 0.15, b1[1] - 0.13]], false, PLAN_VIOLET, 0.06);
-  // One dimension, along the back.
-  const [left, right] = [at(-0.5, -0.5), at(map.width - 0.5, -0.5)];
-  const up = left[1] + 0.33;
+  // One dimension, in front of the hall.
+  const [left, right] = [at(hall.left - 0.5, map.height), at(map.width - 0.5, map.height)];
+  const up = left[1] - 0.2;
   pen(
     [
       [left[0], up],
@@ -366,7 +367,7 @@ const CAP = 0x967453;
 const CAP_GAP = 0x4b3321;
 const FLUTE = 0xa3815f;
 /** A closed sheet on the front walls, to write on. */
-const SHEET = 0x85684d;
+const SHEET = 0x82654b;
 /** The faces: `CRAFT.kraft`, a little greyer beside the orange pipelines and red bug stations. */
 const BOARD = 0xb38d67;
 /** How deep the liners are on a cap, and about how long one wave is. */
@@ -441,19 +442,6 @@ function cutEdge(b: ModelBuilder, path: readonly Pt[], h: number): void {
 
 const TAPE = tint(CRAFT.tape, -0.22);
 
-/** How far apart the flutes show through a closed sheet. */
-const BAND = 0.125;
-
-/** The flutes pressing through a closed sheet: broad bands across it, only just there. */
-function fluted(b: ModelBuilder, run: BoardRun, h: number): void {
-  const color = tint(SHEET, -0.08);
-  for (const t of run.tiles)
-    for (let k = 0; k < 1 / BAND; k++) {
-      const x = t.x - 0.5 + (k + 0.5) * BAND;
-      ribbon(b, [m(x, t.y - 0.5), m(x, t.y + 0.5)], BAND / 2, color, floorAt(h + 0.001));
-    }
-}
-
 /** Where the flat turns to its last tile a crease runs across it, and its far corner is torn: the wave shows. */
 function worn(b: ModelBuilder, run: BoardRun, h: number): void {
   const upright = (path: readonly Pt[]) => path.length > 3 && path[1]?.[0] === path[2]?.[0];
@@ -511,10 +499,8 @@ export function boardRunModel(run: BoardRun): Model {
   layer(b, run.loops, 0.003, 0, 0.03, CRAFT.kraftDark);
   layer(b, run.loops, 0, 0.03, h - 0.03, BOARD);
   layer(b, run.loops, 0.006, h - 0.03, h, run.front ? SHEET : CAP);
-  if (run.front) {
-    fluted(b, run, h);
-    worn(b, run, h);
-  } else cutEdge(b, run.path, h);
+  if (run.front) worn(b, run, h);
+  else cutEdge(b, run.path, h);
   // Tape where two boards meet: over the corners' mitres.
   const p = run.path;
   const front = Math.max(...p.map(([, y]) => y));
