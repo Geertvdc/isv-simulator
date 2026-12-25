@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type LevelMap, conveyorAt } from '../../../sim/level';
-import { type Model, ModelBuilder, tint } from '../kit';
+import { type Model, ModelBuilder } from '../kit';
 import { STATION_HEIGHT, WALL_HEIGHT } from '../layout';
 import type { ConveyorDressing } from '../rooms/types';
 import { GROUND } from '../scenes/types';
@@ -68,15 +68,24 @@ function roundEdge(
 // ---- The revolving door ----
 
 const DEG = Math.PI / 180;
-/** The drum: its walls stand left and right, the way through is open. */
-export const DRUM = { inner: 0.44, outer: 0.51, height: 1.3 } as const;
+/** The drum: its walls stand left and right, the way through is open. Its rim stands over a player's head. */
+export const DRUM = { inner: 0.44, outer: 0.51, height: 1.6, rim: 0.18, rimOuter: 0.65 } as const;
 const FLAP_TOP = 0.72;
+const FLAP = 0xd9b98c;
 
-/** What stands still: the round floor, the two side shells, the collar open to the front, and MAX 1. */
+/** What stands still: the round floor with its turning arrow, the two side shells and the violet rim, open to the front. */
 export function drumModel(): Model {
   const b = new ModelBuilder();
-  // The dark round it turns on: the pale flaps stand out against it.
-  b.add(new THREE.CircleGeometry(0.485, 32), CRAFT.edge, { at: [0, 0.012, 0], rot: FLAT });
+  b.add(new THREE.CircleGeometry(0.485, 32), CRAFT.violet, { at: [0, 0.012, 0], rot: FLAT });
+  // Two white arrows chasing each other round, the way the flaps turn.
+  const floor = { at: [0, 0.014, 0] as [number, number, number], rot: FLAT };
+  const pen = { width: 0.065, color: FLAG.letters, shake: 0 };
+  for (const from of [-150 * DEG, 30 * DEG]) {
+    const tip = from + 125 * DEG;
+    ink(b, ring(0.34, from, tip, 12), floor, pen);
+    const point = (r: number, a: number): Pt => [Math.cos(a) * r, Math.sin(a) * r];
+    ink(b, [point(0.22, tip - 0.22), point(0.34, tip + 0.1), point(0.45, tip - 0.25)], floor, pen);
+  }
   for (const s of [0, Math.PI] as const) {
     const from = s - 44 * DEG;
     const to = s + 44 * DEG;
@@ -94,16 +103,17 @@ export function drumModel(): Model {
       rot: [0, a, 0],
     });
   }
-  // A collar round the top, wide enough to read as a drum from across the room.
-  const from = -40 * DEG;
-  const to = 220 * DEG;
+  // The rim: a thick violet collar, its cut edge on top.
+  const from = -44 * DEG;
+  const to = 224 * DEG;
+  const { inner, rimOuter, rim, height } = DRUM;
   cutout(
     b,
-    sector(DRUM.inner, 0.62, from, to),
-    { at: [0, DRUM.height, 0], rot: FLAT },
-    { thick: 0.09, edge: CRAFT.edge, color: CRAFT.kraftLight },
+    sector(inner, rimOuter, from, to),
+    { at: [0, height + rim / 2, 0], rot: FLAT },
+    { thick: rim, edge: CRAFT.violet, color: CRAFT.violet },
   );
-  roundEdge(b, DRUM.inner, 0.62, from, to, [0, DRUM.height + 0.05, 0]);
+  roundEdge(b, inner + 0.045, rimOuter - 0.045, from, to, [0, height + rim + 0.004, 0]);
   return b.build();
 }
 
@@ -133,8 +143,39 @@ export function flapsModel(): Model {
       b,
       box(w, h),
       { at, rot: [0, a, 0] },
-      { thick: 0.045, color: WHITE, back: WHITE, outline: 0.045 },
+      { thick: 0.045, color: FLAP, back: FLAP, outline: 0.055 },
     );
+    // A big arrow on both faces, pointing out.
+    for (const side of [1, -1]) {
+      const face = {
+        at: [at[0] + Math.sin(a) * 0.026 * side, at[1], at[2] + Math.cos(a) * 0.026 * side] as [
+          number,
+          number,
+          number,
+        ],
+        rot: [0, side > 0 ? a : a + Math.PI, 0] as [number, number, number],
+      };
+      const pen = { width: 0.06, shake: 0 };
+      ink(
+        b,
+        [
+          [-0.1 * side, 0],
+          [0.1 * side, 0],
+        ],
+        face,
+        pen,
+      );
+      ink(
+        b,
+        [
+          [0, 0.12],
+          [0.12 * side, 0],
+          [0, -0.12],
+        ],
+        face,
+        pen,
+      );
+    }
     corrugated(
       b,
       w,
@@ -147,7 +188,7 @@ export function flapsModel(): Model {
 }
 
 /** The flag's size, and the height of its axle over the wall it stands on. */
-export const FLAG_BOARD = { w: 0.86, h: 0.6, axle: 0.33, tilt: -0.86 } as const;
+export const FLAG_BOARD = { w: 0.86, h: 0.6, axle: 0.5, tilt: -0.86 } as const;
 
 /** The flag: IN on green, turned over BUSY on red (upside down here, so it is upright once flipped). */
 export function flagModel(): Model {
@@ -313,108 +354,102 @@ export function cloudModel(look: 0 | 1): Model {
 
 // ---- The nook ----
 
-/** The glass over the original sign. */
-export const DOME = { r: 0.74, h: 1.02, deep: 0.54 } as const;
-const PLINTH_TOP = 0.2;
-const PLINTH = 0xaaa59b;
+const PLINTH = 0x6a4cc0;
 
-/** The original garage sign on its plinth under glass, with a rope round it, in world coordinates. */
+/** The museum case over the original sign: `y` is its floor. */
+export const CASE = { w: 1.44, d: 0.66, h: 0.96, y: 0.1 } as const;
+const caseAt = ({ nook }: SprintSpans) => ({
+  x: (nook.x0 + nook.x1) / 2,
+  z: (nook.y0 + nook.y1) / 2 - 0.1,
+});
+
+/** The original garage sign in its case on a violet plinth, a rope in front, in world coordinates. */
 export function nookModel(spans: SprintSpans): Model {
-  const { x0, x1, y0, y1 } = spans.nook;
-  const x = (x0 + x1) / 2;
-  const z = (y0 + y1) / 2 - 0.05;
+  const { x, z } = caseAt(spans);
+  const { w, d, h, y } = CASE;
   const b = new ModelBuilder();
-  // One round of violet carpet on the workshop floor.
-  const r = (x1 - x0) / 2 - 0.03;
-  b.cylinder(r, r, 0.03, 0x6d4fc4, { at: [x, GROUND + 0.02, z] }, 40);
-  b.cylinder(r - 0.07, r - 0.07, 0.032, 0x5b40aa, { at: [x, GROUND + 0.021, z] }, 40);
-  // The plinth, painted white like in a museum, and its plaque.
-  const h = PLINTH_TOP - GROUND;
-  b.box(1.36, h, 0.74, PLINTH, { at: [x, GROUND + h / 2, z] }, 0.02);
-  b.box(1.46, 0.07, 0.84, tint(PLINTH, 0.12), { at: [x, PLINTH_TOP - 0.035, z] }, 0.02);
-  b.box(0.36, 0.14, 0.02, BRASS, { at: [x, PLINTH_TOP - 0.24, z + 0.38] }, 0);
-  // The sign from Mom's garage: a flap torn off a moving box.
-  const at: [number, number, number] = [x, PLINTH_TOP + 0.44, z - 0.02];
-  const rot: [number, number, number] = [-0.42, 0, 0.03];
+  // The plinth, square, with a small brass plaque.
+  const tall = y - GROUND;
+  b.box(w + 0.14, tall - 0.02, d + 0.14, PLINTH, { at: [x, GROUND + tall / 2 - 0.01, z] }, 0);
+  b.box(w + 0.06, 0.02, d + 0.06, CRAFT.ink, { at: [x, y - 0.01, z] }, 0);
+  b.box(0.4, 0.13, 0.02, BRASS, { at: [x, y - 0.26, z + d / 2 + 0.08] }, 0);
+  // The sign from Mom's garage: a flap torn off a moving box, standing up.
+  const rot: [number, number, number] = [-0.24, 0, 0.02];
+  const at: [number, number, number] = [x, y + 0.35, z + 0.2];
   cutout(
     b,
     [
-      [-0.62, -0.26],
-      [-0.3, -0.29],
-      [0.1, -0.25],
-      [0.6, -0.28],
-      [0.64, -0.05],
-      [0.59, 0.02],
-      [0.62, 0.27],
-      [0.24, 0.25],
-      [0.15, 0.29],
-      [-0.25, 0.26],
-      [-0.6, 0.28],
-      [-0.58, 0.06],
-      [-0.65, -0.02],
+      [-0.57, -0.32],
+      [-0.3, -0.35],
+      [0.1, -0.31],
+      [0.55, -0.34],
+      [0.59, -0.08],
+      [0.54, 0.02],
+      [0.57, 0.31],
+      [0.24, 0.29],
+      [0.15, 0.34],
+      [-0.25, 0.3],
+      [-0.55, 0.33],
+      [-0.53, 0.06],
+      [-0.6, -0.04],
     ],
     { at, rot },
     { thick: 0.05, color: CRAFT.kraftLight },
   );
-  const lift = new THREE.Vector3(0, -0.12, 0.03).applyEuler(new THREE.Euler(...rot));
+  const lift = new THREE.Vector3(0, -0.17, 0.03).applyEuler(new THREE.Euler(...rot));
   write(
     b,
     'YOTTA',
     { at: [at[0] + lift.x, at[1] + lift.y, at[2] + lift.z], rot },
-    { size: 0.26, weight: 0.056, stretch: 0.94 },
+    { size: 0.35, weight: 0.06, stretch: 0.66 },
   );
-  b.box(0.7, 0.24, 0.05, BRASS, { at: [x, PLINTH_TOP + 0.1, z - 0.12], rot: [-0.42, 0, 0] }, 0);
-  // Brass posts and a slack violet rope across the front.
-  const posts: Pt[] = [
-    [x - r + 0.08, z - 0.35],
-    [x - r * 0.72, z + r * 0.68],
-    [x + r * 0.72, z + r * 0.68],
-    [x + r - 0.08, z - 0.35],
-  ];
-  const TOP = GROUND + 0.62;
-  posts.forEach(([px, pz], i) => {
-    b.cylinder(0.09, 0.1, 0.04, BRASS, { at: [px, GROUND + 0.05, pz] }, 14);
-    b.cylinder(0.026, 0.026, 0.6, BRASS, { at: [px, GROUND + 0.32, pz] }, 10);
-    b.sphere(0.05, BRASS, { at: [px, TOP + 0.02, pz] });
-    const next = posts[i + 1];
-    if (!next) return;
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(px, TOP - 0.05, pz),
-      new THREE.Vector3((px + next[0]) / 2, TOP - 0.36, (pz + next[1]) / 2),
-      new THREE.Vector3(next[0], TOP - 0.05, next[1]),
-    );
-    b.add(new THREE.TubeGeometry(curve, 14, 0.032, 6), CRAFT.violet, {});
-  });
-  // The dome's rim and outline; the glass itself is `domeGeometry`.
-  const edge = ring(1, 0, Math.PI, 24).map(
-    ([cx, sy]) => new THREE.Vector3(x + cx * DOME.r, PLINTH_TOP + sy * DOME.h, z),
-  );
-  b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 28, 0.013, 5), 0xbfd6dc, {});
-  const foot = new THREE.TorusGeometry(DOME.r, 0.022, 6, 32).rotateX(Math.PI / 2);
-  b.add(foot.scale(1, 1, DOME.deep), BRASS, { at: [x, PLINTH_TOP + 0.015, z] });
-  for (const [from, to, w] of [
-    [2.2, 2.75, 0.035],
-    [2.86, 2.98, 0.03],
-  ] as const) {
-    const shine = ring(1, from, to, 10).map(
-      ([cx, sy]) =>
-        new THREE.Vector3(
-          x + cx * (DOME.r - 0.09),
-          PLINTH_TOP + sy * (DOME.h - 0.09),
-          z + 0.2 * (1 - sy) + 0.12,
-        ),
-    );
-    b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(shine), 12, w / 2, 5), 0xeaf4f6, {});
+  // The case's thin dark edges, and a glint on its front.
+  const EDGE = 0.026;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      b.box(EDGE, h, EDGE, CRAFT.ink, { at: [x + (sx * w) / 2, y + h / 2, z + (sz * d) / 2] }, 0);
+  for (const s of [-1, 1]) {
+    b.box(w + EDGE, EDGE, EDGE, CRAFT.ink, { at: [x, y + h, z + (s * d) / 2] }, 0);
+    b.box(EDGE, EDGE, d, CRAFT.ink, { at: [x + (s * w) / 2, y + h, z] }, 0);
   }
+  for (const [gx, len] of [
+    [-0.5, 0.3],
+    [-0.42, 0.16],
+  ] as const)
+    b.box(
+      0.02,
+      len,
+      0.004,
+      0xeaf4f6,
+      {
+        at: [x + gx, y + h - 0.2, z + d / 2 + 0.016],
+        rot: [0, 0, -0.6],
+      },
+      0,
+    );
+  // Two brass posts and a slack rope across the front.
+  const TOP = GROUND + 0.5;
+  const pz = z + d / 2 + 0.42;
+  for (const s of [-1, 1]) {
+    const px = x + s * 0.72;
+    b.cylinder(0.08, 0.09, 0.04, BRASS, { at: [px, GROUND + 0.05, pz] }, 14);
+    b.cylinder(0.024, 0.024, 0.48, BRASS, { at: [px, GROUND + 0.26, pz] }, 10);
+    b.sphere(0.045, BRASS, { at: [px, TOP + 0.02, pz] });
+  }
+  const curve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(x - 0.72, TOP - 0.05, pz),
+    new THREE.Vector3(x, TOP - 0.42, pz),
+    new THREE.Vector3(x + 0.72, TOP - 0.05, pz),
+  );
+  b.add(new THREE.TubeGeometry(curve, 14, 0.03, 6), CRAFT.violet, {});
   return b.build();
 }
 
-/** The glass over the sign, in world coordinates: clearer than the kit's glass, so the letters stay black. */
-export function domeGeometry(spans: SprintSpans): THREE.BufferGeometry {
-  const { x0, x1, y0, y1 } = spans.nook;
-  return new THREE.SphereGeometry(DOME.r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2)
-    .scale(1, DOME.h / DOME.r, DOME.deep)
-    .translate((x0 + x1) / 2, PLINTH_TOP, (y0 + y1) / 2 - 0.05);
+/** The case's glass, in world coordinates: clearer than the kit's glass, so the letters stay black. */
+export function caseGeometry(spans: SprintSpans): THREE.BufferGeometry {
+  const { x, z } = caseAt(spans);
+  const { w, d, h, y } = CASE;
+  return new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 }
 
 // ---- The belt ----
@@ -493,12 +528,13 @@ const FACE_LEFT: [number, number, number] = [0, -Math.PI / 2, 0];
 
 // ---- The van ----
 
-/** The slot it runs in: a strip of board on the ground with a slit in it, from where it folds up to out of the picture. */
+/** The slot it runs in: a strip of board on the ground with a slit in it, from where it folds up to where it folds down. */
 export function slotModel(plan: VanPlan): Model {
   const b = new ModelBuilder();
   const x0 = plan.start - 0.85;
-  const mid = (x0 + plan.right) / 2;
-  const w = plan.right - x0;
+  const x1 = plan.end + 0.8;
+  const mid = (x0 + x1) / 2;
+  const w = x1 - x0;
   b.box(w, 0.02, 0.17, CRAFT.kraft, { at: [mid, GROUND + 0.02, plan.z] }, 0);
   b.box(w - 0.1, 0.024, 0.05, CRAFT.ink, { at: [mid, GROUND + 0.021, plan.z] }, 0);
   return b.build();
@@ -586,39 +622,67 @@ export function vanModel(): Model {
 
 // ---- Cardboard Moppy ----
 
-/** Moppy's cardboard cousin: a round box with a face in marker and a paper mop, looking to +z. */
+/** Moppy's cardboard cousin: a flat disc with a bumper, a drawn screen face and paper brushes, looking to +z. */
 export function moppyModel(): Model {
   const b = new ModelBuilder();
-  const r = 0.36;
-  const h = 0.3;
-  b.cylinder(r, r, h, CRAFT.kraft, { at: [0, h / 2 + 0.04, 0] }, 28);
-  b.cylinder(r + 0.025, r + 0.025, 0.09, CRAFT.kraftLight, { at: [0, h + 0.03, 0] }, 28);
-  const lid = { at: [0, h + 0.078, 0] as [number, number, number], rot: FLAT };
-  ink(b, ring(r - 0.03, 0, Math.PI * 2, 28), lid, { width: 0.03 });
-  // The face is on the lid's front half, where the camera looks.
-  for (const s of [-1, 1]) ink(b, arc(s * 0.13, 0.02, 0.012), lid, { width: 0.085, shake: 0 });
-  ink(b, arc(0, -0.07, 0.13, 0.1, Math.PI * 1.1, Math.PI * 1.9), lid, { width: 0.04, shake: 0 });
-  for (let i = 0; i < 7; i++)
-    b.box(0.07, 0.03, 0.2, WHITE, { at: [-0.27 + i * 0.09, 0.02, r + 0.03] }, 0);
+  const r = 0.425;
+  b.cylinder(r, r, 0.19, CRAFT.kraft, { at: [0, 0.125, 0] }, 32);
+  b.cylinder(r + 0.015, r + 0.015, 0.1, CRAFT.ink, { at: [0, 0.11, 0] }, 32);
+  const lid = { at: [0, 0.221, 0] as [number, number, number], rot: FLAT };
+  b.add(new THREE.CircleGeometry(r - 0.012, 32), CRAFT.kraftLight, lid);
+  // A button at the back of the lid, and its screen face across the front half, leaning to the camera.
+  ink(b, arc(0, 0.27, 0.03), lid, { width: 0.07, color: CRAFT.violet, shake: 0 });
+  const rot: [number, number, number] = [-1.05, 0, 0];
+  const at: [number, number, number] = [0, 0.27, 0.13];
+  cutout(b, box(0.6, 0.36), { at, rot }, { thick: 0.05, color: CRAFT.ink, edge: CRAFT.kraftDark });
+  const n = new THREE.Vector3(0, 0, 0.029).applyEuler(new THREE.Euler(...rot));
+  const on = { at: [n.x, at[1] + n.y, at[2] + n.z] as [number, number, number], rot };
+  const light = { color: FLAG.letters, shake: 0 };
+  for (const s of [-1, 1])
+    ink(
+      b,
+      [
+        [s * 0.14, 0.02],
+        [s * 0.14, 0.08],
+      ],
+      on,
+      { width: 0.085, ...light },
+    );
+  ink(b, arc(0, -0.03, 0.09, 0.07, Math.PI * 1.05, Math.PI * 1.95), on, { width: 0.04, ...light });
+  // A paper brush at each front corner.
+  for (const s of [-1, 1])
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.2;
+      ink(
+        b,
+        [
+          [0, 0],
+          [Math.cos(a) * 0.15, Math.sin(a) * 0.15],
+        ],
+        { at: [s * 0.37, 0.03, 0.3], rot: FLAT },
+        { width: 0.035, color: WHITE, shake: 0 },
+      );
+    }
   return b.build();
 }
 
-/** The string it is pulled on, round a peg at each end. */
+/** The string it is pulled on, round a peg at each end of its lane. */
 export function moppyStringModel(spans: SprintSpans): Model {
   const { x0, x1, z } = moppyTrack(spans);
   const b = new ModelBuilder();
-  const y = GROUND + 0.3;
-  for (const x of [x0 - 0.52, x1 + 0.52]) {
-    b.cylinder(0.05, 0.06, 0.42, LATH, { at: [x, GROUND + 0.21, z] }, 8);
-    b.cylinder(0.1, 0.1, 0.05, CRAFT.kraftLight, { at: [x, y, z] }, 14);
+  const y = GROUND + 0.12;
+  const out = 0.52;
+  for (const x of [x0 - out, x1 + out]) {
+    b.cylinder(0.035, 0.045, 0.24, LATH, { at: [x, GROUND + 0.12, z] }, 8);
+    b.cylinder(0.07, 0.07, 0.04, CRAFT.kraftLight, { at: [x, y, z] }, 14);
   }
-  b.box(x1 - x0 + 1.04, 0.022, 0.022, STRING, { at: [(x0 + x1) / 2, y, z] }, 0);
+  b.box(x1 - x0 + out * 2, 0.022, 0.022, STRING, { at: [(x0 + x1) / 2, y, z] }, 0);
   return b.build();
 }
 
 /** Where the flag stands: on the wall right of the door; and MAX 1 on that wall's face to the hallway. */
 export function flagSpot(spans: SprintSpans): { x: number; y: number; z: number } {
-  return { x: spans.door.x + 1.2, y: WALL_HEIGHT, z: spans.door.y };
+  return { x: spans.door.x + 1.23, y: WALL_HEIGHT, z: spans.door.y };
 }
 export function maxOneSpot(spans: SprintSpans): { x: number; y: number; z: number } {
   return { x: spans.door.x + 1.02, y: 0.58, z: spans.door.y + 0.535 };

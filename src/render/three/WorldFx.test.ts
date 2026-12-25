@@ -14,7 +14,14 @@ import {
   dayLight,
   sceneOf,
 } from './atmosphere';
-import { HACKATHON, MONOREPO, SYNERGY, THE_ATRIUM, THE_REORG } from '../../sim/levels';
+import {
+  DESIGN_SPRINT,
+  HACKATHON,
+  MONOREPO,
+  SYNERGY,
+  THE_ATRIUM,
+  THE_REORG,
+} from '../../sim/levels';
 import { createGame } from '../../sim/state';
 import { HALL } from './bonfire/levels';
 import {
@@ -342,6 +349,18 @@ describe('the day passing (the-reorg)', () => {
     fx.sync(state, 0);
     expect(sky.intensity).toBeCloseTo(atmosphere.lowSky ?? 0);
     expect(pair().high).toBeCloseTo(atmosphere.sky.intensity);
+  });
+
+  it('sets 5-2’s sun by the round’s clock, without a reorg', () => {
+    const film = atmosphereFor('design-sprint');
+    const { fx, sun, state } = lit(DESIGN_SPRINT, film);
+    const afternoon = sun.position.clone();
+    fx.sync(state, 0);
+    expect(sun.position.distanceTo(afternoon)).toBeLessThan(1e-9);
+    state.tick = state.settings.durationTicks;
+    fx.sync(state, 0);
+    expect(sun.position.y).toBeLessThan(afternoon.y - 1);
+    expect(sun.color.getHex()).toBe(film.day?.phases[1]?.sun.color);
   });
 
   it('leaves every other level’s sun where it was', () => {

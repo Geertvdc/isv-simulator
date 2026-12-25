@@ -21,8 +21,8 @@ import {
   beamSpots,
   dropSheets,
   blinkOn,
-  dayClock,
   dayLight,
+  dayMoment,
   glintSpots,
   moteSeeds,
   mullionShade,
@@ -490,13 +490,13 @@ export class WorldFx {
 
   /**
    * Moves the sun and fill to the round's moment of the day (see
-   * `dayClock`): from the sim's tick, so a still is the same every time.
+   * `dayMoment`): from the sim's tick, so a still is the same every time.
    * Only when the moment changes: a few numbers, the shadow map follows on its own.
    */
   private passDay(state: GameState): void {
     const day = this.day;
     if (!day) return;
-    const clock = dayClock(state, day.atmosphere.day?.byStep);
+    const clock = dayMoment(day.atmosphere.day, state);
     const key = `${clock.from}:${clock.to}:${clock.t.toFixed(4)}`;
     if (key === day.last) return;
     day.last = key;

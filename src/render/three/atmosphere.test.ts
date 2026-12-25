@@ -28,6 +28,7 @@ import seedRoundDraft from '../../../maps/level-04-seed-round.txt?raw';
 import demoDayDraft from '../../../maps/level-05-demo-day.txt?raw';
 import onCallDraft from '../../../maps/level-06-on-call.txt?raw';
 import middleManagementDraft from '../../../maps/level-07-middle-management.txt?raw';
+import { createGame } from '../../sim/state';
 import { LEVEL_LOOKS } from '../mapLook';
 import { atriumPlan } from './atrium/plan';
 import { HALL, hallSpans } from './bonfire/levels';
@@ -50,6 +51,7 @@ import {
   cssRgba,
   dayClock,
   dayLight,
+  dayMoment,
   floodPlacements,
   fogRange,
   glintSpots,
@@ -326,7 +328,7 @@ describe('the stage wash and the side lights', () => {
         expect(washPlacement(other, SHIPPED), id).toBeNull();
       expect(sideLightSpots(other, SHIPPED), id).toEqual([]);
       // The hackathon's dark hall softens its corners.
-      if (id !== 'hackathon') expect(other.occlusion, id).toBeUndefined();
+      if (id !== 'hackathon' && id !== 'design-sprint') expect(other.occlusion, id).toBeUndefined();
     }
     expect(washPlacement(DEFAULT_ATMOSPHERE, SHIPPED)).toBeNull();
     expect(DEFAULT_ATMOSPHERE.occlusion).toBeUndefined();
@@ -1541,9 +1543,9 @@ describe('summer, all day (the-reorg)', () => {
     expect(atmosphereFor(LEVEL_LOOKS[THE_REORG.id]?.scene)).toBe(ATMOSPHERES['the-reorg']);
     for (const [id, other] of Object.entries(ATMOSPHERES))
       if (id !== 'the-reorg') expect(other, id).not.toBe(a);
-    // Only this level's day passes, and 5-4's night: every other preset keeps its own sun.
+    // Only this level's day passes, 5-4's night and 5-2's sunset: every other preset keeps its own sun.
     for (const [id, other] of Object.entries(ATMOSPHERES)) {
-      if (id === 'the-reorg' || id === 'hackathon') continue;
+      if (['the-reorg', 'hackathon', 'design-sprint'].includes(id)) continue;
       expect(other.day, id).toBeUndefined();
       const light = dayLight(other, { from: 1, to: 2, t: 0.5 });
       expect(light.sun.color, id).toBe(other.sun.color);
@@ -1962,10 +1964,53 @@ describe('the film set (design-sprint)', () => {
       expect(a[key], key).toBeUndefined();
   });
 
+  it('holds the afternoon past halfway, then sets by the round’s clock, with no reorg', () => {
+    const state = createGame(DESIGN_SPRINT, 1, [1]);
+    const at = (share: number) =>
+      dayMoment(a.day, { ...state, tick: DESIGN_SPRINT.durationTicks * share });
+    expect(at(0).t).toBe(0);
+    expect(at(0.54).t).toBe(0);
+    expect(at(0.7).t).toBeGreaterThan(0);
+    expect(at(0.7).t).toBeLessThan(1);
+    expect(at(0.91).t).toBe(1);
+    expect(at(1).t).toBe(1);
+    // The afternoon is the preset's own light.
+    const noon = dayLight(a, at(0));
+    expect(noon.sun).toEqual({
+      color: a.sun.color,
+      intensity: a.sun.intensity,
+      from: a.sun.from,
+    });
+    expect(noon.fill).toEqual(a.fill);
+    expect(noon.sky).toBe(a.sky.intensity);
+    // The sunset: orange, about 8° lower, a more violet fill.
+    const dusk = dayLight(a, at(1));
+    const up = (from: { x: number; y: number; height: number }) =>
+      Math.atan2(from.height, Math.hypot(from.x, from.y)) * (180 / Math.PI);
+    expect(up(noon.sun.from) - up(dusk.sun.from)).toBeCloseTo(8, 0);
+    expect(dusk.sun.color).toBe(0xffa75e);
+    const [r, g, b] = rgb(dusk.fill.color);
+    expect(b).toBeGreaterThan(r);
+    expect(r).toBeGreaterThan(g);
+  });
+
+  it('leaves the other levels’ days to their reorgs', () => {
+    for (const [id, other] of Object.entries(ATMOSPHERES))
+      if (other !== a) expect(other.day?.byClock, id).toBeUndefined();
+  });
+
   it('lays a warm pool on the nook and a clean one over the keyboard islands', () => {
     const pools = floodPlacements(a, map);
     const at = (part: string) => pools.find((p) => p.flood.part === part);
-    expect(pools).toHaveLength(2);
+    expect(pools).toHaveLength(3);
+    // And one on the inbox, on every quality, over both its tiles.
+    const inbox = at('inbox');
+    for (let y = 0; y < map.height; y++)
+      for (let x = 0; x < map.width; x++)
+        if (getTile(map, x, y) === 'inbox')
+          expect(Math.hypot(x - (inbox?.target.x ?? 99), y - (inbox?.target.z ?? 99))).toBeLessThan(
+            inbox?.flood.radius ?? 0,
+          );
     const nook = sprintSpans(map)?.nook;
     const sign = at('nook');
     expect(sign?.target.x).toBeCloseTo(((nook?.x0 ?? 0) + (nook?.x1 ?? 0)) / 2);

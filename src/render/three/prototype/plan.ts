@@ -75,8 +75,8 @@ export interface SunPlan {
 
 export function sunPlan(spans: SprintSpans): SunPlan {
   const z = spans.hall.back - 4.95;
-  const from = { x: spans.hall.left + 5.1, y: 0.76, z };
-  const to = { x: spans.hall.right - 0.1, y: -0.02, z };
+  const from = { x: spans.hall.left + 5.7, y: 0.76, z };
+  const to = { x: spans.hall.right - 0.1, y: 0.33, z };
   // Highest at the start, so the circle's middle is straight under it.
   const dx = to.x - from.x;
   const drop = from.y - to.y;
@@ -99,6 +99,14 @@ export function sunAt(plan: SunPlan, progress: number): At & { lean: number } {
     z: plan.from.z,
     lean: -a,
   };
+}
+
+/** When the evening's roll of paper starts to come down, and when it hangs all the way (parts of the round). */
+export const SUNSET = { from: 0.55, to: 0.9 } as const;
+
+/** How far the sunset is at `progress` (`roundProgress`): 0 by day, 1 when the second roll is all the way down; eased. */
+export function sunsetAt(progress: number): number {
+  return smooth(clamp01((progress - SUNSET.from) / (SUNSET.to - SUNSET.from)));
 }
 
 /** The sun gets sleepy for the last stretch. */
@@ -126,18 +134,20 @@ export function cloudsAt(spans: SprintSpans, t: number): [number, number] {
 
 // ---- The van ----
 
-/** Seconds the van takes to run off, and the next one to fold up out of the slot and roll in. */
-const VAN_OFF = 1.1;
+/** Seconds the van takes to run off and fold down into the slot, and the next one to fold up out of the slot and roll in. */
+const VAN_OFF = 0.7;
+const VAN_DOWN = 0.3;
 const VAN_UP = 0.4;
 const VAN_IN = 0.9;
-const VAN_SECONDS = VAN_OFF + VAN_UP + VAN_IN;
+const VAN_SECONDS = VAN_OFF + VAN_DOWN + VAN_UP + VAN_IN;
 export const VAN_TICKS = Math.round(VAN_SECONDS * TICKS_PER_SECOND);
 
 export interface VanPlan {
-  /** Where it waits at the hatch, where the next one folds up, and how far right it is out of the picture. */
+  /** Where it waits at the hatch, where the next one folds up. */
   rest: number;
   start: number;
-  right: number;
+  /** Where it folds down again: the end of its slot, clear of the timer. */
+  end: number;
   z: number;
 }
 
@@ -147,7 +157,7 @@ export function vanPlan(map: LevelMap, spans: SprintSpans): VanPlan {
   return {
     rest: mean,
     start: spans.hall.left + 0.7,
-    right: map.width + 3.5,
+    end: spans.hall.right - 1.35,
     z: map.height - 0.5 + 0.55,
   };
 }
@@ -161,7 +171,7 @@ export interface VanPose {
   up: number;
 }
 
-/** The van `ticks` after a ticket shipped: off to the right, then a new one folds up on the left and rolls in. */
+/** The van `ticks` after a ticket shipped: off to the right and down, then a new one folds up on the left and rolls in. */
 export function vanAt(plan: VanPlan, ticks: number): VanPose {
   const t = ticks / TICKS_PER_SECOND;
   if (!(t >= 0 && t < VAN_SECONDS)) return { x: plan.rest, lean: 0, hop: 0, up: 1 };
@@ -172,11 +182,12 @@ export function vanAt(plan: VanPlan, ticks: number): VanPose {
   });
   if (t < VAN_OFF) {
     const f = t / VAN_OFF;
-    return { x: plan.rest + (plan.right - plan.rest) * f * f, up: 1, ...rock(Math.min(1, f * 5)) };
+    return { x: plan.rest + (plan.end - plan.rest) * f * f, up: 1, ...rock(Math.min(1, f * 5)) };
   }
-  if (t < VAN_OFF + VAN_UP)
-    return { x: plan.start, lean: 0, hop: 0, up: smooth((t - VAN_OFF) / VAN_UP) };
-  const f = (t - VAN_OFF - VAN_UP) / VAN_IN;
+  const gone = VAN_OFF + VAN_DOWN;
+  if (t < gone) return { x: plan.end, lean: 0, hop: 0, up: 1 - smooth((t - VAN_OFF) / VAN_DOWN) };
+  if (t < gone + VAN_UP) return { x: plan.start, lean: 0, hop: 0, up: smooth((t - gone) / VAN_UP) };
+  const f = (t - gone - VAN_UP) / VAN_IN;
   return {
     x: plan.start + (plan.rest - plan.start) * smooth(f),
     up: 1,
@@ -186,20 +197,17 @@ export function vanAt(plan: VanPlan, ticks: number): VanPose {
 
 // ---- Cardboard Moppy ----
 
-/** Moppy's string, on the ground in front of the hallway, between the two strips of cardboard grass. */
+/** Moppy's lane, on the paper in front of the hallway. */
 export function moppyTrack(spans: SprintSpans): { x0: number; x1: number; z: number } {
   const { x, y } = spans.door;
-  return { x0: x + 1.95, x1: x + 3, z: y + 4.95 };
+  return { x0: x + 3.4, x1: x + 4.75, z: y + 5.0 };
 }
 
-/** Cardboard Moppy at `t` seconds, pulled to and fro. */
-export function moppyAt(spans: SprintSpans, t: number): { x: number; wag: number } {
+/** Cardboard Moppy at `t` seconds, pulled to and fro: `way` is -1 to 1 (left, right), 0 as it turns round. */
+export function moppyAt(spans: SprintSpans, t: number): { x: number; way: number } {
   const { x0, x1 } = moppyTrack(spans);
   const p = t / 14 + 0.3;
-  return {
-    x: x0 + (x1 - x0) * toAndFro(p),
-    wag: Math.sin(t * 5) * 0.08 * Math.abs(Math.sin(p * Math.PI * 2)),
-  };
+  return { x: x0 + (x1 - x0) * toAndFro(p), way: Math.sin(p * Math.PI * 2) };
 }
 
 // ---- Everything together ----
