@@ -216,7 +216,7 @@ describe('seedRoundScene', () => {
       }
     });
 
-    it(`keeps GIGACORP clear of the mute button (${name})`, () => {
+    it(`keeps MONOLITH clear of the mute button (${name})`, () => {
       const corp = scene.pieces.find(
         (p) => p.row === 'far' && p.piece.size[0] === 2.4 && p.piece.size[1] === 2.4,
       );
@@ -239,6 +239,23 @@ describe('seedRoundScene', () => {
       const [x0, , , y1] = HUD_RECTS.mute ?? [0, 0, 0, 0];
       for (const s of shown) expect(s.x < x0 || s.y > y1).toBe(true);
       for (const s of shown) expect(s.x).toBeGreaterThan(1150);
+    });
+
+    it(`lights every letter of MONOLITH (${name})`, () => {
+      const corp = scene.pieces.find(
+        (p) => p.row === 'far' && p.piece.size[0] === 2.4 && p.piece.size[1] === 2.4,
+      );
+      const pos = corp?.piece.model(0).glow?.getAttribute('position');
+      if (!pos) throw new Error('no lit corporate tower');
+      const { px, right } = rooftop.corpLogo;
+      const left = right - rooftop.textWidth('MONOLITH') * px;
+      const lit = new Set<number>();
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.abs(pos.getY(i) - 0.45) > px * 2.6 || pos.getZ(i) < 0.05) continue;
+        const letter = Math.floor((pos.getX(i) - left + px / 2) / (px * 4));
+        if (letter >= 0) lit.add(letter);
+      }
+      expect(lit.size).toBe('MONOLITH'.length);
     });
 
     it(`lights its small emitters hot, and only those (${name})`, () => {

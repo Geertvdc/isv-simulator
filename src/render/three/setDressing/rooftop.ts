@@ -90,8 +90,11 @@ const FONT: Readonly<Record<string, string>> = {
   E: '111100110100111',
   F: '111100110100100',
   G: '011100101101011',
+  H: '101101111101101',
   I: '111010010010111',
   L: '100100100100111',
+  M: '101111111101101',
+  N: '110101101101101',
   O: '111101101101111',
   P: '110101110100100',
   R: '110101110101101',
@@ -872,15 +875,17 @@ export const airHandler = looks([1.5, 0.8], 1, (b) => {
   b.box(0.4, 0.06, 0.06, 0xe8c040, { at: [-0.4, 0.5, 0.39] }, 0);
 });
 
+/** MONOLITH's white, as on its tower across the river later on. */
+const MONO_LOGO = 0xf4f8ff;
+
 /**
- * The corporate tower on the skyline, where the game ends up: dark blue
- * curtain wall with fins, a lit crown and lit floors, and its big glowing
- * logo `logoY` up its front. `w` × `d`, `h` high.
+ * MONOLITH's tower on the skyline, where the game ends up: black glass
+ * with fins, a lit crown and lit floors, and its big white logo `logoY` up its front. `w` × `d`, `h` high.
  */
 export function corporateTower(w: number, d: number, h: number, logoY: number): SetPiece {
   return once(`corp:${w}:${d}:${h}:${logoY}`, () =>
     looks([w, d], 1, (b) => {
-      const glass = 0x2e3c56;
+      const glass = 0x181b24;
       b.box(w, h, d, glass, { at: [0, h / 2, -d / 2] }, 0);
       windowGrid(
         b,
@@ -900,35 +905,28 @@ export function corporateTower(w: number, d: number, h: number, logoY: number): 
       glowBox(b, w + 0.02, 0.06, d + 0.02, 0x9ec8ff, [0, h - 0.1, -d / 2]);
       b.box(w * 0.7, 0.3, d * 0.7, glass, { at: [0, h + 0.15, -d / 2] }, 0);
       b.cylinder(0.02, 0.04, 1.2, GALV, { at: [0, h + 0.9, -d / 2] }, 6);
-      // The logo: the name in lit letters on a dark panel, the mark just left of it.
+      // The logo: the name in lit letters on a dark panel, its mark, a tall slab, just left of it.
       const { px, right } = corpLogo;
-      const tw = textWidth('GIGACORP') * px;
+      const tw = textWidth('MONOLITH') * px;
       const tx = right - tw / 2;
-      const ringX = right - tw - 0.17;
+      const markX = right - tw - 0.17;
       b.box(
         tw + 0.5,
         px * 5 + 0.14,
         0.04,
-        0x1a2234,
+        0x0c0e14,
         { at: [right - (tw + 0.3) / 2, logoY, 0.04] },
         0,
       );
-      letters(b, 'GIGACORP', tx, logoY, 0.065, px, 0x8ad8ff, true);
-      b.add(
-        new THREE.TorusGeometry(px * 2.2, px * 0.6, 8, 20),
-        0x8ad8ff,
-        {
-          at: [ringX, logoY, 0.07],
-        },
-        'glow',
-      );
+      letters(b, 'MONOLITH', tx, logoY, 0.065, px, MONO_LOGO, true);
+      glowBox(b, px * 2, px * 7, 0.02, MONO_LOGO, [markX, logoY, 0.07]);
     }),
   );
 }
 
 /**
  * The corporate tower's logo: its pixel size, and where its right end is
- * (from the tower's middle); the GIGACORP mark runs left from there.
+ * (from the tower's middle); the MONOLITH mark runs left from there.
  */
 export const corpLogo = { px: 0.042, right: 0.75 } as const;
 

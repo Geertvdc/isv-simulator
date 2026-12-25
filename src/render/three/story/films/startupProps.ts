@@ -152,7 +152,7 @@ export function skyline(): THREE.Group {
       at(23.09, 5.45, 0.16, 0.16, '#ff4a3a');
       block(27.2, 5.2, 2.5, '#0c0f26', 77);
       at(27.2, 4.45, 2.5, 0.62, '#0c0f26');
-      ctx.fillStyle = '#ff6a5a';
+      ctx.fillStyle = '#f4f8ff';
       ctx.font = `bold ${0.42 * u}px ${SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

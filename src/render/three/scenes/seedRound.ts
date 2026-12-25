@@ -354,11 +354,11 @@ export function seedRoundScene(map: LevelMap): Scene {
   // the crane in front of its tower so its jib is in frame.
   // The crane stands in the street canyon just right of the core, low enough that its cab, the
   // jib, the counter-jib, the hook and its lights all sit in the top of the frame; the tower it's
-  // building behind it, the corporate tower past its jib with GIGACORP clear of the mute button.
+  // building behind it, the corporate tower past its jib with MONOLITH clear of the mute button.
   const craneZ = zc + 0.45;
   const craneX = Math.max(coreR + 0.75, xAt(CRANE_LEFT, craneZ, CRANE.mast));
   const towerX = craneX + CRANE.jib * 0.5;
-  // GIGACORP's right end lands just left of the mute button.
+  // MONOLITH's right end lands just left of the mute button.
   const corpX = xAt(CORP.logoRight, zc - 0.1, CORP.logoY) - corpLogo.right;
   put(towerUnderConstruction(2.2, 2.0, TOWER_H), towerX, zc - 0.1, 0, 0, 'far');
   put(towerCrane(CRANE.mast, CRANE.jib), craneX, craneZ, 0, 0, 'far');
@@ -433,7 +433,7 @@ export function seedRoundScene(map: LevelMap): Scene {
   put(mushroomVent, dx0 + 0.2, B - 0.5, 0);
   put(mushroomVent, roofR - 0.75, B - 0.7, 0);
   // The antenna mast at the back corner: its red light and the startup's flag.
-  // Short enough that its top and red light stay under GIGACORP on the skyline.
+  // Short enough that its top and red light stay under MONOLITH on the skyline.
   const mastH = 1.25;
   const mx = roofR - 0.65;
   const mz = roofB + 0.75;
