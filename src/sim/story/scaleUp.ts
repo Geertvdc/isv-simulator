@@ -78,4 +78,32 @@ export const SCALE_UP_STORY: ChapterStory = {
       ],
     ],
   },
+  'hot-desking': {
+    page: [
+      [{ kind: 'caption', spot: 'top-left', text: 'Friday. Nobody has a desk.' }],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'left', text: 'Just book one in the app!' },
+        { kind: 'caption', spot: 'bottom-right', text: 'The app is down.', late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'bottom-left', text: 'Three floors. The stairs are closed.' },
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'Going up?', late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'bottom-left', text: 'There are two managers now.' },
+        { kind: 'bubble', spot: 'top-left', tail: 'left', text: 'Two quick updates?', late: true },
+      ],
+    ],
+    ending: [
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: 'We need a\nbigger building.',
+        },
+        { kind: 'caption', spot: 'bottom-right', text: 'Next: the whole tower.', late: true },
+      ],
+    ],
+  },
 };

@@ -1,4 +1,5 @@
 import type { ChapterFilms } from '../types';
+import { HOT_DESKING_FILM } from './hotDesking';
 import { HYPERGROWTH_FILM } from './hypergrowth';
 import { MIDDLE_MANAGEMENT_FILM } from './middleManagement';
 
@@ -6,4 +7,5 @@ import { MIDDLE_MANAGEMENT_FILM } from './middleManagement';
 export const SCALE_UP_FILMS: ChapterFilms = {
   'middle-management': MIDDLE_MANAGEMENT_FILM,
   hypergrowth: HYPERGROWTH_FILM,
+  'hot-desking': HOT_DESKING_FILM,
 };
