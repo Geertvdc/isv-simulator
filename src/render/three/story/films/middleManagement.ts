@@ -39,18 +39,18 @@ export const MIDDLE_MANAGEMENT_FILM: LevelFilm = {
     },
     // The condition has a face.
     {
-      eye: [6.5, 1.3, 6.3],
-      target: [6.5, 1.16, 0],
-      fov: 35,
+      eye: [6.9, 2.0, 6.6],
+      target: [6.9, 1.12, 1.6],
+      fov: 34,
       aspect: 1.59,
       key: 1.3,
       founders: [
-        { at: [7.15, 0, 1.9], yaw: -0.6, pose: 'carry', holds: BOX },
-        { at: [8.15, 0, 1.7], yaw: -0.6, pose: 'arms' },
-        { at: [6.12, 0, 0.95], yaw: -0.2, pose: 'think' },
-        { at: [7.75, 0, 0.95], yaw: -0.5, pose: 'arms' },
+        { at: [7.55, 0, 1.8], yaw: -0.6, pose: 'carry', holds: BOX },
+        { at: [8.5, 0, 1.6], yaw: -0.6, pose: 'arms' },
+        { at: [8.95, 0, 1.75], yaw: -0.5, pose: 'think' },
+        { at: [8.2, 0, 1.0], yaw: -0.5, pose: 'arms' },
       ],
-      others: [{ who: createDerek, at: [5.25, 0, 2.2], yaw: 0.3, pose: 'wave' }],
+      others: [{ who: createDerek, at: [5.35, 0, 1.75], yaw: 0.3, pose: 'wave' }],
     },
     // His office, and theirs.
     {
@@ -92,22 +92,22 @@ export const MIDDLE_MANAGEMENT_FILM: LevelFilm = {
   ending: [
     // Up and to the right.
     {
-      eye: [17.75, 1.3, 9.0],
-      target: [17.75, 1.05, 2.5],
-      fov: 33,
+      eye: [17.9, 1.3, 9.0],
+      target: [17.9, 1.1, 2.5],
+      fov: 36,
       aspect: 1.9226,
       key: 1.4,
       founders: [
-        { at: [18.9, 0, 3.4], yaw: -0.4, pose: 'cheer' },
-        { at: [20.1, 0, 2.9], yaw: -0.5, pose: 'think' },
-        { at: [20.25, 0, 3.8], yaw: -0.6, pose: 'arms' },
-        { at: [19.8, 0, 2.0], yaw: -0.4, pose: 'arms' },
+        { at: [19.0, 0, 3.4], yaw: -0.4, pose: 'cheer' },
+        { at: [20.15, 0, 3.0], yaw: -0.5, pose: 'think' },
+        { at: [20.45, 0, 3.9], yaw: -0.6, pose: 'arms' },
+        { at: [20.05, 0, 1.9], yaw: -0.4, pose: 'arms' },
       ],
       others: [
         { who: createDerek, at: [16.4, 0, 3.7], yaw: 0.35, pose: 'offer' },
         { who: createRev, at: [15.42, 0, 2.8], yaw: 0.3, pose: question },
       ],
-      props: [{ what: hiringPlan, at: [17.65, 0, 3.0], yaw: 0.02 }],
+      props: [{ what: hiringPlan, at: [17.45, 0, 3.0], yaw: 0.02 }],
     },
   ],
 };
