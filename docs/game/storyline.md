@@ -223,7 +223,7 @@ _New: meetings._ YOTTA has an HQ, a board, a brand book and a calendar. Shipping
 - **Outside:** the executive reception (welcome screen, walnut desk, MONOLITH's suits and guard, identical coats, umbrellas and briefcases, covered catering trolleys, speed gates, the facilitator at her flip chart), setback roofs with condensers and a BMU track, the city below, MONOLITH's black tower across the river with its helicopter, MONOLITH's black convoy in the drop-off far below, the tower's façade with a YOTTA × MONOLITH banner and the window cleaners' gondola.
 - **Running gags:** YOTTA and MONOLITH logos side by side on the welcome screen (and on the banner); Prod as the workshop's "PARKING LOT", sticky notes on its leaves; Segfault asleep on the flip chart; the plan rewritten as a synergy matrix ("THE PLAN V2"); Mom's portrait and her seat on the board plaque, and her name card on the boardroom table.
 - **Level design hooks:** the folding room is the level; there is always one open route.
-- **How it ends:** the consultants say YOTTA needs a reorg.
+- **How it ends:** two identical consultants show their only slide, BEFORE: YOTTA, AFTER: YOTTA. YOTTA needs a reorg. That was $400,000.
 
 ### 4-3 The Reorg (`the-reorg`)
 
