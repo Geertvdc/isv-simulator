@@ -12,6 +12,7 @@ import { withoutReorgTiles } from '../../sim/reorgs';
 import { ATRIUM_FLOOR_Y } from './atrium/levels';
 import { atriumPlan } from './atrium/plan';
 import { HALL, hallSpans } from './bonfire/levels';
+import { sprintSpans } from './prototype/levels';
 import { TOWERS_GROUND_Y, towerSpans } from './towers/levels';
 import { type CameraPose, VIEW3D_PITCH, type Vec3, gridToWorld, projectPoint } from '../projection';
 
@@ -519,10 +520,12 @@ export interface Atmosphere {
  * campus ground for the rest, whose floods hang under the play floor and
  * never light it. In a hall round a fire pit the parts are the pit (`fire`)
  * and the rooms left and right of the hall (`fort`, `server`), and the merge
- * station (`merge`), `height` over the play floor.
+ * station (`merge`), `height` over the play floor. On a map with a revolving
+ * door (`sprintSpans`): the `nook` between the studio and the hall, and the
+ * middle of the keyboard `islands`.
  */
 export interface Flood {
-  part: TowerPart | HallPart;
+  part: TowerPart | HallPart | SprintPart;
   color: number;
   intensity: number;
   radius: number;
@@ -547,6 +550,8 @@ export interface Flood {
 /** The parts of a map with two towers, and of a hall round a fire pit (`Flood.part`). */
 type TowerPart = 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
 type HallPart = 'fire' | 'fort' | 'server' | 'merge';
+/** The parts of the Design Sprint's set (`Flood.part`). */
+type SprintPart = 'nook' | 'islands';
 
 /**
  * Where an accent light hangs: over the inbox tiles, pulled `out` toward the
@@ -1765,6 +1770,57 @@ const CAMPOUT_NIGHT: Atmosphere = {
   ],
 };
 
+/**
+ * A bright workshop afternoon on a film set (`design-sprint`): one warm key,
+ * as if from a big film lamp standing behind the studio on the left, with
+ * crisp shadows that show how thick the cardboard is, and a pale, nearly
+ * neutral fill. No fog, motes or leaves: the paper sky behind the hall stays
+ * an even, clear blue. Two quiet pools, kept on `low`: a warm one on the
+ * original sign in the nook and a clean one over the keyboard islands. The
+ * level has no reorgs, so no `day`: the paper sun does the setting.
+ */
+const FILM_SET: Atmosphere = {
+  sun: {
+    color: 0xffecd4,
+    intensity: 3.6,
+    // About 42° up, from the left and behind: hypot(11, 7) × tan 42° ≈ 11.7. Far
+    // enough out that the studio's walls stay inside the shadow camera.
+    from: { x: -11, y: -7, height: 11.7, perMapSize: false },
+    reach: 0.8,
+    softness: 2,
+  },
+  sky: { sky: 0xeceef4, ground: 0xb8aca4, intensity: 1 },
+  fill: { color: 0xe6eaf4, intensity: 1.05 },
+  environment: 0.16,
+  // Past the paper's edge: the dim workshop.
+  backdrop: { inner: 0x7c7880, outer: 0x4c4852 },
+  vignette: {
+    color: 0x2c2638,
+    opacity: 0.35,
+    inner: 0.7,
+    contrast: 1.04,
+    exposure: 1.15,
+  },
+  floods: [
+    {
+      part: 'nook',
+      color: 0xffcf96,
+      intensity: 1.4,
+      radius: 1.3,
+      height: 6,
+      from: { x: 0, y: 2.5 },
+    },
+    {
+      part: 'islands',
+      color: 0xfff6ea,
+      intensity: 0.7,
+      radius: 3.4,
+      height: 8,
+      from: { x: 0, y: 4 },
+    },
+  ],
+};
+
 /** Presets per `MapLook.scene` id. */
 export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   garage: GOLDEN_HOUR,
@@ -1780,6 +1836,7 @@ export const ATMOSPHERES: Readonly<Record<string, Atmosphere>> = {
   synergy: SUMMER_AFTERNOON,
   'the-reorg': SUMMER_DAY,
   'the-atrium': AUTUMN_MORNING,
+  'design-sprint': FILM_SET,
   monorepo: AUTUMN_DUSK,
   hackathon: CAMPOUT_NIGHT,
 };
@@ -1893,7 +1950,7 @@ export function floodPlacements(
   const inHall = floods.some(({ part }) => part === 'fire' || part === 'fort' || part === 'server');
   const middle: Partial<Record<Flood['part'], { x: number; y: number; ground: number }>> = inHall
     ? hallMiddles(full)
-    : towerMiddles(full);
+    : { ...towerMiddles(full), ...sprintMiddles(full) };
   return floods.flatMap((flood) => {
     const at = middle[flood.part];
     if (!at) return [];
@@ -1941,6 +1998,29 @@ function hallMiddles(
     fort: { x: fortEdge / 2, y: fortFront / 2, ground: 0 },
     server: { x: serverX, y: (serverBack + serverFront) / 2, ground: 0 },
     ...(merge ? { merge: { x: merge.x, y: merge.y, ground: 0 } } : {}),
+  };
+}
+
+/** The middle of the nook and of the keyboard islands; empty on a map without a revolving door. */
+function sprintMiddles(
+  map: LevelMap,
+): Partial<Record<SprintPart, { x: number; y: number; ground: number }>> {
+  const spans = sprintSpans(map);
+  if (!spans) return {};
+  const { nook } = spans;
+  const keyboards = tilesOf(map, (t) => t === 'keyboard');
+  const mean = (values: number[]) => values.reduce((a, v) => a + v, 0) / values.length;
+  return {
+    nook: { x: (nook.x0 + nook.x1) / 2, y: (nook.y0 + nook.y1) / 2, ground: 0 },
+    ...(keyboards.length > 0
+      ? {
+          islands: {
+            x: mean(keyboards.map((t) => t.x)),
+            y: mean(keyboards.map((t) => t.y)),
+            ground: 0,
+          },
+        }
+      : {}),
   };
 }
 
