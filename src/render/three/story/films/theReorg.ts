@@ -24,7 +24,7 @@ import type { ActorPose, Holdable, LevelFilm, PropMaker, Vec } from '../types';
 import { createConsultant, createRemover } from './enterpriseCast';
 import { derekBox, planV3, segfault } from './enterpriseProps';
 
-const DEREK_BOX: Holdable = { make: derekBox, reach: 0.52, lift: 0.46, size: 1.05 };
+const DEREK_BOX: Holdable = { make: derekBox, reach: 0.52, lift: 0.36, size: 1.05 };
 
 const partitions: PropMaker = (materials) => piece(partitionTrolley.model(0), materials);
 /** The full stop on its own. */
@@ -59,9 +59,9 @@ const shoving: ActorPose = (pose, t) => {
 
 /** A box in both hands and his chin on it. */
 const nowhereToGo: ActorPose = (pose, t) => {
-  pose.leftHand = { x: -0.3, y: 0.5, z: 0.42 };
-  pose.rightHand = { x: 0.3, y: 0.5, z: 0.42 };
-  pose.nod = 0.12 + Math.sin(t * 1.3) * 0.03;
+  pose.leftHand = { x: -0.3, y: 0.41, z: 0.42 };
+  pose.rightHand = { x: 0.3, y: 0.41, z: 0.42 };
+  pose.nod = 0.02 + Math.sin(t * 1.3) * 0.03;
 };
 
 /** A thumb over the shoulder, at what's behind them. */
@@ -129,24 +129,24 @@ export const THE_REORG_FILM: LevelFilm = {
   page: [
     // Everything on wheels, going both ways.
     {
-      eye: [10.5, 1.4, 10.6],
-      target: [10.5, 1.0, 6.5],
+      eye: [4.7, 1.4, 8.7],
+      target: [4.7, 1.0, 4.6],
       fov: 40,
       aspect: 2.34,
       key: 1.5,
       founders: [
-        { at: [7.95, 0, 6.8], yaw: 1.35, pose: 'push', move: [0.2, 0, 0] },
-        { at: [10.3, 0, 6.6], yaw: 0.45, pose: 'carry', holds: BOX },
-        { at: [9.5, 0, 5.6], yaw: 0.3, pose: 'arms' },
-        { at: [11.2, 0, 5.4], yaw: 0.2, pose: 'think' },
+        { at: [2.15, 0, 4.9], yaw: 1.35, pose: 'push', move: [0.2, 0, 0] },
+        { at: [4.5, 0, 4.7], yaw: 0.45, pose: 'carry', holds: BOX },
+        { at: [3.7, 0, 3.9], yaw: 0.3, pose: 'arms' },
+        { at: [5.3, 0, 3.8], yaw: 0.2, pose: 'think' },
       ],
       others: [
-        { who: createRemover, at: [13.22, 0, 6.9], yaw: -1.2, pose: shoving, move: [-0.2, 0, 0] },
+        { who: createRemover, at: [7.42, 0, 5.0], yaw: -1.2, pose: shoving, move: [-0.2, 0, 0] },
       ],
       props: [
-        { what: prodOnWheels, at: [8.83, 0, 6.8], move: [0.2, 0, 0] },
-        { what: partitions, at: [12.0, 0, 6.9], yaw: Math.PI, move: [-0.2, 0, 0] },
-        { what: segfault, at: [11.95, 1.08, 6.9], yaw: 0.1, move: [-0.2, 0, 0] },
+        { what: prodOnWheels, at: [3.03, 0, 4.9], move: [0.2, 0, 0] },
+        { what: partitions, at: [6.2, 0, 5.0], yaw: Math.PI, move: [-0.2, 0, 0] },
+        { what: segfault, at: [6.15, 1.08, 5.0], yaw: 0.1, move: [-0.2, 0, 0] },
       ],
       round: (state) => {
         silosLeave(state, 600);
