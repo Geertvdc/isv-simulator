@@ -504,14 +504,18 @@ export const dog = looks([1, 1], 1, (b) => {
   b.cylinder(0.12, 0.1, 0.05, COLOR.zinc, { at: [0.4, 0.03, 0.2] }, 12);
 });
 
-/** The cat, loafing. Stands on whatever it's put on. */
+/** Segfault, loafing: the same grey tabby as in every later level. Stands on whatever it's put on. */
 export const catLoaf = looks([1, 1], 1, (b) => {
-  const fur = COLOR.tangerine;
+  const fur = 0x8a8580;
+  const stripe = 0x4a4644;
   b.sphere(0.16, fur, { at: [0, 0.1, 0] }, [1.3, 0.7, 1]);
+  for (const x of [-0.1, -0.02, 0.06])
+    b.torus(0.105, 0.012, stripe, { at: [x, 0.104, 0], rot: [0, Math.PI / 2, 0] }, Math.PI);
+  b.sphere(0.07, 0xd8d2c8, { at: [0.2, 0.1, 0.06] });
   b.sphere(0.1, fur, { at: [0.18, 0.18, 0.05] });
   b.cone(0.04, 0.07, fur, { at: [0.15, 0.28, 0.03] }, 4);
   b.cone(0.04, 0.07, fur, { at: [0.22, 0.28, 0.08] }, 4);
-  b.capsule(0.03, 0.22, fur, { at: [-0.22, 0.06, 0.1], rot: [0, 0.6, Math.PI / 2] });
+  b.capsule(0.03, 0.22, stripe, { at: [-0.22, 0.06, 0.1], rot: [0, 0.6, Math.PI / 2] });
 });
 
 /** The AC unit humming next to the garage: the servers inside run hot. */
