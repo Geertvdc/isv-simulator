@@ -138,7 +138,7 @@ _New: production incidents._ The money is real, the customers are real, and so i
 - **Outside:** the skyline at blue hour, the crane tower under construction across the street with its blinking red light, and far off the MONOLITH tower with its glowing logo.
 - **Running gags:** YOTTA in lit letters on the roof, Prod in a far too big designer planter, a deflating "WE RAISED!" balloon, Segfault on the terrace bean bag, the plan as a printed roadmap.
 - **Level design hooks:** two ways round the middle; the server closet is a real room.
-- **How it ends:** LAUNCHPAD gives them a Demo Day slot. The product isn't finished.
+- **How it ends:** LAUNCHPAD gives them a Demo Day slot. The product isn't finished. In the game after the first win: Rev and the founders with a gold invitation as big as a door. "A Demo Day slot! Is it finished?" Then: "No. Next: three minutes on stage."
 
 ### 2-2 Demo Day (`demo-day`)
 
