@@ -128,16 +128,16 @@ export const SEED_ROUND_FILM: LevelFilm = {
   ending: [
     // The next stop, in gold.
     {
-      eye: [11.45, 1.2, 7.6],
-      target: [11.3, 1.14, 2],
-      fov: 34,
+      eye: [11.0, 3.05, 7.7],
+      target: [10.75, 1.02, 2.6],
+      fov: 37,
       aspect: 1.9226,
       key: 1.5,
       founders: [
-        { at: [12.4, 0, 3.0], yaw: -0.3, pose: 'present' },
-        { at: [13.2, 0, 3.1], yaw: -0.4, pose: 'cheer' },
-        { at: [9.1, 0, 3.2], yaw: 0.3, pose: 'cheer' },
-        { at: [13.3, 0, 1.6], yaw: -0.3, pose: 'cheer' },
+        { at: [12.27, 0, 3.12], yaw: -0.3, pose: 'present' },
+        { at: [13.1, 0, 3.0], yaw: -0.4, pose: 'cheer' },
+        { at: [9.0, 0, 3.0], yaw: 0.3, pose: 'cheer' },
+        { at: [8.25, 0, 3.1], yaw: 0.3, pose: 'cheer' },
       ],
       others: [{ who: createRev, at: [9.85, 0, 3.0], yaw: 0.25, pose: 'present' }],
       props: [
