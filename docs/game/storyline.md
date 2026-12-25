@@ -249,7 +249,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Outside:** the campus a storey down: lawns in autumn, the wings' concrete and oak ground floors, the mail room annexe, the release chute to YOTTA's van, a skip of MONOLITH merch, the lake with a jetty and ducks, the shuttle stop, leaf-collecting robots. Inside, YOTTA's oak wing faces MONOLITH's leftover one (THINK MONOLITHIC, the trophy cabinet, M logos under `yotta.` stickers); the atrium is a real drop with MONOLITH's lobby at the bottom.
 - **Running gags:** the logo swap on MONOLITH's black main block (`yott` lit violet over the last of MONOLITH, the `a.` coming up in a cherry picker's basket, the O on a strap, the L in the grass); **Prod as a full fig tree** growing out of the atrium's marble lobby, the only tree on campus not losing its leaves; Mom's station wagon on a plinth in the lobby ("WHERE IT ALL BEGAN"), seen through the front gap; Segfault on the skybridge rail; the plan in a gilt frame in the lobby; Derek's "Employee of the Quarter" cut-out; Moppy's cousins polishing the lobby and collecting leaves on the lawns.
 - **Level design hooks:** two buildings, a gap, a 1-wide skybridge, belt bridges; solo can walk round the front.
-- **How it ends:** the design team asks for a two-week sprint to "rethink everything".
+- **How it ends:** the design team asks for a two-week sprint to "rethink everything". In the game after the first win: the designers with a sheet of questions ("desks? walls?? doors??? floors????") and a bin of markers. Then: "Next: a two-week design sprint."
 
 ### 5-2 Design Sprint (`design-sprint`)
 

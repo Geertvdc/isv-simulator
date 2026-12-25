@@ -1,4 +1,46 @@
 import type { ChapterStory } from './types';
 
 /** Chapter 5: on MONOLITH's old campus. */
-export const BIG_TECH_STORY: ChapterStory = {};
+export const BIG_TECH_STORY: ChapterStory = {
+  'the-atrium': {
+    page: [
+      [
+        { kind: 'caption', spot: 'top-left', text: "Autumn again.\nMONOLITH's campus." },
+        { kind: 'caption', spot: 'bottom-right', text: 'Theirs now.', late: true },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'left', text: "That's my car!" },
+        { kind: 'caption', spot: 'bottom-right', text: 'Where it all began.', late: true },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'The old mail belts still run.' },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'Nobody knows how to stop them.',
+          late: true,
+        },
+      ],
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'left', text: "Don't drop it." },
+        { kind: 'caption', spot: 'bottom-right', text: "It's a long way down.", late: true },
+      ],
+    ],
+    ending: [
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'left',
+          text: "We'd like to\nrethink everything.",
+        },
+        {
+          kind: 'caption',
+          spot: 'bottom-right',
+          text: 'Next: a two-week design sprint.',
+          late: true,
+        },
+      ],
+    ],
+  },
+};
