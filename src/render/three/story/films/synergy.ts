@@ -59,7 +59,7 @@ export const SYNERGY_FILM: LevelFilm = {
         { at: [7.4, 0, 8.1], yaw: 0.6, pose: 'think' },
         { at: [6.85, 0, 8.0], yaw: 0.6, pose: 'arms' },
         { at: [6.3, 0, 8.1], yaw: 0.5, pose: 'think' },
-        { at: [5.8, 0, 8.0], yaw: 0.5, pose: 'arms' },
+        { at: [8.27, 0, 7.8], yaw: 0.5, pose: 'arms' },
       ],
       others: suits(6, 9.25, 7.9),
     },
