@@ -8,7 +8,18 @@ import { AMBIENT_KEY } from '../atmosphere';
 import { FRONT_WALL_HEIGHT, STATION_HEIGHT } from '../layout';
 import { scenePose } from '../scenes/downTheHall';
 import { PROTOTYPE_CONVEYOR, prototypeDoors, prototypeLife } from '.';
-import { doorAngle, doorTaken, prototypePlan, SUN, sunAt, VAN_TICKS, vanAt } from './plan';
+import { BANDS, sunsetEdge } from './sunset';
+import { designSprintPlan } from '../scenes/designSprint';
+import {
+  doorAngle,
+  doorTaken,
+  prototypePlan,
+  SUN,
+  sunAt,
+  sunsetAt,
+  VAN_TICKS,
+  vanAt,
+} from './plan';
 
 const map = DESIGN_SPRINT.map;
 const pose = scenePose(map);
@@ -148,6 +159,31 @@ describe('the set', () => {
       expect(pos(end.root, name).x).toBe(pos(start.root, name).x);
   });
 
+  it('lets the painted sunset down from 55% to 90% of the round, also on low', () => {
+    expect([0, 0.55, 0.9, 1].map(sunsetAt)).toEqual([0, 0, 1, 1]);
+    expect(sunsetAt(0.72)).toBeGreaterThan(0.3);
+    const paper = designSprintPlan(map)?.paper;
+    if (!paper) throw new Error('no paper');
+    const middle = (p: { y: number; z: number }) => projectPoint(pose, { x: 14, ...p }).y;
+    expect(middle(sunsetEdge(paper, 0))).toBeLessThan(-10);
+    expect(middle(sunsetEdge(paper, 1))).toBeGreaterThan(90);
+    for (const onLow of [false, true]) {
+      const { root } = at(END, onLow);
+      const sheet = points(part(root, 'sunset'));
+      let top = -Infinity;
+      for (const v of sheet) {
+        top = Math.max(top, v.y);
+        // Behind the sun, in front of the blue paper.
+        expect(v.z).toBeGreaterThan(paper.back);
+      }
+      expect(projectPoint(pose, { x: 14, y: top, z: paper.back }).y).toBeLessThan(0);
+      let sun = Infinity;
+      for (const v of points(part(root, 'sun'))) if (v.y > 0.7) sun = Math.min(sun, v.z);
+      expect(sun).toBeGreaterThan(paper.back + 0.05);
+    }
+    expect(BANDS.length).toBeGreaterThan(4);
+  });
+
   it('is the same every time', () => {
     const flat = () => points(at(1234).root).map((v) => v.toArray());
     expect(flat()).toEqual(flat());
@@ -157,6 +193,7 @@ describe('the set', () => {
     for (const tick of [0, 1700, 4000, END]) {
       for (const v of points(at(tick).root)) {
         const tile = getTile(map, Math.round(v.x), Math.round(v.z));
+        if (v.z < plan.spans.hall.back - 4) continue; // The skies.
         if (tile !== null && tile !== 'void') expect(v.y, v.toArray().join()).toBeLessThan(-0.2);
         if (v.z > map.height - 0.5) expect(v.y).toBeLessThan(FRONT_WALL_HEIGHT);
       }
@@ -176,13 +213,18 @@ describe('the set', () => {
     state.tick += VAN_TICKS;
     look.sync(state, 0);
     expect(x()).toBe(plan.van.rest);
-    // It is out of the picture before the next one appears.
-    const xs = Array.from({ length: VAN_TICKS + 1 }, (_, i) => vanAt(plan.van, i).x);
-    const out = { x: Math.max(...xs) - 0.7, y: 0, z: plan.van.z };
-    expect(projectPoint(pose, out).x).toBeGreaterThan(1440);
-    // At rest it is clear of the timer and the pause hint.
-    expect(projectPoint(pose, { ...out, x: plan.van.rest - 0.7 }).x).toBeGreaterThan(800);
-    expect(projectPoint(pose, { ...out, x: plan.van.rest + 0.7 }).x).toBeLessThan(1320);
+    // All the way along its slot it is clear of the pause hint and the timer.
+    const ticks = Array.from({ length: VAN_TICKS + 1 }, (_, i) => vanAt(plan.van, i));
+    for (const v of ticks) {
+      const s = (dx: number) => projectPoint(pose, { x: v.x + dx, y: -0.4, z: plan.van.z }).x;
+      expect(s(0.8)).toBeLessThan(1320);
+      expect(s(-0.8)).toBeGreaterThan(690);
+    }
+    // It never jumps while it stands up.
+    ticks.forEach((v, i) => {
+      const next = ticks[i + 1];
+      if (next && v.up > 0.1) expect(Math.abs(next.x - v.x)).toBeLessThan(0.2);
+    });
   });
 });
 

@@ -5,7 +5,9 @@ import type { GameState } from '../../../sim/state';
 import { AMBIENT_KEY } from '../atmosphere';
 import { type KitMaterials, type Model, kitMaterials } from '../kit';
 import type { CampusLook } from '../rooms/types';
+import { designSprintPlan } from '../scenes/designSprint';
 import { GROUND } from '../scenes/types';
+import type { PaperSize } from '../setDressing/designSprint';
 import { disposeTree } from '../stage';
 import { disposeKit, meshOf } from '../towers/mesh';
 import {
@@ -13,7 +15,7 @@ import {
   cloudStringModel,
   crankModel,
   crankPostModel,
-  domeGeometry,
+  caseGeometry,
   moppyModel,
   moppyStringModel,
   nookModel,
@@ -37,12 +39,14 @@ import {
   prototypePlan,
   roundProgress,
   sunAt,
+  sunsetAt,
   vanAt,
 } from './plan';
+import { SunsetSheet, sunsetBarModel, sunsetEdge } from './sunset';
 
 /**
  * The set's machinery (`RoomDressing.campus`): the sun that goes down with
- * the round's clock, the clouds, the original sign in the nook,
+ * the round's clock and the painted sunset let down behind it, the clouds, the original sign in the nook,
  * the delivery van and cardboard Moppy. On `low` the sun still keeps the
  * time and everything else stands still in its place.
  */
@@ -62,6 +66,9 @@ interface Parts {
   clouds: [THREE.Group, THREE.Group];
   van: THREE.Group;
   moppy: THREE.Group;
+  /** What Moppy has just wiped: a unit long along +x. */
+  trail: THREE.Mesh;
+  sunset: { paper: PaperSize; sheet: SunsetSheet; bar: THREE.Group } | null;
 }
 
 class SetLife implements CampusLook {
@@ -87,10 +94,20 @@ class SetLife implements CampusLook {
       color: 0xc4dde4,
       roughness: 0.08,
       transparent: true,
-      opacity: 0.13,
+      opacity: 0.05,
       depthWrite: false,
     });
-    this.group.add(new THREE.Mesh(domeGeometry(spans), glass));
+    this.group.add(new THREE.Mesh(caseGeometry(spans), glass));
+    const wiped = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const lane = new THREE.PlaneGeometry(1, 0.8).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+    const trail = new THREE.Mesh(lane, wiped);
+    this.group.add(trail);
     this.add('slot', slotModel(van));
     this.add('cloudString', cloudStringModel(spans));
     this.add('moppyString', moppyStringModel(spans));
@@ -120,8 +137,25 @@ class SetLife implements CampusLook {
       clouds,
       van: this.add('van', vanModel()),
       moppy: this.add('moppy', moppyModel()),
+      trail,
+      sunset: this.sunset(map),
     };
     this.parts.van.position.set(van.rest, GROUND, van.z);
+  }
+
+  /** The evening's roll of sky: plain color, whatever the lamps do. */
+  private sunset(map: LevelMap): Parts['sunset'] {
+    const paper = designSprintPlan(map)?.paper;
+    if (!paper) return null;
+    const sheet = new SunsetSheet(paper);
+    const paint = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(sheet.geometry, paint);
+    mesh.name = 'sunset';
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    const bar = this.add('sunsetBar', sunsetBarModel(paper));
+    bar.position.x = (paper.x0 + paper.x1) / 2;
+    return { paper, sheet, bar };
   }
 
   private add(name: string, model: Model): THREE.Group {
@@ -145,6 +179,14 @@ class SetLife implements CampusLook {
     p.sleepy.visible = progress >= SLEEPY;
     p.awake.visible = !p.sleepy.visible;
     p.crank.rotation.z = -progress * CRANK_TURNS * Math.PI * 2;
+    if (p.sunset) {
+      const { paper, sheet, bar } = p.sunset;
+      const down = sunsetAt(progress);
+      sheet.hang(down);
+      const edge = sunsetEdge(paper, down);
+      bar.position.y = edge.y;
+      bar.position.z = edge.z + 0.05;
+    }
     // The rope from the crank to the sun's back.
     const end = crankSpot(spans);
     const dir = new THREE.Vector3(at.x - end.x, at.y - end.y, at.z - end.z);
@@ -166,8 +208,12 @@ class SetLife implements CampusLook {
     p.van.rotation.set(VAN_TILT - (1 - v.up) * (Math.PI / 2 + VAN_TILT), 0, v.lean);
 
     const m = moppyAt(spans, t);
-    p.moppy.position.set(m.x, GROUND, moppyTrack(spans).z);
-    p.moppy.rotation.y = m.wag;
+    const lane = moppyTrack(spans).z;
+    p.moppy.position.set(m.x, GROUND, lane);
+    // It looks a little the way it goes; the wiped trail grows behind it.
+    p.moppy.rotation.y = m.way * 0.3;
+    p.trail.position.set(m.x, GROUND + 0.035, lane);
+    p.trail.scale.x = -m.way * 0.95 || 1e-4;
   }
 
   destroy(): void {

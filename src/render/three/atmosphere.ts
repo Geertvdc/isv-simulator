@@ -13,6 +13,7 @@ import { ATRIUM_FLOOR_Y } from './atrium/levels';
 import { atriumPlan } from './atrium/plan';
 import { HALL, hallSpans } from './bonfire/levels';
 import { sprintSpans } from './prototype/levels';
+import { roundProgress, sunsetAt } from './prototype/plan';
 import { TOWERS_GROUND_Y, towerSpans } from './towers/levels';
 import { type CameraPose, VIEW3D_PITCH, type Vec3, gridToWorld, projectPoint } from '../projection';
 
@@ -53,6 +54,12 @@ export interface Atmosphere {
      * earlier layout doesn't go back in time.
      */
     byStep?: boolean;
+    /**
+     * For a level without reorgs: two `phases`, the round's afternoon and
+     * its sunset, blended by the round's clock (`sunsetAt`) in step with the
+     * painted sky of the Design Sprint's set.
+     */
+    byClock?: boolean;
   };
   /** Hemisphere light: sky color from above, bounce color from the ground. */
   sky: { sky: number; ground: number; intensity: number };
@@ -521,8 +528,8 @@ export interface Atmosphere {
  * never light it. In a hall round a fire pit the parts are the pit (`fire`)
  * and the rooms left and right of the hall (`fort`, `server`), and the merge
  * station (`merge`), `height` over the play floor. On a map with a revolving
- * door (`sprintSpans`): the `nook` between the studio and the hall, and the
- * middle of the keyboard `islands`.
+ * door (`sprintSpans`): the `nook` between the studio and the hall, the
+ * middle of the keyboard `islands`, and the `inbox`.
  */
 export interface Flood {
   part: TowerPart | HallPart | SprintPart;
@@ -551,7 +558,7 @@ export interface Flood {
 type TowerPart = 'fe' | 'be' | 'yard' | 'west' | 'east' | 'facade';
 type HallPart = 'fire' | 'fort' | 'server' | 'merge';
 /** The parts of the Design Sprint's set (`Flood.part`). */
-type SprintPart = 'nook' | 'islands';
+type SprintPart = 'nook' | 'islands' | 'inbox';
 
 /**
  * Where an accent light hangs: over the inbox tiles, pulled `out` toward the
@@ -1770,27 +1777,50 @@ const CAMPOUT_NIGHT: Atmosphere = {
   ],
 };
 
+/** 5-2's afternoon: a big film lamp behind the studio on the left, about 42° up: hypot(11, 7) × tan 42° ≈ 11.7. */
+const FILM_AFTERNOON: DayLight = {
+  sun: {
+    color: 0xfff0d8,
+    intensity: 2.9,
+    // Far enough out that the studio's walls stay inside the shadow camera.
+    from: { x: -11, y: -7, height: 11.7, perMapSize: false },
+  },
+  fill: { color: 0xe6eaf4, intensity: 1.2 },
+};
+
+/**
+ * 5-2's sunset, with the painted one let down over the paper sky: the lamp
+ * gelled orange and 8° lower, hypot(11, 7) × tan 34° ≈ 8.8, and a violet
+ * fill. The number is higher than the afternoon's but the light is weaker:
+ * the orange eats nearly half of it. That keeps the stations about as bright.
+ */
+const FILM_SUNSET: DayLight = {
+  sun: {
+    color: 0xffa75e,
+    intensity: 4.4,
+    from: { x: -11, y: -7, height: 8.8, perMapSize: false },
+  },
+  fill: { color: 0xdcd0f2, intensity: 1.3 },
+  sky: 2.45,
+};
+
 /**
  * A bright workshop afternoon on a film set (`design-sprint`): one warm key,
  * as if from a big film lamp standing behind the studio on the left, with
  * crisp shadows that show how thick the cardboard is, and a pale, nearly
- * neutral fill. No fog, motes or leaves: the paper sky behind the hall stays
- * an even, clear blue. Two quiet pools, kept on `low`: a warm one on the
- * original sign in the nook and a clean one over the keyboard islands. The
- * level has no reorgs, so no `day`: the paper sun does the setting.
+ * neutral fill that keeps the violet mat violet in them. It holds until past
+ * halfway and then sets with the paper sun, by the round's clock. No fog,
+ * motes or leaves: the paper sky behind the hall stays even and clear. Three
+ * quiet pools, kept on `low`: a warm one on the original sign in the nook, a
+ * clean one over the keyboard islands, and one on the inbox, in the
+ * studio's shade.
  */
 const FILM_SET: Atmosphere = {
-  sun: {
-    color: 0xffecd4,
-    intensity: 3.6,
-    // About 42° up, from the left and behind: hypot(11, 7) × tan 42° ≈ 11.7. Far
-    // enough out that the studio's walls stay inside the shadow camera.
-    from: { x: -11, y: -7, height: 11.7, perMapSize: false },
-    reach: 0.8,
-    softness: 2,
-  },
-  sky: { sky: 0xeceef4, ground: 0xb8aca4, intensity: 1 },
-  fill: { color: 0xe6eaf4, intensity: 1.05 },
+  sun: { ...FILM_AFTERNOON.sun, reach: 0.8, softness: 2 },
+  sky: { sky: 0xeceef4, ground: 0xb8aca4, intensity: 2.65 },
+  fill: FILM_AFTERNOON.fill,
+  day: { phases: [FILM_AFTERNOON, FILM_SUNSET], byClock: true },
+  occlusion: 2.2,
   environment: 0.16,
   // Past the paper's edge: the dim workshop.
   backdrop: { inner: 0x7c7880, outer: 0x4c4852 },
@@ -1799,13 +1829,13 @@ const FILM_SET: Atmosphere = {
     opacity: 0.35,
     inner: 0.7,
     contrast: 1.04,
-    exposure: 1.15,
+    exposure: 0.97,
   },
   floods: [
     {
       part: 'nook',
       color: 0xffcf96,
-      intensity: 1.4,
+      intensity: 0.9,
       radius: 1.3,
       height: 6,
       from: { x: 0, y: 2.5 },
@@ -1817,6 +1847,14 @@ const FILM_SET: Atmosphere = {
       radius: 3.4,
       height: 8,
       from: { x: 0, y: 4 },
+    },
+    {
+      part: 'inbox',
+      color: 0xfff6ea,
+      intensity: 2,
+      radius: 1.15,
+      height: 6,
+      from: { x: 1.5, y: 0.5 },
     },
   ],
 };
@@ -2001,26 +2039,25 @@ function hallMiddles(
   };
 }
 
-/** The middle of the nook and of the keyboard islands; empty on a map without a revolving door. */
+/** The middle of the nook, the keyboard islands and the inbox; empty on a map without a revolving door. */
 function sprintMiddles(
   map: LevelMap,
 ): Partial<Record<SprintPart, { x: number; y: number; ground: number }>> {
   const spans = sprintSpans(map);
   if (!spans) return {};
   const { nook } = spans;
-  const keyboards = tilesOf(map, (t) => t === 'keyboard');
-  const mean = (values: number[]) => values.reduce((a, v) => a + v, 0) / values.length;
+  const middleOf = (kind: Tile) => {
+    const tiles = tilesOf(map, (t) => t === kind);
+    const mean = (values: number[]) => values.reduce((a, v) => a + v, 0) / values.length;
+    if (tiles.length === 0) return undefined;
+    return { x: mean(tiles.map((t) => t.x)), y: mean(tiles.map((t) => t.y)), ground: 0 };
+  };
+  const islands = middleOf('keyboard');
+  const inbox = middleOf('inbox');
   return {
     nook: { x: (nook.x0 + nook.x1) / 2, y: (nook.y0 + nook.y1) / 2, ground: 0 },
-    ...(keyboards.length > 0
-      ? {
-          islands: {
-            x: mean(keyboards.map((t) => t.x)),
-            y: mean(keyboards.map((t) => t.y)),
-            ground: 0,
-          },
-        }
-      : {}),
+    ...(islands ? { islands } : {}),
+    ...(inbox ? { inbox } : {}),
   };
 }
 
@@ -2137,7 +2174,16 @@ export function dayClock(state: DayState, byStep = false): { from: number; to: n
   return { from, to: byStep ? from + 1 : step.phase, t: k * k * (3 - 2 * k) };
 }
 
-/** The sun and fill for a moment of the day (see `dayClock`); the preset's own without `day`. */
+/** Where a preset's `day` stands now: by the round's clock with `byClock`, else by its reorgs (`dayClock`). */
+export function dayMoment(
+  day: Atmosphere['day'],
+  state: DayState & Parameters<typeof roundProgress>[0],
+): { from: number; to: number; t: number } {
+  if (!day?.byClock) return dayClock(state, day?.byStep);
+  return { from: 1, to: 2, t: sunsetAt(roundProgress(state)) };
+}
+
+/** The sun and fill for a moment of the day (see `dayMoment`); the preset's own without `day`. */
 export function dayLight(
   atmosphere: Atmosphere,
   clock: { from: number; to: number; t: number },
