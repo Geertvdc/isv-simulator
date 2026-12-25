@@ -94,4 +94,42 @@ export const ENTERPRISE_STORY: ChapterStory = {
       ],
     ],
   },
+  'the-reorg': {
+    page: [
+      [{ kind: 'caption', spot: 'top-left', text: 'The next morning. Moving day.' }],
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: 'Silos till lunch.\nThen Matrix.',
+        },
+      ],
+      [
+        { kind: 'caption', spot: 'top-left', text: 'The logo got a reorg too.' },
+        {
+          kind: 'bubble',
+          spot: 'top-right',
+          tail: 'right',
+          text: "Where's the\nfull stop?",
+          late: true,
+        },
+      ],
+      [
+        {
+          kind: 'bubble',
+          spot: 'top-left',
+          tail: 'right',
+          text: 'Where do I\nsit now?',
+        },
+        { kind: 'caption', spot: 'bottom-right', text: 'Ask again in a minute.', late: true },
+      ],
+    ],
+    ending: [
+      [
+        { kind: 'bubble', spot: 'top-left', tail: 'right', text: 'MONOLITH is for sale.' },
+        { kind: 'caption', spot: 'bottom-right', text: "Next: Goliath's house.", late: true },
+      ],
+    ],
+  },
 };
