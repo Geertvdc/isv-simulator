@@ -234,7 +234,7 @@ _New: meetings._ YOTTA has an HQ, a board, a brand book and a calendar. Shipping
 - **Outside:** behind the back wall, 4-2's executive reception as the consultants' staging area (crates, roll cages, a pallet truck, MOVE 3 OF 3, consultants with a laptop, a clicker and a coffee trolley, a removal man pushing a partition trolley); removal lorries far below (SWIFT MOVES – WE MOVE YOU AGAIN, and YOTTA's own); setback roofs in the front corners with the partition graveyard; and across the river MONOLITH falling apart: half its floors dark, its crown reading M NO ITH with the O dangling, FOR LEASE on its front, its staff outside with desk boxes, its own removal van, its helicopter leaving.
 - **Running gags:** the old steel YOTTA being unscrewed (the O hanging by a screw, the Y in bubble wrap) and the lit lowercase `yotta` going up on a yellow gantry hoist, its full stop arriving separately; Prod on a removal dolly with three MOVE stickers (1 and 2 crossed out); Segfault purring in a cardboard box marked MATRIX on the back wall top; the plan as THE PLAN V3 on a projector screen, p. 1/80; Mom's portrait in bubble wrap (DO NOT SHRED).
 - **Level design hooks:** three floor plans round a fixed boardroom, telegraphed 3 seconds ahead; the staff door is always two-way.
-- **How it ends:** MONOLITH, mid-collapse, is for sale. The startup from the garage buys the giant.
+- **How it ends:** from the setback roof Rev points a thumb at the tower across the river: MONOLITH, mid-collapse, is for sale. The startup from the garage buys the giant.
 
 ## Chapter 5: Big Tech
 

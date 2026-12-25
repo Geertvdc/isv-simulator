@@ -19,3 +19,13 @@ MONOLITH's executives, a facilitator with a flip chart, and a boardroom whose wa
 Won: two consultants, one slide, and the advice to reorganise.
 
 ![Synergy's ending](../images/screens/ending-synergy.webp)
+
+## 4-3 The Reorg
+
+Moving day: three floor plans, a new logo without its full stop, and Derek with his desk in a box.
+
+![The Reorg's story page](../images/screens/story-the-reorg.webp)
+
+Won: across the river, MONOLITH is for sale.
+
+![The Reorg's ending](../images/screens/ending-the-reorg.webp)
