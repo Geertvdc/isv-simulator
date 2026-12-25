@@ -29,3 +29,13 @@ One tower only does light mode, the other only dark mode, and there is one repo.
 Won: it works on both machines, and the merge conflict board is at 1.
 
 ![Monorepo's ending](../images/screens/ending-monorepo.webp)
+
+## 5-4 Hackathon
+
+One night round a fire of old monitors, with everybody they met on the way.
+
+![Hackathon's story page](../images/screens/story-hackathon.webp)
+
+Won, and the end of the story: two interns, a moving box and a cardboard sign, in front of a garage at sunrise.
+
+![Hackathon's ending](../images/screens/ending-hackathon.webp)
