@@ -6,6 +6,7 @@ import { framed, text } from '../roomModels/basement';
 import { lower } from '../roomModels/reorg';
 import { YOTTA_VIOLET } from '../roomModels/tower';
 import { hash01 } from '../setDressing/midRise';
+import { drawFamilyCar } from '../setDressing/suburb';
 import { ticketModel } from '../ticketModels';
 import { CAMPUS_GROUND_Y } from './levels';
 import { type AtriumPlan, type AtriumSide, BRIDGE_DEPTH } from './plan';
@@ -49,8 +50,6 @@ const BELT_LIP = 0x56606c;
 const RUBBER = 0x22252b;
 const CREAM = 0xe8e2d0;
 const VELVET = 0x8a2430;
-/** Mom's wagon: a muted beige, so the exhibit far below never outshines the stations. */
-const BEIGE = 0xa89878;
 const LEAF_DEEP = 0x24532e;
 const LEAF_MID = 0x2f6a38;
 const LEAF_TOP = 0x41813f;
@@ -748,8 +747,7 @@ export function planPrintModel(): Model {
 }
 
 /**
- * Mom's beige station wagon, kept for the museum: a long roof with rails,
- * the fake-wood side panels, chrome bumpers, dark glass with a glint, its
+ * Mom's red car from The Garage, the very same one, kept for the museum: its
  * nose +z, on its plinth (dark stone, a brass edge, the `WHERE IT ALL
  * BEGAN` plaque on its −x long side: the side the camera sees once the
  * exhibit is turned nose east). Velvet ropes on short brass stanchions
@@ -768,9 +766,9 @@ export function wagonExhibitModel(grow = 0.72): Model {
   const plaque = framed(b, [-pw / 2 - 0.006, ph * 0.5, 0], [0, -Math.PI / 2, 0]);
   flat(plaque, 0.86, 0.12, 0.01, BRASS, [0, 0, 0]);
   text(plaque, 'WHERE IT ALL BEGAN', 0, 0, 0.006, 0.0115, 0x3a2a10);
-  // The wagon, a bit under life size so it reads far below.
+  // The car, a bit under life size so it reads far below.
   const car = framed(b, [0, ph, 0], [0, 0, 0], s);
-  wagon(car);
+  drawFamilyCar(car);
   // Stanchions and velvet ropes along its front (−x, which faces the camera once turned).
   const posts: [number, number][] = [
     [-0.95, -1.5],
@@ -793,48 +791,6 @@ export function wagonExhibitModel(grow = 0.72): Model {
     bar(b, mid, [c[0], post - 0.02, c[1]], 0.02, VELVET);
   }
   return scaled(b.build(), grow);
-}
-
-/** The wagon itself along z (nose +z), life size, its wheels on y = 0. */
-function wagon(b: ModelBuilder): void {
-  const paint = BEIGE;
-  const glass = 0x2e3a48;
-  const glint = 0xa8bccf;
-  const chrome = 0xc8ccd0;
-  b.box(1.36, 0.4, 2.9, paint, { at: [0, 0.44, 0] }, 0.12);
-  // The long cabin, flat to the tailgate: the station wagon's roof.
-  b.box(1.22, 0.4, 1.9, paint, { at: [0, 0.8, -0.38] }, 0.08);
-  b.box(1.18, 0.05, 1.86, tint(paint, 0.04), { at: [0, 1.0, -0.38] }, 0.02);
-  for (const x of [-0.42, 0.42]) flat(b, 0.04, 0.04, 1.7, chrome, [x, 1.05, -0.38]);
-  for (const z of [-1.0, 0.25]) flat(b, 0.9, 0.03, 0.04, chrome, [0, 1.06, z]);
-  // The windscreen raked to the bonnet, windows down both sides, the tailgate glass.
-  b.box(1.1, 0.03, 0.46, glass, { at: [0, 0.82, 0.68], rot: [0.85, 0, 0] }, 0);
-  b.box(0.18, 0.03, 0.4, glint, { at: [0.3, 0.83, 0.68], rot: [0.85, 0, 0] }, 0);
-  for (const x of [-0.615, 0.615]) {
-    flat(b, 0.02, 0.24, 1.66, glass, [x, 0.84, -0.36]);
-    for (const z of [0.2, -0.45, -1.0]) flat(b, 0.024, 0.26, 0.05, paint, [x, 0.84, z]);
-    // The fake-wood panel along the side.
-    flat(b, 0.02, 0.2, 2.5, 0x7a5a3a, [Math.sign(x) * 0.69, 0.44, -0.05]);
-    flat(b, 0.022, 0.02, 2.5, tint(0x7a5a3a, 0.25), [Math.sign(x) * 0.69, 0.55, -0.05]);
-  }
-  flat(b, 1.0, 0.26, 0.02, glass, [0, 0.84, -1.34]);
-  // Bumpers, the plate, lights.
-  b.box(1.4, 0.1, 0.1, chrome, { at: [0, 0.3, 1.46] }, 0.04);
-  b.box(1.4, 0.1, 0.1, chrome, { at: [0, 0.3, -1.46] }, 0.04);
-  flat(b, 0.34, 0.09, 0.02, COLOR.white, [0, 0.42, -1.46]);
-  for (const sx of [-1, 1]) {
-    b.box(0.26, 0.08, 0.05, 0xece4c8, { at: [sx * 0.46, 0.5, 1.45] }, 0.01);
-    b.box(0.22, 0.14, 0.05, 0xb8382e, { at: [sx * 0.5, 0.5, -1.45] }, 0.01);
-  }
-  for (const [x, z] of [
-    [-0.66, 0.95],
-    [0.66, 0.95],
-    [-0.66, -0.95],
-    [0.66, -0.95],
-  ] as const) {
-    b.cylinder(0.23, 0.23, 0.2, COLOR.charcoal, { at: [x, 0.23, z], rot: [0, 0, Math.PI / 2] }, 16);
-    b.cylinder(0.12, 0.12, 0.21, 0xd8d4cc, { at: [x, 0.23, z], rot: [0, 0, Math.PI / 2] }, 12);
-  }
 }
 
 /**

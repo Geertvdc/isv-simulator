@@ -83,7 +83,7 @@ import {
  * behind the tower, blocks and roof gardens, the old seed-round loft with its
  * lit letters still on; MONOLITH's black tower across the river on the right,
  * its top up near this floor, its logo lit, a beacon; the bridge, a boat, the
- * visitor bay at the tower's foot with Mom's beige station wagon; on the left
+ * visitor bay at the tower's foot with Mom's red car; on the left
  * a neighbouring tower's top with its window cleaners' gondola parked. Under
  * the front, the tower's own curtain wall dropping away.
  *
