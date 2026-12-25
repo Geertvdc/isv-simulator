@@ -6,6 +6,7 @@ Every level with a story has a **story page** before its first round (four panel
 - [Chapter 2: Startup](2-startup.md)
 - [Chapter 3: Scale-Up](3-scale-up.md)
 - [Chapter 4: Enterprise](4-enterprise.md)
+- [Chapter 5: Big Tech](5-big-tech.md)
 
 |             | Words                              | Pictures                                            |
 | ----------- | ---------------------------------- | --------------------------------------------------- |
