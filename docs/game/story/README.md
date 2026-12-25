@@ -4,6 +4,7 @@ Every level with a story has a **story page** before its first round (four panel
 
 - [Chapter 1: Garage](1-garage.md)
 - [Chapter 2: Startup](2-startup.md)
+- [Chapter 3: Scale-Up](3-scale-up.md)
 
 |             | Words                              | Pictures                                            |
 | ----------- | ---------------------------------- | --------------------------------------------------- |
