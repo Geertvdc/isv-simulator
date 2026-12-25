@@ -17,6 +17,7 @@ import {
   SUN,
   sunAt,
   sunsetAt,
+  VAN_HALF,
   VAN_TICKS,
   vanAt,
 } from './plan';
@@ -94,10 +95,13 @@ describe('the revolving door', () => {
       state.tick += 60;
       look.sync(state, 0);
       expect(front()).toBeLessThan(-0.7);
+      expect(part(root, 'discTaken').visible).toBe(true);
+      expect(part(root, 'discFree').visible).toBe(false);
       stand(state, door.x, door.y + 1);
       state.tick += 60;
       look.sync(state, 0);
       expect(front()).toBeGreaterThan(0.7);
+      expect(part(root, 'discFree').visible).toBe(true);
       look.destroy();
       expect(root.children).toHaveLength(0);
     }
@@ -216,14 +220,23 @@ describe('the set', () => {
     // All the way along its slot it is clear of the pause hint and the timer.
     const ticks = Array.from({ length: VAN_TICKS + 1 }, (_, i) => vanAt(plan.van, i));
     for (const v of ticks) {
-      const s = (dx: number) => projectPoint(pose, { x: v.x + dx, y: -0.4, z: plan.van.z }).x;
-      expect(s(0.8)).toBeLessThan(1320);
-      expect(s(-0.8)).toBeGreaterThan(690);
+      const s = (dx: number) =>
+        projectPoint(pose, { x: v.x + dx * v.long, y: -0.4, z: plan.van.z }).x;
+      expect(s(VAN_HALF)).toBeLessThan(1310);
+      expect(s(-VAN_HALF)).toBeGreaterThan(690);
     }
-    // It never jumps while it stands up.
+    // The garage swallows it before the next one stands up.
+    // (what is left on its last frame is behind the pillar).
+    expect(Math.min(...ticks.map((v) => v.long))).toBeLessThan(0.12);
+    for (const v of points(part(root, 'garage'))) {
+      const s = projectPoint(pose, v);
+      expect(s.x).toBeLessThan(1318);
+      expect(s.x).toBeGreaterThan(1200);
+    }
+    // It never jumps while it shows.
     ticks.forEach((v, i) => {
       const next = ticks[i + 1];
-      if (next && v.up > 0.1) expect(Math.abs(next.x - v.x)).toBeLessThan(0.2);
+      if (next && v.up > 0.1 && v.long > 0.15) expect(Math.abs(next.x - v.x)).toBeLessThan(0.2);
     });
   });
 });

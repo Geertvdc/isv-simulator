@@ -15,6 +15,7 @@ import {
   cloudStringModel,
   crankModel,
   crankPostModel,
+  garageModel,
   caseGeometry,
   moppyModel,
   moppyStringModel,
@@ -24,6 +25,7 @@ import {
   sunFaceModel,
   sunModel,
   vanModel,
+  VAN_TILT,
 } from './models';
 import {
   CRANK_TURNS,
@@ -53,9 +55,6 @@ import { SunsetSheet, sunsetBarModel, sunsetEdge } from './sunset';
 export function prototypeLife(root: THREE.Group, map: LevelMap): CampusLook {
   return new SetLife(root, map);
 }
-
-/** The van leans back a little, toward the camera. */
-const VAN_TILT = -0.3;
 
 interface Parts {
   sun: THREE.Group;
@@ -108,6 +107,7 @@ class SetLife implements CampusLook {
     const lane = new THREE.PlaneGeometry(1, 0.8).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
     const trail = new THREE.Mesh(lane, wiped);
     this.group.add(trail);
+    this.add('garage', garageModel(van));
     this.add('slot', slotModel(van));
     this.add('cloudString', cloudStringModel(spans));
     this.add('moppyString', moppyStringModel(spans));
@@ -205,6 +205,8 @@ class SetLife implements CampusLook {
     this.score = state.score;
     const v = vanAt(van, moving ? state.tick - this.left : VAN_TICKS);
     p.van.position.set(v.x, GROUND + v.hop, van.z);
+    p.van.visible = v.long > 0.02;
+    p.van.scale.x = Math.max(0.02, v.long);
     p.van.rotation.set(VAN_TILT - (1 - v.up) * (Math.PI / 2 + VAN_TILT), 0, v.lean);
 
     const m = moppyAt(spans, t);
