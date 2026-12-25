@@ -19,3 +19,13 @@ A live demo that isn't finished, a front row full of feature requests, and a pud
 Won: Mom has seen the view counter, and asks whether going viral is bad.
 
 ![Demo Day's ending](../images/screens/ending-demo-day.webp)
+
+## 2-3 On Call
+
+3 AM in the basement: everybody saw the demo at once, and Moppy is mopping.
+
+![On Call's story page](../images/screens/story-on-call.webp)
+
+Won: ten million, with one condition.
+
+![On Call's ending](../images/screens/ending-on-call.webp)

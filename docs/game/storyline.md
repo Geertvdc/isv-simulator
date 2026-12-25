@@ -160,7 +160,7 @@ _New: production incidents._ The money is real, the customers are real, and so i
 - **Outside:** the rest of the basement: the foundation wall with light wells full of snow and sodium streetlight, a security guard asleep at the lobby desk upstairs (seen through a light well), the stairs down from the lobby, the boiler room with the night cleaner on a coffee break, bike storage and a storage cage full of Demo Day's leftovers, and Moppy's empty charging dock.
 - **Running gags:** a YOTTA sticker on a server rack, Prod brought down from the loft "for the oxygen" in its far-too-big planter, Segfault asleep on the warmest server, the plan as an incident runbook with "2. ???" circled, and in the storage cage the LAUNCHPAD roll-up, Demo Day's flight cases and the deflated "WE RAISED!" balloon.
 - **Level design hooks:** the ring round the server room gives two ways round; Moppy decides which one is dry.
-- **How it ends:** by morning it's up, the Series A has landed, and the investors want "adult supervision".
+- **How it ends:** by morning it's up, the Series A has landed, and the investors want "adult supervision". In the game after the first win: the founders in blankets at sunrise, Segfault riding past on Moppy, and the term sheet with an asterisk. "Ten million! With one condition." Then: "Next: adult supervision."
 
 ## Chapter 3: Scale-Up
 
