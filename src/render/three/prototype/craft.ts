@@ -174,7 +174,7 @@ const LETTERS: Readonly<Record<string, string>> = {
 };
 /** Narrow letters take less room. */
 const ADVANCE: Readonly<Record<string, number>> = {
-  I: 1.6,
+  I: 2.4,
   '1': 3,
   '.': 1.4,
   ',': 1.4,

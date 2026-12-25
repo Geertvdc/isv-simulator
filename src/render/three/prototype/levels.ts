@@ -22,14 +22,17 @@ export const CRAFT = {
   mat: 0x463a72,
   matLine: 0x7a6cae,
   /** The studio: a sheet of drawing paper, well under a whiteboard's white. */
-  paper: 0xb4ae9f,
+  paper: 0xc4c0b4,
+  /** The second roll of sky, let down for the sunset: dusty violet at the top, peach at the horizon. */
+  dusk: 0x7d86b0,
+  sunset: 0xe0a07c,
   /** The set outside: a roll of sky-colored paper, painted trees, hills and sun. */
-  sky: 0x8dbcc6,
+  sky: 0x86c3dc,
   grass: 0x7f9c68,
   leaf: 0xc8743c,
   sun: 0xe9b44c,
   /** The workshop's own floor, where the paper stops. */
-  workshop: 0x6d6a70,
+  workshop: 0x55525a,
 } as const;
 
 /** A rectangle in tile edges (`.5`): grid x and y (world x and z). */
