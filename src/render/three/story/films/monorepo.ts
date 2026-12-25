@@ -13,12 +13,12 @@ import type { LevelFilm } from '../types';
 /** The campus ground lies two storeys under the towers' floor. */
 const GROUND = -3;
 
-/** A hand over the eyes: too bright. */
+/** Both hands over the eyes: too bright. */
 const shield = (pose: Pose, seconds: number): void => {
-  pose.rightHand = { x: 0.03, y: 1.17, z: 0.34 };
-  pose.leftHand = { x: -0.42, y: 0.62, z: 0.22 };
-  pose.lean = -0.06;
-  pose.nod = 0.06 + Math.sin(seconds * 1.4) * 0.02;
+  pose.leftHand = { x: -0.11, y: 1.0, z: 0.36 };
+  pose.rightHand = { x: 0.11, y: 1.0, z: 0.36 };
+  pose.lean = -0.08;
+  pose.nod = Math.sin(seconds * 1.4) * 0.02;
 };
 
 /** Both hands out in front: too dark. */
@@ -39,16 +39,16 @@ export const MONOREPO_FILM: LevelFilm = {
   page: [
     // Two towers, two of them.
     {
-      eye: [10.5, -1.9, 27],
-      target: [10.5, -1.35, 11],
+      eye: [10.5, -2.1, 27],
+      target: [10.5, -1.75, 11],
       fov: 29,
       aspect: 2.34,
       key: 1.6,
       founders: [
-        { at: [8.75, GROUND, 20.0], yaw: -0.3, pose: 'cheer' },
-        { at: [12.25, GROUND, 20.0], yaw: 0.3, pose: 'think' },
-        { at: [9.9, GROUND, 19.2], yaw: -0.2, pose: 'wave' },
-        { at: [11.3, GROUND, 19.2], yaw: 0.2, pose: 'arms' },
+        { at: [9.5, GROUND, 22.4], yaw: -0.3, pose: 'cheer' },
+        { at: [11.6, GROUND, 22.4], yaw: 0.3, pose: 'think' },
+        { at: [10.15, GROUND, 21.6], yaw: -0.2, pose: 'wave' },
+        { at: [10.9, GROUND, 21.6], yaw: 0.2, pose: 'arms' },
       ],
     },
     // Light mode.
