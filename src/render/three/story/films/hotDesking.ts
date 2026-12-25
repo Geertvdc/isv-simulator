@@ -1,6 +1,6 @@
 import { createDerek } from '../cast';
 import type { ActorPose, LevelFilm, Shot } from '../types';
-import { FLOOR_STARTERS, STARTERS, createSecondManager, seatedStarter } from './scaleUpCast';
+import { FLOOR_STARTERS, createSecondManager, seatedStarter } from './scaleUpCast';
 import {
   LAP_LAPTOP,
   TICKET,
@@ -13,10 +13,9 @@ import {
   towerToLet,
 } from './scaleUpProps';
 
-type Starter = (typeof STARTERS)[number];
+type Starter = (typeof FLOOR_STARTERS)[number];
 const [, floorBun, floorQuiff, , floorBlond] = FLOOR_STARTERS as readonly Starter[] &
   readonly [Starter, Starter, Starter, Starter, Starter];
-const [, , , bob] = STARTERS as readonly Starter[] & readonly [Starter, Starter, Starter, Starter];
 
 /** Typing on their own lap. */
 const lapTyping: ActorPose = (pose, seconds) => {
@@ -144,23 +143,20 @@ export const HOT_DESKING_FILM: LevelFilm = {
   ending: [
     // Up there.
     {
-      eye: [18.7, 1.0, 5.5],
-      target: [18.7, 1.68, 1],
+      eye: [18.4, 1.0, 5.6],
+      target: [18.4, 1.68, 1],
       fov: 45,
       aspect: 1.9226,
       key: 1.5,
       founders: [
-        { at: [17.35, 0, 1.9], yaw: 0.3, pose: lookAtThat },
-        { at: [18.35, 0, 1.6], yaw: 0.1, pose: 'cheer' },
-        { at: [16.5, 0, 1.5], yaw: 0.4, pose: 'cheer' },
-        { at: [19.1, 0, 1.1], yaw: -0.1, pose: 'cheer' },
+        { at: [16.95, 0, 1.9], yaw: 0.3, pose: lookAtThat },
+        { at: [17.9, 0, 1.6], yaw: 0.1, pose: 'cheer' },
+        { at: [16.05, 0, 1.5], yaw: 0.4, pose: 'cheer' },
+        { at: [18.65, 0, 1.1], yaw: -0.1, pose: 'cheer' },
       ],
-      others: [
-        { who: createDerek, at: [19.75, 0, 1.9], yaw: -0.35, pose: 'think' },
-        { who: bob, at: [20.5, 0, 1.2], yaw: -0.4, pose: 'arms' },
-      ],
+      others: [{ who: createDerek, at: [19.55, 0, 1.9], yaw: -0.35, pose: 'think' }],
       round: liftIsHere,
-      props: [{ what: towerToLet, at: [19.4, -3, -4.1], size: 1.5 }],
+      props: [{ what: towerToLet, at: [18.9, -3, -4.1], size: 1.5 }],
     },
   ],
 };
