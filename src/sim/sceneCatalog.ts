@@ -620,18 +620,27 @@ export const SCENES: readonly Scene[] = [
     },
     until: (state) => state.result !== null,
   },
-  {
-    // The same round as a first win: the level's ending follows.
-    id: 'ending',
-    levelId: 'garage',
+  // The same round as a first win: the level's ending follows.
+  ...[
+    ['ending', 'garage'],
+    ['ending-open-plan', 'open-plan'],
+    ['ending-scale-up', 'scale-up'],
+  ].map(([id = '', levelId = '']): Scene => ({
+    id,
+    levelId,
     players: 2,
     setup(state) {
       state.tick = state.settings.durationTicks - 2;
       state.score = 312;
     },
     until: (state) => state.result !== null,
-  },
+  })),
 ];
+
+/** Whether a scene shows a level's ending, which other scenes of a round's last moments skip. */
+export function isEndingScene(id: string): boolean {
+  return id.startsWith('ending');
+}
 
 export function sceneById(id: string): Scene | undefined {
   return SCENES.find((s) => s.id === id);

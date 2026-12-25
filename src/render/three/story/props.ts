@@ -148,7 +148,7 @@ export function laptop(materials: KitMaterials, glow: number = COLOR.codeGreen):
  * a teal cardigan and slippers, so nobody takes her for a developer. The same few
  * meshes as the office people, so `applyPose` moves her.
  */
-export function createMom(materials: KitMaterials): Character {
+export function createMom(materials: KitMaterials): StoryPerson {
   const skin = COLOR.skinLight;
   const cardigan = 0x2f8f8a;
   const apron = 0xfff0dc;
@@ -199,6 +199,39 @@ export function createMom(materials: KitMaterials): Character {
     .sphere(0.02, WHITE, { at: [-r * 1.04, r * 0.62, 0.02] })
     .sphere(0.02, WHITE, { at: [r * 1.04, r * 0.62, 0.02] })
     .build().body;
+  return person(torso, head, skin, cardigan, materials);
+}
+
+/** Someone built for close-ups: sleeves join their hands to their shoulders. */
+export interface StoryPerson extends Character {
+  sleeves: readonly [THREE.Mesh, THREE.Mesh];
+}
+
+const SHOULDER = { x: 0.18, y: 0.5, z: 0.01 } as const;
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Stretches the sleeves from the shoulders to wherever the pose put the hands. */
+export function reachSleeves({ sleeves, leftHand, rightHand }: StoryPerson): void {
+  for (const [sleeve, hand, side] of [
+    [sleeves[0], leftHand, -1],
+    [sleeves[1], rightHand, 1],
+  ] as const) {
+    const shoulder = new THREE.Vector3(side * SHOULDER.x, SHOULDER.y, SHOULDER.z);
+    const reach = hand.position.clone().sub(shoulder);
+    sleeve.position.copy(shoulder).addScaledVector(reach, 0.5);
+    sleeve.scale.set(1, reach.length(), 1);
+    sleeve.quaternion.setFromUnitVectors(UP, reach.normalize());
+  }
+}
+
+/** Torso, head and hands as the few meshes `applyPose` moves. */
+function person(
+  torso: ModelBuilder,
+  head: THREE.BufferGeometry,
+  skin: number,
+  sleeve: number,
+  materials: KitMaterials,
+): StoryPerson {
   const hand = new ModelBuilder().sphere(0.085, skin, {}, [1, 0.9, 1.1]).build().body;
   const body = torso.build().body;
 
@@ -215,16 +248,80 @@ export function createMom(materials: KitMaterials): Character {
   bodyGroup.add(mesh(body), headGroup);
   const leftHand = mesh(hand);
   const rightHand = mesh(hand);
-  root.add(bodyGroup, leftHand, rightHand);
+  const arm = new ModelBuilder().cylinder(0.055, 0.075, 1, sleeve, {}, 12).build().body;
+  const sleeves = [mesh(arm), mesh(arm)] as const;
+  root.add(bodyGroup, leftHand, rightHand, ...sleeves);
   return {
     root,
+    sleeves,
     body: bodyGroup,
     head: headGroup,
     leftHand,
     rightHand,
     scale: 1.22,
-    geometries: [body, head, hand],
+    geometries: [body, head, hand, arm],
   };
+}
+
+/**
+ * Rev, YOTTA's first hire, who reviews everything: a charcoal turtleneck,
+ * thick square yellow glasses, a silver-blue bob and a red pen behind the ear.
+ */
+export function createRev(materials: KitMaterials): StoryPerson {
+  const skin = COLOR.skinLight;
+  const knit = 0x3c4252;
+  const hair = 0x8fb0c8;
+  const frame = 0xf2c230;
+  const pen = 0xe0342c;
+  const torso = new ModelBuilder()
+    .capsule(0.075, 0.12, 0x8a7a62, { at: [-0.09, 0.14, 0] })
+    .capsule(0.075, 0.12, 0x8a7a62, { at: [0.09, 0.14, 0] })
+    .sphere(0.08, 0x2a2430, { at: [-0.09, 0.03, 0.04] }, [0.9, 0.6, 1.5])
+    .sphere(0.08, 0x2a2430, { at: [0.09, 0.03, 0.04] }, [0.9, 0.6, 1.5])
+    .capsule(0.2, 0.17, knit, { at: [0, 0.4, 0] })
+    .torus(0.12, 0.045, tint(knit, 0.12), { at: [0, 0.6, 0.01], rot: [Math.PI / 2, 0, 0] })
+    // Three more pens in a breast pocket.
+    .box(0.12, 0.1, 0.02, tint(knit, 0.18), { at: [0.09, 0.42, 0.195] }, 0.005)
+    .box(0.018, 0.07, 0.02, pen, { at: [0.055, 0.49, 0.195] }, 0)
+    .box(0.018, 0.07, 0.02, frame, { at: [0.09, 0.485, 0.195] }, 0)
+    .box(0.018, 0.07, 0.02, pen, { at: [0.125, 0.49, 0.195] }, 0);
+  const r = 0.25;
+  const eye = r * 1.0;
+  const head = new ModelBuilder()
+    .sphere(r, skin, { at: [0, r * 0.9, 0] }, [1, 0.95, 1])
+    // A bob down to the jaw, its fringe just over the glasses.
+    .sphere(r * 1.1, hair, { at: [0, r * 1.05, -0.08] }, [1.06, 1, 0.9])
+    .sphere(r * 1.03, hair, { at: [0, r * 1.3, -0.025] }, [1.06, 0.82, 1])
+    .capsule(0.06, 0.16, hair, { at: [-r * 0.96, r * 0.78, -0.02] })
+    .capsule(0.06, 0.16, hair, { at: [r * 0.96, r * 0.78, -0.02] })
+    .sphere(0.034, INK, { at: [-0.095, eye, r * 0.9] }, [0.85, 1.1, 0.6])
+    .sphere(0.034, INK, { at: [0.095, eye, r * 0.9] }, [0.85, 1.1, 0.6])
+    .sphere(0.011, WHITE, { at: [-0.085, eye + 0.02, r * 1.0] })
+    .sphere(0.011, WHITE, { at: [0.105, eye + 0.02, r * 1.0] });
+  // Square glasses: four bars round each eye, and one eyebrow that has doubts.
+  for (const side of [-1, 1]) {
+    const x = side * 0.095;
+    for (const [dx, dy, w, h] of [
+      [0, 0.062, 0.15, 0.02],
+      [0, -0.062, 0.15, 0.02],
+      [-0.065, 0, 0.02, 0.13],
+      [0.065, 0, 0.02, 0.13],
+    ] as const)
+      head.box(w, h, 0.02, frame, { at: [x + dx, eye + dy, r * 1.0] }, 0);
+    head.box(
+      0.1,
+      0.02,
+      0.02,
+      tint(hair, -0.45),
+      { at: [x, eye + (side > 0 ? 0.125 : 0.1), r * 1.0], rot: [0, 0, side > 0 ? 0.25 : 0] },
+      0,
+    );
+  }
+  head
+    .sphere(0.03, tint(skin, -0.12), { at: [0, r * 0.78, r * 1.0] })
+    .box(0.1, 0.014, 0.014, 0xa84848, { at: [0.01, r * 0.55, r * 0.9], rot: [0, 0, 0.1] }, 0)
+    .cylinder(0.014, 0.014, 0.26, pen, { at: [r * 1.32, r * 1.2, 0.06], rot: [1.25, 0, 0] }, 8);
+  return person(torso, head.build().body, skin, knit, materials);
 }
 
 /** The kitchen clock: twenty to six, and six is dinner. */
@@ -337,6 +434,163 @@ export function movingBox(materials: KitMaterials): THREE.Group {
       .box(0.5, 0.36, 0.38, CARDBOARD, {}, 0.01)
       .box(0.52, 0.02, 0.08, tint(CARDBOARD, 0.25), { at: [0, 0.18, 0] }, 0)
       .box(0.08, 0.14, 0.01, tint(CARDBOARD, 0.25), { at: [0, 0.11, 0.193] }, 0),
+    materials,
+  );
+}
+
+/** A sheet of `lines` in marker pen, black unless a color is given. */
+function writing(
+  ctx: CanvasRenderingContext2D,
+  lines: readonly { text: string; x: number; y: number; size: number; color?: string }[],
+): void {
+  const { width, height } = ctx.canvas;
+  ctx.textBaseline = 'middle';
+  for (const { text, x, y, size, color } of lines) {
+    ctx.fillStyle = color ?? '#20304a';
+    ctx.font = `bold ${height * size}px ${MARKER}`;
+    ctx.fillText(text, width * x, height * y);
+  }
+}
+
+/** The builder's quote for walls, next to what's left of Mom's cheque. */
+export function wallQuote(materials: KitMaterials): THREE.Group {
+  const [w, h] = [1.3, 0.95];
+  const y = 0.98;
+  const group = modelGroup(
+    new ModelBuilder()
+      .box(w + 0.08, h + 0.08, 0.05, WOOD, { at: [0, y, 0] }, 0.01)
+      .box(0.05, 1.5, 0.05, WOOD, { at: [-0.5, 0.72, -0.12], rot: [0.14, 0, 0] }, 0)
+      .box(0.05, 1.5, 0.05, WOOD, { at: [0.5, 0.72, -0.12], rot: [0.14, 0, 0] }, 0),
+    materials,
+  );
+  const face = board(w, h, (ctx, cw, ch) => {
+    ctx.fillStyle = '#f7f8f4';
+    ctx.fillRect(0, 0, cw, ch);
+    writing(ctx, [
+      { text: 'WALLS', x: 0.07, y: 0.17, size: 0.17 },
+      { text: '$4,800', x: 0.56, y: 0.17, size: 0.17 },
+      { text: 'WE HAVE', x: 0.07, y: 0.44, size: 0.15 },
+      { text: '$212', x: 0.6, y: 0.44, size: 0.2, color: '#d0342c' },
+      { text: 'NO WALLS!', x: 0.14, y: 0.8, size: 0.24, color: YOTTA_VIOLET },
+    ]);
+    ctx.fillStyle = '#20304a';
+    ctx.fillRect(cw * 0.08, ch * 0.6, cw * 0.84, ch * 0.015);
+    // The walls, struck through.
+    ctx.strokeStyle = '#d0342c';
+    ctx.lineWidth = ch * 0.03;
+    ctx.beginPath();
+    ctx.moveTo(cw * 0.05, ch * 0.2);
+    ctx.lineTo(cw * 0.93, ch * 0.13);
+    ctx.stroke();
+  });
+  face.position.set(0, y, 0.028);
+  group.add(face);
+  return group;
+}
+
+/** A code review on one long sheet, held up at the top and still unrolling over the floor. */
+export function reviewScroll(materials: KitMaterials): THREE.Group {
+  const [w, h] = [0.95, 1.12];
+  const paper = 0xf6f4ea;
+  const group = modelGroup(
+    new ModelBuilder()
+      .cylinder(0.035, 0.035, w + 0.12, WOOD, { at: [0, h + 0.03, 0], rot: [0, 0, Math.PI / 2] })
+      .box(w, h, 0.012, paper, { at: [0, h / 2 + 0.02, 0] }, 0)
+      .box(w, 0.012, 0.6, paper, { at: [0, 0.012, 0.3] }, 0)
+      .cylinder(0.075, 0.075, w, paper, { at: [0, 0.08, 0.62], rot: [0, 0, Math.PI / 2] }, 20),
+    materials,
+  );
+  const face = board(w, h, (ctx, cw, ch) => {
+    ctx.fillStyle = '#f6f4ea';
+    ctx.fillRect(0, 0, cw, ch);
+    writing(ctx, [{ text: 'REVIEW', x: 0.08, y: 0.1, size: 0.13, color: '#d0342c' }]);
+    ctx.fillStyle = '#d0342c';
+    ctx.fillRect(cw * 0.08, ch * 0.175, cw * 0.84, ch * 0.012);
+    // Code in grey, and what Rev thinks of it in red.
+    ['Why?', 'No.', 'Rename!', 'Tests??', 'Typo'].forEach((note, i) => {
+      const y = 0.26 + i * 0.155;
+      ctx.fillStyle = '#a8b0bc';
+      ctx.fillRect(cw * 0.08, ch * (y - 0.025), cw * (0.3 + (i % 3) * 0.06), ch * 0.03);
+      ctx.fillRect(cw * 0.14, ch * (y + 0.035), cw * (0.22 + (i % 2) * 0.1), ch * 0.03);
+      writing(ctx, [{ text: note, x: 0.54, y: y + 0.01, size: 0.1, color: '#d0342c' }]);
+    });
+  });
+  face.position.set(0, h / 2 + 0.02, 0.008);
+  group.add(face);
+  return group;
+}
+
+/** The big screen with the mail on it that starts the next chapter. */
+export function investorEmail(materials: KitMaterials): THREE.Group {
+  const [w, h] = [2.3, 1.2];
+  const y = 1.08;
+  const group = modelGroup(
+    new ModelBuilder()
+      .box(w + 0.1, h + 0.1, 0.07, DARK, { at: [0, y, 0] }, 0.02)
+      .box(0.08, 0.6, 0.06, STEEL, { at: [-0.7, 0.28, -0.03] }, 0)
+      .box(0.08, 0.6, 0.06, STEEL, { at: [0.7, 0.28, -0.03] }, 0)
+      .box(1.7, 0.05, 0.4, STEEL, { at: [0, 0.025, -0.02] }, 0.01),
+    materials,
+  );
+  const face = board(w, h, (ctx, cw, ch) => {
+    const text = (words: string, x: number, at: number, size: number, color: string): void => {
+      ctx.fillStyle = color;
+      ctx.font = `bold ${ch * size}px system-ui, sans-serif`;
+      ctx.fillText(words, cw * x, ch * at);
+    };
+    ctx.fillStyle = '#f4f6fb';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = YOTTA_VIOLET;
+    ctx.fillRect(0, 0, cw, ch * 0.17);
+    ctx.textBaseline = 'middle';
+    text('Inbox (1)', 0.04, 0.09, 0.1, '#ffffff');
+    text('From: an actual investor', 0.05, 0.28, 0.09, '#5a6478');
+    text('Loved the', 0.05, 0.49, 0.18, '#20304a');
+    text('demo video.', 0.05, 0.68, 0.18, '#20304a');
+    text("Let's talk!", 0.05, 0.88, 0.18, YOTTA_VIOLET);
+    ctx.font = `${ch * 0.42}px sans-serif`;
+    ctx.fillText('💸', cw * 0.7, ch * 0.66);
+  });
+  // A screen shines by itself.
+  if (face.material instanceof THREE.MeshStandardMaterial && face.material.map) {
+    const lit = new THREE.MeshBasicMaterial({ map: face.material.map, toneMapped: false });
+    face.material.dispose();
+    face.material = lit;
+  }
+  face.position.set(0, y, 0.04);
+  group.add(face);
+  return group;
+}
+
+/** The company sign, third edition: an A4 on the door, taped up in a hurry. */
+export function yottaPrintout(): THREE.Group {
+  const group = new THREE.Group();
+  const sheet = board(0.5, 0.35, (ctx, cw, ch) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = YOTTA_VIOLET;
+    ctx.font = `bold ${ch * 0.46}px system-ui, sans-serif`;
+    ctx.fillText('YOTTA', cw / 2, ch * 0.42);
+    ctx.fillStyle = '#5a6478';
+    ctx.font = `bold ${ch * 0.17}px system-ui, sans-serif`;
+    ctx.fillText('reviews this way  →', cw / 2, ch * 0.8);
+    ctx.fillStyle = 'rgba(230, 205, 130, 0.9)';
+    ctx.fillRect(0, 0, cw * 0.12, ch * 0.1);
+    ctx.fillRect(cw * 0.88, 0, cw * 0.12, ch * 0.1);
+  });
+  sheet.rotation.z = -0.07;
+  group.add(sheet);
+  return group;
+}
+
+/** A yoga mat, rolled up under someone's arms. */
+export function yogaMat(materials: KitMaterials): THREE.Group {
+  return modelGroup(
+    new ModelBuilder()
+      .cylinder(0.1, 0.1, 0.66, 0xe08aa8, { rot: [0, 0, Math.PI / 2] }, 20)
+      .cylinder(0.05, 0.05, 0.665, 0xb05a80, { rot: [0, 0, Math.PI / 2] }, 14),
     materials,
   );
 }
