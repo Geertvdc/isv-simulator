@@ -6,6 +6,7 @@ import { SFX_VOLUME_MAX } from '../sim/balance';
 import { GRAPHICS_LEVELS, isUnlocked } from './save';
 import { mapCursor } from './worldMap';
 import { resetReadiness } from './roster';
+import { openStory, storyOf } from './story';
 import {
   type Flow,
   type FlowContext,
@@ -126,14 +127,27 @@ function closeSettings(flow: Flow): void {
 }
 
 /**
- * A fresh round of `levelIndex`. A level picked from the menus first shows
- * its team confirmation card, including Restart and Retry.
+ * A fresh round of `levelIndex`: its story page the first time, then its
+ * briefing, where everyone readies.
  */
-export function startLevel(flow: Flow, levelIndex: number, update: FlowUpdate): void {
+export function startLevel(
+  flow: Flow,
+  levelIndex: number,
+  ctx: FlowContext,
+  update: FlowUpdate,
+): void {
   flow.levelIndex = levelIndex;
   resetReadiness(flow.lobby);
-  goTo(flow, 'intro');
+  const levelId = ctx.levelIds[levelIndex] ?? '';
+  if (storyOf(levelId).length > 0 && !ctx.save.storySeen.includes(levelId)) openStory(flow, ctx);
+  else goTo(flow, 'intro');
   update.effects.push({ type: 'startLevel', levelIndex });
+}
+
+/** The same round again, with the same crew: straight to the countdown. */
+function restartLevel(flow: Flow, ctx: FlowContext, update: FlowUpdate): void {
+  update.effects.push({ type: 'startLevel', levelIndex: flow.levelIndex });
+  startCountdown(flow, ctx);
 }
 
 export function startCountdown(flow: Flow, ctx: FlowContext): void {
@@ -144,7 +158,7 @@ export function startCountdown(flow: Flow, ctx: FlowContext): void {
 export function confirm(flow: Flow, ctx: FlowContext, update: FlowUpdate): void {
   if (flow.screen === 'levelSelect') {
     if (isUnlocked(ctx.save, ctx.levelIds, flow.levelIndex, ctx.unlockAll, ctx.chapters)) {
-      startLevel(flow, flow.levelIndex, update);
+      startLevel(flow, flow.levelIndex, ctx, update);
     }
     return;
   }
@@ -175,10 +189,10 @@ export function confirm(flow: Flow, ctx: FlowContext, update: FlowUpdate): void 
       return;
     case 'restart':
     case 'retry':
-      startLevel(flow, flow.levelIndex, update);
+      restartLevel(flow, ctx, update);
       return;
     case 'next':
-      startLevel(flow, flow.levelIndex + 1, update);
+      startLevel(flow, flow.levelIndex + 1, ctx, update);
       return;
     case 'levelSelect':
       update.effects.push({ type: 'stopRound' });

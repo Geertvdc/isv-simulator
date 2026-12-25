@@ -278,10 +278,11 @@ export class Surroundings {
   /** A hand-built scene's ground: vertex colors, rougher than the props. */
   private groundMaterial: THREE.Material | null = null;
 
-  constructor(map: LevelMap, setting: string | undefined, scene?: string) {
-    const build = scene === undefined ? undefined : SCENES[scene];
-    if (build) {
-      this.buildScene(map, build(map));
+  /** `scene` is a hand-built world's name in `SCENES`, or the world itself (the story's film set). */
+  constructor(map: LevelMap, setting: string | undefined, scene?: string | Scene) {
+    const built = typeof scene === 'string' ? SCENES[scene]?.(map) : scene;
+    if (built) {
+      this.buildScene(map, built);
       return;
     }
     const s = setting === undefined ? undefined : SETTINGS[setting];

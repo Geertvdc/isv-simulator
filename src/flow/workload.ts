@@ -1,5 +1,5 @@
 import { TICKET_DOMAIN_LABELS } from '../sim/content';
-import { TICKS_PER_SECOND } from '../sim/balance';
+import { ROLE_STRONG_RATE, TICKS_PER_SECOND } from '../sim/balance';
 import { type LevelSettings, settingsForPlayers } from '../sim/levels';
 import { TICKET_DOMAINS, roleWorkRate, type RoleId, type TicketDomain } from '../sim/roles';
 
@@ -65,4 +65,20 @@ export function coverageHint(workload: Workload, roles: readonly RoleId[]): stri
   if (uncovered.length)
     return `Coverage note: slower coding in ${uncovered.map((d) => TICKET_DOMAIN_LABELS[d]).join(', ')}. Every role can still do every task.`;
   return 'Coverage: dependable coding across the planned mix. Generalists are viable; specialisation is optional.';
+}
+
+export type RoleFit = 'good' | 'fine' | 'slow';
+
+/**
+ * How a role suits a level's work: `good` when it is quick at some of the
+ * code or at testing (every feature is tested), `slow` when everything it
+ * would do here is slower than standard.
+ */
+export function roleFit(workload: Workload, role: RoleId): RoleFit {
+  const rates = [
+    ...workload.codingDomains.map((d) => roleWorkRate(role, 'code', d)),
+    roleWorkRate(role, 'test', 'general'),
+  ];
+  const best = Math.max(...rates);
+  return best >= ROLE_STRONG_RATE ? 'good' : best >= 1 ? 'fine' : 'slow';
 }

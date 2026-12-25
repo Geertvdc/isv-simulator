@@ -437,6 +437,14 @@ export function poseDeveloperRig(c: DeveloperRig, pose: Pose): void {
         palm.lerp(new THREE.Vector3(0, 0.2, 1), stumble);
         fingersUp = Math.max(fingersUp, 0.5 * stumble);
       }
+      // A story gesture: the hand exactly where the pose puts it, fingers up once it's raised.
+      if (pose.gesture) {
+        hand.set(target.x, target.y + lift, target.z + forward);
+        const raised = Math.min(1, Math.max(0, (target.y - 0.7) / 0.3));
+        pole.set(sign * 0.9, -0.5 - raised * 0.4, -0.35);
+        palm.set(-sign * (1 - raised), 0, 0.25 + raised);
+        fingersUp = raised * 0.8;
+      }
     }
     const elbow = elbowAt(shoulder, hand, pole, slack);
     segment(arm.upper, shoulder, elbow);

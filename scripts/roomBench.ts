@@ -32,9 +32,15 @@ import { setFlagsFromString } from 'node:v8';
 import { deflateRawSync } from 'node:zlib';
 import { Protocol, getMessageBytes } from 'colyseus';
 import { COUNTDOWN_MS } from '../src/flow/flow';
+import { storyOf } from '../src/flow/story';
 import type { DevicePress } from '../src/input/controller';
 import { PROTOCOL_VERSION, type ServerMessage } from '../src/net/protocol';
-import { NET_SNAPSHOT_EVERY_TICKS, TICKS_PER_SECOND } from '../src/sim/balance';
+import {
+  CREW_GO_STEPS,
+  CREW_GO_STEP_MS,
+  NET_SNAPSHOT_EVERY_TICKS,
+  TICKS_PER_SECOND,
+} from '../src/sim/balance';
 import { type Bot, botInput, createBot } from '../src/sim/bot';
 import { MAX_PLAYERS } from '../src/sim/level';
 import { LEVELS } from '../src/sim/levels';
@@ -105,11 +111,15 @@ function playingRoom(levelId: string, seed: number, roundTicks: number): RoomSta
   const record = { bestStars: 3, bestScore: 1, plays: 1 };
   setMemberProfile(room, 'p1', Object.fromEntries(LEVELS.map((l) => [l.id, record])));
   for (const sessionId of SESSIONS) menu(room, sessionId, { join: true });
-  menu(room, 'p1', { interact: true });
+  for (const sessionId of SESSIONS) menu(room, sessionId, { interact: true });
+  for (let i = 0; i < Math.ceil((CREW_GO_STEPS * CREW_GO_STEP_MS) / TICK_MS) + 1; i++)
+    stepRoom(room);
   expectScreen(room, 'levelSelect');
   // The host moving the level select's cursor to the level.
   room.flow.levelIndex = LEVELS.findIndex((l) => l.id === levelId);
   menu(room, 'p1', { interact: true });
+  // A level with a story page: the host skips it.
+  if (storyOf(levelId).length > 0) for (let i = 0; i < 2; i++) menu(room, 'p1', { menu: true });
   expectScreen(room, 'intro');
   for (const sessionId of SESSIONS) menu(room, sessionId, { interact: true });
   for (let i = 0; i < Math.ceil(COUNTDOWN_MS / TICK_MS) + 1; i++) stepRoom(room);

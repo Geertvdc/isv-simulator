@@ -58,6 +58,8 @@ export interface SaveData {
   settings: Settings;
   /** The first-level hints were all followed once; they never show again. */
   tutorialDone: boolean;
+  /** Levels whose story page was shown, by id; it only comes back when asked for. */
+  storySeen: string[];
 }
 
 export function defaultSettings(): Settings {
@@ -72,7 +74,13 @@ export function defaultSettings(): Settings {
 }
 
 export function createSave(): SaveData {
-  return { version: SAVE_VERSION, levels: {}, settings: defaultSettings(), tutorialDone: false };
+  return {
+    version: SAVE_VERSION,
+    levels: {},
+    settings: defaultSettings(),
+    tutorialDone: false,
+    storySeen: [],
+  };
 }
 
 type Json = Record<string, unknown>;
@@ -164,6 +172,10 @@ export function parseSave(raw: unknown): SaveData {
     if (typeof raw.settings.muted === 'boolean') save.settings.muted = raw.settings.muted;
   }
   if (typeof raw.tutorialDone === 'boolean') save.tutorialDone = raw.tutorialDone;
+  if (Array.isArray(raw.storySeen)) {
+    const seen = raw.storySeen.filter((id): id is string => typeof id === 'string');
+    save.storySeen = [...new Set(seen)];
+  }
   return save;
 }
 
@@ -220,7 +232,14 @@ export function writeSave(storage: StorageLike | null, save: SaveData): void {
     const version = Math.max(save.version, wholeNumber(base.version, 1, Infinity) ?? 1);
     storage?.setItem(
       SAVE_KEY,
-      JSON.stringify({ ...base, version, levels, settings, tutorialDone: save.tutorialDone }),
+      JSON.stringify({
+        ...base,
+        version,
+        levels,
+        settings,
+        tutorialDone: save.tutorialDone,
+        storySeen: save.storySeen,
+      }),
     );
   } catch {
     // Full or blocked: progress lives on in memory for this session.

@@ -1,25 +1,38 @@
-/** The level intro card before a round, and the countdown over the map. */
+/** The briefing over the level before a round, and the countdown after it. */
 
+import { isOnlineHost, localBindings, membersWithPlayers } from '../flow/online';
+import { selection } from '../flow/roster';
+import { storyOf } from '../flow/story';
+import { type Workload, coverageHint, roleFit, workloadForecast } from '../flow/workload';
 import type { FlowView } from '../render/GameScene';
-import { SHIP_IT_BANNER_MS } from '../sim/balance';
+import { playerCssColor } from '../render/playerColors';
+import { SHIP_IT_BANNER_MS, TICKS_PER_SECOND } from '../sim/balance';
 import {
+  BRIEF_GUEST_HINT,
+  BRIEF_GUIDE_TITLE,
+  BRIEF_HINT,
+  BRIEF_KEYS,
+  BRIEF_STORY_HINT,
   COUNTDOWN_GO_TEXT,
   INTRO_CONTROLS,
   INTRO_ORDERS_TITLE,
   LEVEL_BLURBS,
   LEVEL_INTRO_TIPS,
-  levelFile,
+  LEVEL_NOTES,
+  ROLE_FIT_TEXT,
+  ROLE_SHORT_LABELS,
+  goalPointsText,
+  goalTimeText,
   levelLabel,
 } from '../sim/content';
-import { CHAPTERS, levelById } from '../sim/levels';
-import { MAX_PLAYERS } from '../sim/level';
-import { coverageHint, workloadForecast } from '../flow/workload';
-import { selection } from '../flow/roster';
-import { localBindings } from '../flow/online';
-import { rolePanel, seatWindow, type RosterDispatch } from './roles';
-import { type Mounted, el, keepActivationKeys, mountScreen } from './dom';
+import { CHAPTERS, type Level, levelById, settingsForPlayers } from '../sim/levels';
+import { briefPins } from './briefPins';
+import { type Seat, readyButton, roleArrows } from './crew';
+import { deviceKeys, keyLine } from './deviceKeys';
+import { type Mounted, button, el, keepActivationKeys, mountScreen } from './dom';
 import { introPicture } from './introPicture';
 import { levelRecipes } from './recipes';
+import type { RosterDispatch } from './roles';
 import type { ScreenView } from './screens';
 import { statusBar } from './statusBar';
 import { stepChips } from './stepTiles';
@@ -28,187 +41,241 @@ import { stepChips } from './stepTiles';
 function placeOf(levelId: string): { chapter: number; level: number } | null {
   for (const [c, chapter] of CHAPTERS.entries()) {
     const l = chapter.levels.findIndex((level) => level.id === levelId);
-    if (l >= 0) return { chapter: c, level: l };
+    if (l >= 0) return { chapter: c + 1, level: l + 1 };
   }
   return null;
+}
+
+function levelOf(view: FlowView): Level | undefined {
+  return levelById(view.levelIds[view.flow.levelIndex] ?? '');
+}
+
+/** The first star's points, which is what the note asks for. */
+function goalOf(level: Level, players: number): string {
+  return goalPointsText(settingsForPlayers(level, players).starThresholds[0]);
+}
+
+function recipesOf(level: Level, players: number): HTMLElement {
+  const recipes = el('div', 'intro-recipes');
+  for (const recipe of levelRecipes(level, players)) {
+    const row = el('div', 'intro-recipe');
+    row.append(el('span', 'intro-recipe-name', recipe.name), stepChips(recipe.steps, recipe.kind));
+    recipes.append(row);
+  }
+  return recipes;
+}
+
+/** The note on the left: who wants what, and the one goal. */
+function noteOf(level: Level, players: number): HTMLElement {
+  const note = el('div', 'brief-note');
+  const words = LEVEL_NOTES[level.id];
+  const place = placeOf(level.id);
+  const goal = el('div', 'brief-goal', goalOf(level, players));
+  goal.append(el('small', '', goalTimeText(level.durationTicks / TICKS_PER_SECOND)));
+  if (words) {
+    note.append(
+      el('h1', 'brief-title', words.title),
+      el('p', '', words.text),
+      goal,
+      el('p', 'brief-from', words.from),
+    );
+    return note;
+  }
+  note.append(
+    el('div', 'brief-place', place ? levelLabel(place.chapter, place.level) : ''),
+    el('h1', 'brief-title', level.name),
+    el('p', '', LEVEL_INTRO_TIPS[level.id]?.text ?? LEVEL_BLURBS[level.id] ?? ''),
+    recipesOf(level, players),
+    goal,
+  );
+  return note;
+}
+
+/** Everything there is to know about the level, for whoever asks. */
+function guideOf(level: Level, players: number, workload: Workload): HTMLElement[] {
+  const parts: HTMLElement[] = [];
+  const tip = LEVEL_INTRO_TIPS[level.id];
+  if (tip) {
+    const box = el('div', 'intro-tip');
+    box.append(introPicture(tip.picture), el('div', 'intro-tip-text', tip.text));
+    parts.push(box);
+  }
+  const orders = el('div', '');
+  orders.append(el('h2', 'intro-section', INTRO_ORDERS_TITLE), recipesOf(level, players));
+  const detail = el('div', 'intro-workload-detail');
+  detail.append(el('h2', 'intro-section', 'Workload'));
+  for (const line of workload.lines) detail.append(el('p', '', line));
+  const controls = el('div', 'intro-controls');
+  for (const { action, keys } of INTRO_CONTROLS) {
+    const row = el('div', 'intro-control');
+    row.append(el('span', 'intro-control-action', action), el('span', 'intro-control-keys', keys));
+    controls.append(row);
+  }
+  parts.push(orders, detail, controls);
+  return parts;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** The pins and the route between them, for the window's size. */
+function pinsOf(level: Level): Element[] {
+  const { innerWidth: width, innerHeight: height } = window;
+  const { pins, route } = briefPins(level.map, { width, height });
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'brief-route');
+  const path = document.createElementNS(SVG_NS, 'polyline');
+  path.setAttribute('points', route.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(' '));
+  svg.append(path);
+  return [
+    svg,
+    ...pins.map((pin) => {
+      const node = el('div', `brief-pin ${pin.side}`, pin.text);
+      node.prepend(el('b', '', String(pin.number)));
+      node.style.left = `${pin.x.toFixed(0)}px`;
+      node.style.top = `${pin.y.toFixed(0)}px`;
+      return node;
+    }),
+  ];
+}
+
+/** Everyone in the round, with the device as it is on their own machine. */
+export function seatsOf(view: FlowView): Seat[] {
+  const { online } = view;
+  if (!online) return view.flow.lobby.players.map((p) => ({ ...p, mine: true }));
+  const mine = new Set(localBindings(online).map((p) => p.playerId));
+  return membersWithPlayers(online)
+    .flatMap(({ member, players }) =>
+      players.map((p) => ({
+        ...p,
+        mine: mine.has(p.playerId) && member.connected,
+        owner: member.displayName,
+        away: !member.connected,
+      })),
+    )
+    .sort((a, b) => a.playerId - b.playerId);
 }
 
 export function mountIntro(
   root: HTMLElement,
   dispatch: RosterDispatch,
 ): ScreenView & Mounted & { toggleGuide: () => void } {
-  const screen = el('div', 'screen intro-screen');
+  const screen = el('div', 'screen brief-screen');
   screen.hidden = true;
   const { scope, unmount } = mountScreen(root, screen);
-  const card = el('div', 'intro-card');
-  const header = el('div', 'intro-header');
-  const title = el('h1', 'intro-name');
-  const guideButton = document.createElement('button');
-  guideButton.className = 'intro-guide-button';
-  guideButton.type = 'button';
-  guideButton.textContent = 'Level guide';
-  guideButton.title = 'Up/down on keyboard or controller';
-  guideButton.setAttribute('aria-expanded', 'false');
-  const guide = el('div', 'intro-guide');
-  guide.id = 'level-guide';
-  guideButton.setAttribute('aria-controls', guide.id);
-  guide.hidden = true;
-  header.append(title, guideButton);
-  let readingGuide = false;
-  const team = el('div', 'intro-team');
-  const seats = Array.from({ length: MAX_PLAYERS }, (_, i) => {
-    const seat = el('div', 'intro-seat');
-    const status = seatWindow(seat, i + 1);
-    status.classList.add('intro-ready-state');
-    const role = rolePanel(seat, dispatch);
-    team.append(seat);
-    return { seat, status, role };
-  });
-  const coverage = el('div', 'intro-coverage');
+  const pins = el('div', 'brief-pins');
+  const left = el('div', 'brief-left');
+  const chips = el('div', 'brief-chips');
   const setupError = el('div', 'setup-error');
   setupError.setAttribute('role', 'alert');
-  const body = el('div', 'intro-body');
-  const legend = el(
-    'div',
-    'skill-legend',
-    '1.00x = standard work speed · Review and builds unchanged',
-  );
-  body.append(header, card, team, guide, legend, coverage, setupError);
-  scope.listen(guideButton, 'click', () => {
-    readingGuide = !readingGuide;
-    guide.hidden = !readingGuide;
-    team.hidden = readingGuide;
-    legend.hidden = readingGuide;
-    guideButton.textContent = readingGuide ? 'Back to team' : 'Level guide';
-    guideButton.setAttribute('aria-expanded', String(readingGuide));
-  });
+  const guide = el('div', 'intro-guide');
+  guide.id = 'level-guide';
+  guide.hidden = true;
+  const toggleGuide = (): void => {
+    if (screen.hidden) return;
+    guide.hidden = !guide.hidden;
+    guideButton.setAttribute('aria-expanded', String(!guide.hidden));
+  };
+  const guideButton = button(scope, `▲ ${BRIEF_GUIDE_TITLE}`, toggleGuide, 'brief-guide-button');
+  guideButton.setAttribute('aria-controls', guide.id);
+  guideButton.setAttribute('aria-expanded', 'false');
   keepActivationKeys(scope, guideButton);
-  screen.append(
-    body,
-    statusBar('Left/right: role · Up/down: guide · E / RShift / A: ready · Esc / B: back'),
-  );
-  /** The level and player count the card shows, so it is only built once per intro. */
+  const hint = statusBar();
+  screen.append(pins, left, guide, setupError, chips, guideButton, hint);
+
+  /** The level on screen, and the player count its goal is for; built once per briefing. */
   let shown = '';
+  let level: Level | undefined;
+  let drawnChips = '';
+  const place = (): void => {
+    // Only the campaign's first level walks you past every station.
+    const first = level && level.id === CHAPTERS[0]?.levels[0]?.id;
+    pins.replaceChildren(...(level && first ? pinsOf(level) : []));
+  };
+  scope.listen(window, 'resize', () => {
+    if (!screen.hidden) place();
+  });
 
-  function build(view: FlowView): void {
-    const levelId = view.levelIds[view.flow.levelIndex] ?? '';
-    const place = placeOf(levelId);
-    const chapter = place ? CHAPTERS[place.chapter] : undefined;
-    const level = levelById(levelId);
-    card.replaceChildren();
-    guide.replaceChildren();
-    if (!level) return;
-    header.dataset.file = place ? levelFile(place.chapter + 1, place.level + 1) : 'role-lab.ts';
-    title.textContent = `${place ? `${levelLabel(place.chapter + 1, place.level + 1)} · ` : ''}${level.name}`;
-    title.title = chapter?.name ?? 'Development lab · no campaign progression';
-
-    const forecast = el('div', 'intro-forecast');
-    forecast.append(el('h2', 'intro-section', 'Planned workload'));
-    const workload = workloadForecast(level, view.flow.lobby.players.length);
-    for (const line of workload.summary) {
-      forecast.append(el('p', '', line));
-    }
-    card.append(forecast);
-    const tip = LEVEL_INTRO_TIPS[level.id];
-    if (tip) {
-      const box = el('div', 'intro-tip');
-      box.append(introPicture(tip.picture), el('div', 'intro-tip-text', tip.text));
-      guide.append(box);
-    }
-
-    const recipes = el('div', 'intro-recipes');
-    recipes.append(el('h2', 'intro-section', INTRO_ORDERS_TITLE));
-    for (const recipe of levelRecipes(level, view.flow.lobby.players.length)) {
-      const row = el('div', 'intro-recipe');
-      row.append(
-        el('span', 'intro-recipe-name', recipe.name),
-        stepChips(recipe.steps, recipe.kind),
-      );
-      recipes.append(row);
-    }
-    guide.append(recipes);
-    const detail = el('div', 'intro-workload-detail');
-    detail.append(el('h2', 'intro-section', 'Workload details'));
-    for (const line of workload.lines) detail.append(el('p', '', line));
-    guide.append(detail);
-    // The very first level also lists the buttons.
-    if (place?.chapter === 0 && place.level === 0) {
-      const controls = el('div', 'intro-controls');
-      for (const { action, keys } of INTRO_CONTROLS) {
-        const row = el('div', 'intro-control');
-        row.append(
-          el('span', 'intro-control-action', action),
-          el('span', 'intro-control-keys', keys),
-        );
-        controls.append(row);
-      }
-      guide.append(controls);
-    }
-    guide.setAttribute('aria-label', `${level.name}: ${LEVEL_BLURBS[level.id] ?? ''}`);
+  function chip(view: FlowView, seat: Seat, workload: Workload): HTMLElement {
+    const { lobby } = view.flow;
+    const { roleId, ready } = selection(lobby, seat.playerId);
+    const node = el('div', 'brief-chip');
+    node.classList.toggle('ready', ready);
+    node.style.setProperty('--player-color', playerCssColor(seat.playerId));
+    node.setAttribute('role', 'group');
+    node.setAttribute('aria-label', `Player ${seat.playerId}`);
+    const top = el('div', 'brief-chip-line');
+    const role = el('span', 'brief-role', ROLE_SHORT_LABELS[roleId]);
+    top.append(el('b', '', `P${seat.playerId}`));
+    if (seat.mine) {
+      const [previous, next] = roleArrows(scope, dispatch, lobby, seat.playerId);
+      top.append(previous, role, next);
+    } else top.append(role);
+    const fit = roleFit(workload, roleId);
+    top.append(el('span', `role-pill fit-${fit}`, ROLE_FIT_TEXT[fit]));
+    const bottom = el('div', 'brief-chip-line');
+    const keys = deviceKeys(seat.deviceId);
+    bottom.append(
+      seat.mine
+        ? keyLine(
+            'brief-keys',
+            { key: keys.interact },
+            BRIEF_KEYS.interact,
+            { key: keys.work },
+            BRIEF_KEYS.work,
+          )
+        : el('span', 'brief-keys', seat.owner ?? ''),
+      readyButton(scope, dispatch, lobby, seat),
+    );
+    node.append(top, bottom);
+    return node;
   }
 
   return {
     unmount,
-    toggleGuide: () => {
-      if (!screen.hidden) guideButton.click();
-    },
+    toggleGuide,
     render: (view) => {
-      const visible = view?.flow.screen === 'intro';
-      screen.hidden = !visible;
-      if (!view || !visible) {
-        for (const { role } of seats) role.render(null, 0, false, true);
-        shown = '';
-        readingGuide = false;
+      const on = view?.flow.screen;
+      // The note and pins fly off as the countdown starts, but only after a briefing.
+      const leaving = on === 'countdown' && !screen.hidden;
+      screen.classList.toggle('leaving', leaving);
+      if (leaving) return;
+      screen.hidden = on !== 'intro';
+      if (!view || screen.hidden) {
+        shown = drawnChips = '';
         guide.hidden = true;
-        team.hidden = false;
-        legend.hidden = false;
-        guideButton.textContent = 'Level guide';
         guideButton.setAttribute('aria-expanded', 'false');
         return;
       }
-      const key = `${view.flow.levelIndex}:${view.flow.lobby.players.length}`;
-      if (key !== shown) build(view);
-      shown = key;
-      const { lobby } = view.flow;
-      team.dataset.count = String(lobby.players.length);
-      const mine = new Set(
-        view.online
-          ? localBindings(view.online).map((p) => p.playerId)
-          : lobby.players.map((p) => p.playerId),
-      );
-      for (const [i, seat] of seats.entries()) {
-        const player = lobby.players[i];
-        seat.seat.hidden = !player;
-        const connected =
-          !view.online ||
-          view.online.members.some(
-            (m) => m.connected && player?.deviceId.startsWith(`${m.sessionId}:`),
-          );
-        seat.role.render(
-          player ? lobby : null,
-          player?.playerId ?? i + 1,
-          mine.has(player?.playerId ?? 0) && connected,
-          true,
-        );
-        seat.status.textContent = !connected
-          ? 'Reconnecting · not blocking ready'
-          : selection(lobby, player?.playerId ?? 0).ready
-            ? '✓ Ready'
-            : 'Choosing role';
+      const { lobby, levelIndex } = view.flow;
+      const players = Math.max(lobby.players.length, 1);
+      level = levelOf(view);
+      if (!level) return;
+      const workload = workloadForecast(level, players);
+      const key = `${levelIndex}:${players}`;
+      if (key !== shown) {
+        left.replaceChildren(noteOf(level, players));
+        guide.replaceChildren(...guideOf(level, players, workload), el('p', 'intro-coverage'));
+        place();
+        shown = key;
       }
-      const level = levelById(view.levelIds[view.flow.levelIndex] ?? '');
-      coverage.textContent = level
-        ? coverageHint(
-            workloadForecast(level, lobby.players.length),
-            lobby.players.map((p) => selection(lobby, p.playerId).roleId),
-          )
-        : '';
+      const seats = seatsOf(view);
+      const chipKey = JSON.stringify([key, seats, lobby.selections]);
+      if (chipKey !== drawnChips) {
+        drawnChips = chipKey;
+        chips.replaceChildren(...seats.map((seat) => chip(view, seat, workload)));
+        const coverage = guide.querySelector('.intro-coverage');
+        const roles = lobby.players.map((p) => selection(lobby, p.playerId).roleId);
+        if (coverage) coverage.textContent = coverageHint(workload, roles);
+      }
+      const guest = view.online !== null && !isOnlineHost(view.online);
+      const own = storyOf(level.id).length > 0 ? BRIEF_STORY_HINT : BRIEF_HINT;
+      hint.textContent = guest ? BRIEF_GUEST_HINT : own;
       setupError.textContent = view.commandError ?? '';
     },
   };
 }
 
-/** "3, 2, 1" over the map during the countdown, then "Ship it!" as the round starts. */
+/** "3, 2, 1" over the map during the countdown, then "SHIP IT!" as the round starts. */
 export function mountCountdown(root: HTMLElement): ScreenView & Mounted {
   const overlay = el('div', 'countdown');
   overlay.hidden = true;
@@ -219,10 +286,11 @@ export function mountCountdown(root: HTMLElement): ScreenView & Mounted {
     clearTimeout(timer);
   });
 
-  function show(text: string, className: string): void {
+  function show(text: string, className: string, goal = ''): void {
     clearTimeout(timer);
     overlay.hidden = false;
     overlay.textContent = text;
+    if (goal) overlay.append(el('small', '', goal));
     // Restart the pop animation for every new number.
     overlay.className = 'countdown';
     overlay.getBoundingClientRect();
@@ -234,8 +302,12 @@ export function mountCountdown(root: HTMLElement): ScreenView & Mounted {
     render: (view) => {
       const screen = view?.flow.screen;
       const number = view?.countdown ?? null;
-      if (screen === 'countdown' && number !== null) {
-        if (last !== String(number)) show(String(number), 'count');
+      if (view && screen === 'countdown' && number !== null) {
+        const level = levelOf(view);
+        const goal = level
+          ? `${goalOf(level, view.flow.lobby.players.length)} ${LEVEL_NOTES[level.id]?.until ?? goalTimeText(level.durationTicks / TICKS_PER_SECOND)}`
+          : '';
+        if (last !== String(number)) show(String(number), 'count', goal);
         last = String(number);
         return;
       }

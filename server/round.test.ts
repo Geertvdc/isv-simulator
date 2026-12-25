@@ -5,9 +5,11 @@ import { COUNTDOWN_MS } from '../src/flow/flow';
 import { countdownEndTick } from '../src/net/prediction';
 import type { SnapshotMessage } from '../src/net/protocol';
 import {
+  END_SCREEN_INPUT_DELAY_MS,
   NET_ROOM_IDLE_MS,
   NET_SERVER_MAX_CATCHUP_TICKS,
   NET_SNAPSHOT_EVERY_TICKS,
+  STORY_ENDING_MS,
 } from '../src/sim/balance';
 import { leaveRoom } from './membership';
 import { type Outgoing, TICK_MS, createRoomState } from './room';
@@ -17,11 +19,13 @@ import {
   ADA,
   GRACE,
   LATE,
+  crewGo,
   finish,
   join,
   joinAs,
   menu,
   messages,
+  pickLevel,
   play,
   playingRoom,
   press,
@@ -34,8 +38,8 @@ describe('countdown end (client-side prediction relies on it)', () => {
     const room = createRoomState('ABCD', 1);
     join(room, 'host');
     menu(room, 'host', press('kb-left', { join: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
+    crewGo(room);
+    pickLevel(room);
     menu(room, 'host', press('kb-left', { interact: true }));
     expect(room.flow.screen).toBe('countdown');
     const end = countdownEndTick(room.flow.countdownStartMs);
@@ -92,7 +96,7 @@ describe('a round', () => {
     const room = createRoomState('ABCD', 1);
     join(room, 'a');
     menu(room, 'a', press('kb-left', { join: true }));
-    menu(room, 'a', press('kb-left', { interact: true }));
+    crewGo(room);
     const out = menu(room, 'a', press('kb-left', { interact: true }));
     const start = messages(out, 'roundStart')[0];
     expect(start?.levelId).toBe('garage');
@@ -159,8 +163,8 @@ describe('a round', () => {
     const room = createRoomState('ABCD', 1, { roundTicks: 120 });
     join(room, 'host');
     menu(room, 'host', press('kb-left', { join: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
+    crewGo(room);
+    pickLevel(room);
     expect(room.game?.settings.durationTicks).toBe(120);
     menu(room, 'host', press('kb-left', { interact: true }));
     steps(room, Math.ceil(COUNTDOWN_MS / TICK_MS) + 121);
@@ -187,8 +191,8 @@ describe('finished rounds', () => {
     joinAs(room, 'twin', GRACE);
     join(room, 'anon');
     menu(room, 'host', press('kb-left', { join: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
-    menu(room, 'host', press('kb-left', { interact: true }));
+    crewGo(room);
+    pickLevel(room);
     menu(room, 'host', press('kb-left', { interact: true }));
     steps(room, Math.ceil(COUNTDOWN_MS / TICK_MS) + 2);
     expect(room.flow.screen).toBe('playing');
@@ -237,6 +241,36 @@ describe('finished rounds', () => {
   });
 });
 
+describe('an ending', () => {
+  /** Host and guest just won the garage for the first time. */
+  function won(): ReturnType<typeof twoPlayers> {
+    const room = twoPlayers();
+    play(room);
+    if (!room.game) throw new Error('no game');
+    room.game.score = 1000;
+    steps(room, room.game.settings.durationTicks - room.game.tick + 1);
+    expect(room.flow.screen).toBe('ending');
+    expect(takeProfileWrites(room)).toHaveLength(2);
+    return room;
+  }
+
+  it('moves on with a press of any player', () => {
+    const room = won();
+    steps(room, Math.ceil(END_SCREEN_INPUT_DELAY_MS / TICK_MS));
+    menu(room, 'guest', press('kb-left', { menu: true }));
+    menu(room, 'guest', press('kb-left', { menu: true }));
+    expect(room.flow.screen).toBe('ending');
+    menu(room, 'guest', press('kb-left', { interact: true }));
+    expect(room.flow.screen).toBe('results');
+  });
+
+  it('moves on by itself', () => {
+    const room = won();
+    steps(room, Math.ceil(STORY_ENDING_MS / TICK_MS) + 1);
+    expect(room.flow.screen).toBe('results');
+  });
+});
+
 describe('idle rooms', () => {
   const idleTicks = Math.ceil(NET_ROOM_IDLE_MS / TICK_MS);
 
@@ -254,10 +288,10 @@ describe('idle rooms', () => {
 
   it("stays open while someone does something, pings alone don't count", () => {
     const room = twoPlayers();
-    steps(room, idleTicks - 100);
+    steps(room, idleTicks - 400);
     handleMessage(room, 'host', { type: 'ping', id: 1, clientTimeMs: 0 });
     menu(room, 'host', press('kb-left', { nav: { x: 1, y: 0 } }));
-    steps(room, 200);
+    steps(room, 500);
     expect(room.closing).toBeNull();
   });
 });

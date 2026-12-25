@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { END_SCREEN_INPUT_DELAY_MS, STARS_TO_UNLOCK } from '../sim/balance';
+import {
+  CREW_GO_LOCK_MS,
+  CREW_GO_STEP_MS,
+  END_SCREEN_INPUT_DELAY_MS,
+  STARS_TO_UNLOCK,
+} from '../sim/balance';
 import {
   type Flow,
   type FlowContext,
@@ -7,11 +12,13 @@ import {
   COUNTDOWN_MS,
   countdownNumber,
   createFlow,
+  crewGoNumber,
   finishRound,
   isRoundRunning,
   menuItems,
   resultsReady,
 } from './flow';
+import { selection } from './roster';
 import { updateFlow } from './updateFlow';
 import {
   atLevelSelect,
@@ -27,6 +34,7 @@ import {
   playing,
   press,
   right,
+  setOff,
   IDS,
 } from './flowTesting';
 
@@ -85,14 +93,59 @@ describe('lobby', () => {
     return flow;
   }
 
-  it('joins players and moves on to the level select once player 1 starts', () => {
+  it('sets off a moment after everyone is ready', () => {
     const c = ctx();
     const flow = lobby(c);
     expect(updateFlow(flow, confirm('pad-1'), c).changed).toBe(true);
     expect(flow.lobby.players).toEqual([{ playerId: 1, deviceId: 'pad-1' }]);
+    expect(crewGoNumber(flow, 0)).toBeNull();
     updateFlow(flow, confirm('pad-1'), c);
+    expect(flow.screen).toBe('lobby');
+    expect(crewGoNumber(flow, 0)).toBe(3);
+    expect(crewGoNumber(flow, CREW_GO_STEP_MS)).toBe(2);
+    updateFlow(flow, [], ctx({ nowMs: 3 * CREW_GO_STEP_MS - 1 }));
+    expect(flow.screen).toBe('lobby');
+    updateFlow(flow, [], ctx({ nowMs: 3 * CREW_GO_STEP_MS }));
     expect(flow.screen).toBe('levelSelect');
     expect(flow.lobby.started).toBe(true);
+  });
+
+  it('sets off at once when a ready player confirms again, but not right away', () => {
+    const c = ctx();
+    const flow = lobby(c);
+    updateFlow(flow, confirm(), c);
+    updateFlow(flow, confirm(), c);
+    updateFlow(flow, confirm(), ctx({ nowMs: CREW_GO_LOCK_MS - 1 }));
+    expect(flow.screen).toBe('lobby');
+    updateFlow(flow, confirm(), ctx({ nowMs: CREW_GO_LOCK_MS }));
+    expect(flow.screen).toBe('levelSelect');
+  });
+
+  it('stops for someone who joins, changes role or takes ready back', () => {
+    for (const stop of [confirm('pad-5'), right(), back()]) {
+      const c = ctx();
+      const flow = lobby(c);
+      updateFlow(flow, confirm(), c);
+      updateFlow(flow, confirm(), c);
+      expect(flow.crewReadyAtMs).toBe(0);
+      updateFlow(flow, stop, c);
+      expect(flow.crewReadyAtMs).toBeNull();
+      setOff(flow, c);
+      expect(flow.screen).toBe('lobby');
+    }
+  });
+
+  it('waits for every player', () => {
+    const c = ctx();
+    const flow = lobby(c);
+    updateFlow(flow, confirm('pad-0'), c);
+    updateFlow(flow, confirm('pad-1'), c);
+    updateFlow(flow, confirm('pad-0'), c);
+    setOff(flow, c);
+    expect(flow.screen).toBe('lobby');
+    updateFlow(flow, confirm('pad-1'), c);
+    setOff(flow, c);
+    expect(flow.screen).toBe('levelSelect');
   });
 
   it('goes back to the title from an empty lobby with any device', () => {
@@ -101,14 +154,43 @@ describe('lobby', () => {
     expect(flow).toMatchObject({ screen: 'title', menuIndex: 0 });
   });
 
-  it('only lets players who joined go back, and clears the lobby', () => {
-    const flow = lobby();
-    updateFlow(flow, confirm('pad-0'), ctx());
-    updateFlow(flow, back('pad-1'), ctx());
-    expect(flow.screen).toBe('lobby');
-    updateFlow(flow, menu('pad-0'), ctx());
+  it('undoes ready with back, then gives up the seat, then leaves', () => {
+    const c = ctx();
+    const flow = lobby(c);
+    updateFlow(flow, confirm('pad-0'), c);
+    updateFlow(flow, confirm('pad-1'), c);
+    updateFlow(flow, right('pad-1'), c);
+    updateFlow(flow, confirm('pad-0'), c);
+    updateFlow(flow, back('pad-3'), c);
+    updateFlow(flow, menu('pad-0'), c);
+    expect(selection(flow.lobby, 1).ready).toBe(false);
+    expect(flow.lobby.players).toHaveLength(2);
+    updateFlow(flow, menu('pad-0'), c);
+    // Player 2 moves up and keeps their role.
+    expect(flow.lobby.players).toEqual([{ playerId: 1, deviceId: 'pad-1' }]);
+    expect(selection(flow.lobby, 1).roleId).toBe('frontend');
+    updateFlow(flow, back('pad-1'), c);
+    expect(flow).toMatchObject({ screen: 'lobby', lobby: { players: [] } });
+    updateFlow(flow, back('pad-1'), c);
     expect(flow.screen).toBe('title');
-    expect(flow.lobby.players).toEqual([]);
+  });
+
+  it('undoes one step per Esc for two players on one keyboard: a ready first, then a seat', () => {
+    const c = ctx();
+    const flow = lobby(c);
+    const esc = () => updateFlow(flow, [...menu('kb-left'), ...menu('kb-right')], c);
+    updateFlow(flow, confirm('kb-left'), c);
+    updateFlow(flow, confirm('kb-right'), c);
+    updateFlow(flow, confirm('kb-left'), c);
+    esc();
+    expect(selection(flow.lobby, 1).ready).toBe(false);
+    expect(flow.lobby.players).toHaveLength(2);
+    esc();
+    expect(flow.lobby.players).toEqual([{ playerId: 1, deviceId: 'kb-left' }]);
+    esc();
+    expect(flow).toMatchObject({ screen: 'lobby', lobby: { players: [] } });
+    esc();
+    expect(flow.screen).toBe('title');
   });
 });
 
@@ -225,12 +307,12 @@ describe('intro and countdown', () => {
     }
   });
 
-  it('Restart preserves roles but requires a fresh team confirmation', () => {
+  it('Restart goes straight to the countdown with the same crew', () => {
     const c = ctx();
     const flow = playing(c);
     updateFlow(flow, menu(), c);
     pick(flow, 'restart', { ...c, nowMs: 7000 });
-    expect(flow.screen).toBe('intro');
+    expect(flow).toMatchObject({ screen: 'countdown', countdownStartMs: 7000 });
   });
 });
 
@@ -262,7 +344,7 @@ describe('pause', () => {
 
   it('restarts, or leaves the round for the level select, lobby or title', () => {
     const cases: [MenuItem, Partial<Flow>, string][] = [
-      ['restart', { screen: 'intro' }, 'startLevel'],
+      ['restart', { screen: 'countdown' }, 'startLevel'],
       ['levelSelect', { screen: 'levelSelect' }, 'stopRound'],
       ['changePlayers', { screen: 'lobby' }, 'stopRound'],
       ['quit', { screen: 'title', menuIndex: 0 }, 'stopRound'],
@@ -302,6 +384,8 @@ describe('results', () => {
     flow.levelIndex = levelIndex;
     play(flow, c);
     c.nowMs = 1000;
+    // The ending after a first win has its own tests (`story.test.ts`).
+    c.skipEndings = true;
     const update = finishRound(flow, { score: stars * 60, stars }, c);
     expect(update.effects).toEqual([{ type: 'saveChanged' }]);
     expect(flow.screen).toBe('results');
@@ -350,8 +434,8 @@ describe('results', () => {
     const flow = finished(3, c);
     c.nowMs = 10_000;
     expect(pick(flow, 'retry', c).effects).toEqual([{ type: 'startLevel', levelIndex: 0 }]);
-    // Same level again: roles persist, but readiness must be reconfirmed.
-    expect(flow).toMatchObject({ screen: 'intro' });
+    // The same level with the same crew: no briefing again.
+    expect(flow).toMatchObject({ screen: 'countdown', countdownStartMs: 10_000 });
     const other = finished(3, c);
     c.nowMs = 20_000;
     expect(updateFlow(other, back(), c).effects).toEqual([{ type: 'stopRound' }]);
@@ -383,16 +467,17 @@ describe("a room's flow (online)", () => {
     expect(flow.lobby.players).toHaveLength(1);
   });
 
-  it('lets only the devices canStart allows start the game', () => {
-    const host = (id: string): boolean => id.startsWith('host:');
-    const c = ctx({ canStart: host });
+  it('waits for everyone who takes part, not for a dropped connection', () => {
+    const c = ctx({ participates: (id) => !id.startsWith('gone:') });
     const flow = roomLobby();
-    updateFlow(flow, confirm('guest:pad-0'), c);
-    updateFlow(flow, confirm('host:pad-0'), c);
-    // The guest is player 1 but not the host.
-    updateFlow(flow, confirm('guest:pad-0'), c);
+    updateFlow(flow, confirm('gone:pad-0'), c);
+    updateFlow(flow, confirm('a:pad-0'), c);
+    updateFlow(flow, confirm('b:pad-0'), c);
+    updateFlow(flow, confirm('a:pad-0'), c);
+    setOff(flow, c);
     expect(flow.screen).toBe('lobby');
-    updateFlow(flow, confirm('host:pad-0'), c);
+    updateFlow(flow, confirm('b:pad-0'), c);
+    setOff(flow, c);
     expect(flow.screen).toBe('levelSelect');
   });
 

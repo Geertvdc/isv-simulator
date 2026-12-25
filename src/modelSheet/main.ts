@@ -1,4 +1,6 @@
-if (new URLSearchParams(window.location.search).has('turnaround')) {
+if (new URLSearchParams(window.location.search).has('film')) {
+  void import('./filmSheet');
+} else if (new URLSearchParams(window.location.search).has('turnaround')) {
   void import('./turnaround');
 } else if (new URLSearchParams(window.location.search).has('cast')) {
   void import('./cast');

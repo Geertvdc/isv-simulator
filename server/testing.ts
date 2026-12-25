@@ -2,9 +2,10 @@
 
 import { expect } from 'vitest';
 import { COUNTDOWN_MS } from '../src/flow/flow';
+import { selection } from '../src/flow/roster';
 import type { DevicePress } from '../src/input/controller';
 import { type HelloMessage, PROTOCOL_VERSION, type ServerMessage } from '../src/net/protocol';
-import { TICKS_PER_SECOND } from '../src/sim/balance';
+import { CREW_GO_STEPS, CREW_GO_STEP_MS, TICKS_PER_SECOND } from '../src/sim/balance';
 import { joinRoom } from './membership';
 import { type Outgoing, type RoomState, TICK_MS, createRoomState } from './room';
 import { handleMessage } from './roomLogic';
@@ -74,15 +75,38 @@ export function messages<T extends ServerMessage['type']>(
     .filter((m): m is Extract<ServerMessage, { type: T }> => m.type === type);
 }
 
+/** Everyone in the lobby readies with their own device, and the room sets off for the level select. */
+export function crewGo(room: RoomState): void {
+  const { lobby } = room.flow;
+  for (const { playerId, deviceId } of lobby.players) {
+    const [sessionId, device] = deviceId.split(':');
+    if (sessionId && device && !selection(lobby, playerId).ready)
+      menu(room, sessionId, press(device, { interact: true }));
+  }
+  steps(room, Math.ceil((CREW_GO_STEPS * CREW_GO_STEP_MS) / TICK_MS) + 1);
+  expect(room.flow.screen).toBe('levelSelect');
+}
+
+/** On the level select: `by` picks the highlighted level, and the host skips a story page. */
+export function pickLevel(room: RoomState, by = 'host', device = 'kb-left'): void {
+  menu(room, by, press(device, { interact: true }));
+  const onStory = (): boolean => room.flow.screen === 'story';
+  if (onStory()) {
+    menu(room, by, press(device, { menu: true }));
+    menu(room, by, press(device, { menu: true }));
+    // A host without a player can't skip it: the page plays out by itself.
+    for (let i = 0; i < 30 && onStory(); i++) steps(room, TICKS_PER_SECOND);
+  }
+  expect(room.flow.screen).toBe('intro');
+}
+
 /** A room with one member on the keyboard, playing the first level. */
 export function playingRoom(): RoomState {
   const room = createRoomState('ABCD', 1);
   join(room, 'host');
   menu(room, 'host', press('kb-left', { join: true }));
-  menu(room, 'host', press('kb-left', { interact: true }));
-  expect(room.flow.screen).toBe('levelSelect');
-  menu(room, 'host', press('kb-left', { interact: true }));
-  expect(room.flow.screen).toBe('intro');
+  crewGo(room);
+  pickLevel(room);
   menu(room, 'host', press('kb-left', { interact: true }));
   expect(room.flow.screen).toBe('countdown');
   steps(room, Math.ceil(COUNTDOWN_MS / TICK_MS) + 1);
@@ -97,15 +121,13 @@ export function twoPlayers(): RoomState {
   joinAs(room, 'guest', GRACE);
   menu(room, 'host', press('kb-left', { join: true }));
   menu(room, 'guest', press('kb-left', { join: true }));
-  menu(room, 'host', press('kb-left', { interact: true }));
-  expect(room.flow.screen).toBe('levelSelect');
+  crewGo(room);
   return room;
 }
 
 /** From the level select into a running round of the first level, driven by `by`. */
 export function play(room: RoomState, by = 'host', device = 'kb-left'): void {
-  menu(room, by, press(device, { interact: true }));
-  expect(room.flow.screen).toBe('intro');
+  pickLevel(room, by, device);
   for (const binding of room.flow.lobby.players) {
     const [sessionId, deviceId] = binding.deviceId.split(':');
     if (sessionId && deviceId) menu(room, sessionId, press(deviceId, { interact: true }));

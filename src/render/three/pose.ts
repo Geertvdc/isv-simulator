@@ -69,6 +69,11 @@ export interface Pose {
   stumble: number;
   /** Following through after a throw, 0 to 1 (snaps out, settles). */
   release: number;
+  /**
+   * Free hands go exactly to `leftHand` and `rightHand` (waving, cheering,
+   * pointing), for the story shots; left out in a round.
+   */
+  gesture?: boolean;
 }
 
 /** Walk cycles per second: slow when ambling, faster at full speed (each cycle is two bounces). */

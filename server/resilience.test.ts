@@ -209,9 +209,16 @@ async function roundWithTwo(
   b.send({ type: 'menu', presses: [press({ join: true })] });
   await a.waitFor('snapshot', (m) => m.flow.lobby.players.length === 2);
   a.send({ type: 'menu', presses: [press({ interact: true })] });
+  b.send({ type: 'menu', presses: [press({ interact: true })] });
   await a.waitFor('snapshot', (m) => m.flow.screen === 'levelSelect');
   a.send({ type: 'menu', presses: [press({ interact: true })] });
   await b.waitFor('roundStart');
+  // The first time a level tells its story; the host's back, twice, skips it.
+  await a.waitFor('snapshot', (m) => m.flow.screen === 'story');
+  a.send({ type: 'menu', presses: [press({ menu: true })] });
+  await a.waitFor('snapshot', (m) => m.flow.story?.skip != null);
+  a.send({ type: 'menu', presses: [press({ menu: true })] });
+  await a.waitFor('snapshot', (m) => m.flow.screen === 'intro');
   a.send({ type: 'menu', presses: [press({ interact: true })] });
   b.send({ type: 'menu', presses: [press({ interact: true })] });
   await b.waitFor('snapshot', (m) => m.flow.screen === 'playing');

@@ -28,6 +28,7 @@ import {
   type TicketStore,
 } from './render/GameScene';
 import { createThreeRoundRenderer } from './render/three/ThreeRoundRenderer';
+import { createThreeStoryRenderer } from './render/three/story/ThreeStoryRenderer';
 import { createWorldMapRenderer } from './render/three/worldMap/WorldMapRenderer';
 import { mountDemo } from './ui/demo';
 import { mountGameHud } from './ui/game';
@@ -39,6 +40,7 @@ import { mountLobby } from './ui/lobby';
 import { mountNetHud } from './ui/netHud';
 import { mountOnlineBar, mountOnlineLobby } from './ui/onlineLobby';
 import { mountProfile } from './ui/profile';
+import { mountStory } from './ui/story';
 import { mountSoundToggle } from './ui/soundToggle';
 import { mountCredits, mountPause, mountResults, mountSettings, mountTitle } from './ui/screens';
 import './style.css';
@@ -128,6 +130,7 @@ const scene = new GameScene({
   kiosk: !shownScene && params.has('demo'),
   roundRenderer: createThreeRoundRenderer,
   menuRenderer: createWorldMapRenderer,
+  storyRenderer: createThreeStoryRenderer,
   // A scene is a picture: it never goes online.
   online:
     shownScene || practiceLevel
@@ -171,6 +174,7 @@ const roster = (command: FlowCommand): void => {
 };
 const lobby = mountLobby(ui, roster);
 const levelSelect = mountLevelSelect(ui);
+const story = mountStory(ui);
 const intro = mountIntro(ui, roster);
 game.events.on(INTRO_GUIDE_EVENT, intro.toggleGuide);
 const countdown = mountCountdown(ui);
@@ -264,11 +268,12 @@ game.events.on(FLOW_EVENT, (view: FlowView) => {
   soundToggle.render(view.save.settings);
   const screen = view.flow.screen;
   // Online, the room's lobby has its own screen.
-  lobby.render(screen === 'lobby' && !view.online ? view.flow.lobby : null);
+  lobby.render(screen === 'lobby' && !view.online ? view : null);
   onlineLobby.render(view);
   onlineBar.render(view);
   joinCode.render(view);
   levelSelect.render(screen === 'levelSelect' ? view : null);
+  story.render(view);
   intro.render(view);
   countdown.render(view);
   demo.render(view);

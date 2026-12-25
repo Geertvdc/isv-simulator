@@ -10,9 +10,8 @@ import {
   applyCommand,
   commandFailureText,
 } from '../src/flow/commands';
-import { selection } from '../src/flow/roster';
 import type { DevicePress } from '../src/input/controller';
-import { createLobby } from '../src/input/lobby';
+import { createLobby, joinRequests, keepPlayers } from '../src/input/lobby';
 import type { ClientMessage, ErrorCode, LobbyMember } from '../src/net/protocol';
 import { createSnapshotLog } from '../src/net/snapshot';
 import { MAX_PLAYERS } from '../src/sim/level';
@@ -123,6 +122,11 @@ export function queuePresses(
   }
 }
 
+/** A round is prepared but hasn't started: its story page or briefing shows. */
+export function isPreparing(room: RoomState): boolean {
+  return room.flow.screen === 'story' || room.flow.screen === 'intro';
+}
+
 /**
  * Drops the players of devices whose member left, renumbering the others in
  * join order (player ids must be 1..n for the spawns). A room left without
@@ -130,15 +134,8 @@ export function queuePresses(
  */
 export function pruneDeparted(room: RoomState): void {
   const lobby = room.flow.lobby;
-  const kept = lobby.players.filter((p) =>
-    room.members.some((m) => isFromSession(p.deviceId, m.sessionId)),
-  );
-  if (kept.length !== lobby.players.length) {
-    const choices = kept.map((p) => selection(lobby, p.playerId));
-    lobby.players = kept.map((p, i) => ({ ...p, playerId: i + 1 }));
-    lobby.selections = Object.fromEntries(choices.map((choice, i) => [i + 1, choice]));
-  }
-  if (lobby.started && lobby.players.length === 0 && (!room.game || room.flow.screen === 'intro')) {
+  keepPlayers(lobby, (p) => room.members.some((m) => isFromSession(p.deviceId, m.sessionId)));
+  if (lobby.started && lobby.players.length === 0 && (!room.game || isPreparing(room))) {
     room.game = null;
     room.buffers = [];
     room.log = createSnapshotLog();
@@ -174,15 +171,18 @@ export function allowedPresses(
 ): { presses: DevicePress[]; changed: boolean } {
   const screen = room.flow.screen;
   if (screen === 'lobby') return lobbyPresses(room, presses);
-  if (screen === 'intro') {
+  if (isPreparing(room) || screen === 'ending') {
+    // Everyone readies and moves the story on; only the host goes back or skips.
     const host = hostOf(room);
     const bound = new Set(room.flow.lobby.players.map((p) => p.deviceId));
     return {
-      presses: presses.filter(
-        (p) =>
-          bound.has(p.deviceId) &&
-          (!(p.dash || p.menu) || (host && isFromSession(p.deviceId, host.sessionId))),
-      ),
+      presses: presses
+        .filter((p) => bound.has(p.deviceId))
+        .map((p) =>
+          host && isFromSession(p.deviceId, host.sessionId)
+            ? p
+            : { ...p, dash: false, menu: false, nav: { x: p.nav.x, y: 0 } },
+        ),
       changed: false,
     };
   }
@@ -213,15 +213,11 @@ function lobbyPresses(
   room: RoomState,
   presses: readonly DevicePress[],
 ): { presses: DevicePress[]; changed: boolean } {
-  const bound = new Set(room.flow.lobby.players.map((p) => p.deviceId));
+  const asking = new Set(joinRequests(room.flow.lobby.players, presses));
   const joining = new Map<string, number>();
-  const groups = new Set<string>();
   let changed = false;
   const allowed = presses.filter((press) => {
-    if (!press.join || bound.has(press.deviceId)) return true;
-    // The lobby joins one device per join group per tick (Enter presses both keyboard schemes).
-    const group = `${press.deviceId.slice(0, press.deviceId.indexOf(':'))}/${press.joinGroup}`;
-    if (groups.has(group)) return true;
+    if (!asking.has(press)) return true;
     const member = room.members.find((m) => isFromSession(press.deviceId, m.sessionId));
     if (!member) return false;
     const count = (joining.get(member.sessionId) ?? playerIdsOf(room, member.sessionId).length) + 1;
@@ -231,7 +227,6 @@ function lobbyPresses(
       changed = true;
     }
     joining.set(member.sessionId, count);
-    groups.add(group);
     return true;
   });
   return { presses: allowed, changed };

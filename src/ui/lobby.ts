@@ -1,84 +1,40 @@
-import type { DeviceId } from '../input/controller';
-import { isGamepadDevice } from '../input/gamepad';
-import { KEY_SCHEMES, LEFT_KEYS, RIGHT_KEYS } from '../input/keyboard';
-import type { Lobby } from '../input/lobby';
+/** The couch's crew screen: everyone joins, picks a role and readies, once per session. */
+
+import { CREW_GO_HINT, CREW_HINT, CREW_TITLE, crewGoText } from '../sim/content';
+import { crewCards } from './crew';
+import { type Mounted, el, mountScreen } from './dom';
+import type { RosterDispatch } from './roles';
+import type { ScreenView } from './screens';
 import { statusBar } from './statusBar';
-import { LOBBY_BACK_HINT } from '../sim/content';
-import { MAX_PLAYERS } from '../sim/level';
-import { rolePanel, seatWindow, type RosterDispatch } from './roles';
 
-export interface LobbyView {
-  /** Shows the lobby, or hides it for `null` (the game has started). */
-  render: (lobby: Lobby | null) => void;
-}
-
-export function deviceLabel(deviceId: DeviceId): string {
-  if (deviceId === LEFT_KEYS.deviceId) return 'Keyboard: WASD, E, Q, left Shift';
-  if (deviceId === RIGHT_KEYS.deviceId) return 'Keyboard: arrows, right Shift, /, right Alt';
-  if (isGamepadDevice(deviceId)) return `Gamepad ${Number(deviceId.slice(4)) + 1}`;
-  return deviceId;
-}
-
-/** How player 1 starts the game, matching `updateLobby`. */
-export function startHint(lobby: Lobby): string | null {
-  const first = lobby.players[0];
-  if (!first) return null;
-  if (isGamepadDevice(first.deviceId)) return 'Player 1: press A on your gamepad to start';
-  const keyboardsFull = KEY_SCHEMES.every((s) =>
-    lobby.players.some((p) => p.deviceId === s.deviceId),
-  );
-  const button = first.deviceId === LEFT_KEYS.deviceId ? 'E' : 'right Shift';
-  return `Player 1: press ${button}${keyboardsFull ? ' or Enter' : ''} to start`;
-}
-
-export function mountLobby(root: HTMLElement, dispatch: RosterDispatch): LobbyView {
-  const panel = document.createElement('div');
-  panel.className = 'screen lobby';
-  panel.hidden = true;
-
-  const title = document.createElement('h1');
-  title.className = 'lobby-title';
-  title.textContent = 'Choose your crew';
-
-  const slots = document.createElement('div');
-  slots.className = 'lobby-slots';
-  const slotEls = Array.from({ length: MAX_PLAYERS }, () => {
-    const slot = document.createElement('div');
-    slot.className = 'lobby-slot';
-    // The title bar, `player-1.ts`, names the seat; one line under it says who plays it.
-    const device = seatWindow(slot, slots.children.length + 1);
-    slots.append(slot);
-    const role = rolePanel(slot, dispatch);
-    return { slot, device, role };
-  });
-
-  const hint = document.createElement('div');
-  hint.className = 'lobby-hint';
-
-  const back = statusBar(LOBBY_BACK_HINT);
-
-  const content = document.createElement('div');
-  content.className = 'selection-layout';
-  const legend = document.createElement('div');
-  legend.className = 'skill-legend';
-  legend.textContent = '1.00x = standard work speed · Review and builds unchanged';
-  content.append(title, slots, legend, hint);
-  panel.append(content, back);
-  root.append(panel);
-
+/** The heading over the line-up; it turns into the seconds left once everyone is ready. */
+export function crewTitle(): { root: HTMLElement; render: (crewGo: number | null) => void } {
+  const root = el('h1', 'crew-title', CREW_TITLE);
   return {
-    render: (lobby) => {
-      panel.hidden = lobby === null;
-      slotEls.forEach((el, i) => {
-        const player = lobby?.players[i];
-        el.role.render(player ? lobby : null, i + 1, true, false);
-        if (!lobby) return;
-        el.slot.classList.toggle('joined', player !== undefined);
-        el.device.textContent = player ? deviceLabel(player.deviceId) : 'Enter or gamepad A';
-      });
-      hint.textContent = lobby?.players.length
-        ? `${startHint(lobby) ?? ''} · Left / right: role`
-        : 'Enter or gamepad A to join · Left / right: choose role';
+    root,
+    render: (crewGo) => {
+      root.classList.toggle('go', crewGo !== null);
+      root.textContent = crewGo === null ? CREW_TITLE : crewGoText(crewGo);
+    },
+  };
+}
+
+export function mountLobby(root: HTMLElement, dispatch: RosterDispatch): ScreenView & Mounted {
+  const screen = el('div', 'screen crew-screen');
+  screen.hidden = true;
+  const { scope, unmount } = mountScreen(root, screen);
+  const title = crewTitle();
+  const cards = crewCards(scope, dispatch);
+  const hint = statusBar();
+  screen.append(title.root, cards.root, hint);
+  return {
+    unmount,
+    render: (view) => {
+      screen.hidden = view === null;
+      const lobby = view?.flow.lobby ?? null;
+      cards.render(lobby, lobby?.players.map((p) => ({ ...p, mine: true })) ?? []);
+      title.render(view?.crewGo ?? null);
+      hint.textContent = view?.crewGo == null ? CREW_HINT : CREW_GO_HINT;
     },
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { levelById } from '../sim/levels';
-import { coverageHint, workloadForecast } from './workload';
+import { coverageHint, roleFit, workloadForecast } from './workload';
+import type { TicketDomain } from '../sim/roles';
 
 describe('authored workload, not adapted to the roster', () => {
   it('uses the actual classic and lab settings, counts both full-stack parts and incidents', () => {
@@ -21,5 +22,16 @@ describe('authored workload, not adapted to the roster', () => {
     expect(classic.summary.join(' ')).toContain('General-domain');
     expect(coverageHint(lab, ['qa'])).toContain('slower coding');
     expect(coverageHint(lab, ['generalist'])).toContain('specialisation is optional');
+  });
+});
+
+describe('roleFit', () => {
+  const workload = (codingDomains: TicketDomain[]) => ({ lines: [], summary: [], codingDomains });
+
+  it('is good at a job the level has, fine at standard speed, slow below it', () => {
+    expect(roleFit(workload(['general']), 'generalist')).toBe('fine');
+    expect(roleFit(workload(['general']), 'frontend')).toBe('slow');
+    expect(roleFit(workload(['general', 'frontend']), 'frontend')).toBe('good');
+    expect(roleFit(workload(['general']), 'qa')).toBe('good');
   });
 });

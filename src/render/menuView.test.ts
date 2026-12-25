@@ -6,7 +6,6 @@ import { drawsMap, menuViewOf, showsMap } from './menuView';
 
 const MAP_SCREENS: Screen[] = [
   'title',
-  'lobby',
   'levelSelect',
   'settings',
   'profile',
@@ -14,7 +13,17 @@ const MAP_SCREENS: Screen[] = [
   'joinCode',
   'online',
 ];
-const ROUND_SCREENS: Screen[] = ['intro', 'countdown', 'playing', 'paused', 'results', 'demo'];
+/** Everything else: the level, or a filmed scene (the crew and the story). */
+const ROUND_SCREENS: Screen[] = [
+  'lobby',
+  'story',
+  'intro',
+  'countdown',
+  'playing',
+  'paused',
+  'results',
+  'demo',
+];
 
 function flowOn(screen: Screen): Flow {
   return { ...createFlow(), screen };
@@ -38,7 +47,6 @@ describe('drawsMap', () => {
     const local = flowOn('online');
     expect(drawsMap(local, null, false)).toBe(true);
     expect(drawsMap(local, flowOn('levelSelect'), false)).toBe(true);
-    expect(drawsMap(local, flowOn('lobby'), false)).toBe(true);
     expect(drawsMap(local, flowOn('playing'), false)).toBe(false);
     expect(drawsMap(local, flowOn('results'), false)).toBe(false);
   });

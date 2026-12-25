@@ -26,47 +26,73 @@ function isBound(players: readonly PlayerBinding[], deviceId: DeviceId): boolean
 }
 
 /**
- * Applies this frame's button presses. A join press joins the first free
- * device in its join group (so Enter joins the left keyboard scheme, then the
- * right one). A joined device that `canStart` (player 1's by default; online,
- * the host's) starts the game with its interact button, or with its join
- * button once nothing in its group is left to join. Returns whether the
- * lobby changed.
+ * The presses that ask for a seat: a device without one presses its own
+ * confirm button. Enter presses the join button of both keyboard schemes; it
+ * only asks for the first, and only while neither plays, so pressing it
+ * again never seats a second player by accident.
  */
-export function updateLobby(
-  lobby: Lobby,
+export function joinRequests(
+  players: readonly PlayerBinding[],
   presses: readonly DevicePress[],
-  canStart: (deviceId: DeviceId) => boolean = (id) => id === lobby.players[0]?.deviceId,
-): boolean {
-  if (lobby.started) return false;
-  const starter = (id: DeviceId): boolean => isBound(lobby.players, id) && canStart(id);
-  // Decided before anyone joins, so the press that joins a player doesn't also start.
-  let start = presses.some((p) => p.interact && starter(p.deviceId));
-  let changed = false;
-
-  const groups = new Map<string, DevicePress[]>();
+): DevicePress[] {
+  const groups = new Set(
+    presses.filter((p) => isBound(players, p.deviceId)).map((p) => p.joinGroup),
+  );
+  const asking: DevicePress[] = [];
   for (const press of presses) {
-    if (!press.join) continue;
-    const group = groups.get(press.joinGroup) ?? [];
-    group.push(press);
-    groups.set(press.joinGroup, group);
+    if (isBound(players, press.deviceId)) continue;
+    const alias = press.join && !press.interact;
+    if (!press.interact && (!alias || groups.has(press.joinGroup))) continue;
+    groups.add(press.joinGroup);
+    asking.push(press);
   }
-  for (const group of groups.values()) {
-    const free = group.find((p) => !isBound(lobby.players, p.deviceId));
-    if (free) {
-      if (lobby.players.length >= MAX_PLAYERS) continue;
-      lobby.players.push({ playerId: lobby.players.length + 1, deviceId: free.deviceId });
-      changed = true;
-    } else if (group.some((p) => starter(p.deviceId))) {
-      start = true;
-    }
-  }
+  return asking;
+}
 
-  if (start) {
-    lobby.started = true;
+/**
+ * The devices of joined players that confirmed this frame. Enter counts for
+ * the first player at the keyboard only.
+ */
+export function confirmingDevices(
+  players: readonly PlayerBinding[],
+  presses: readonly DevicePress[],
+): Set<DeviceId> {
+  const devices = new Set<DeviceId>();
+  const groups = new Set<string>();
+  for (const { deviceId } of players) {
+    const press = presses.find((p) => p.deviceId === deviceId);
+    if (!press) continue;
+    if (press.interact) devices.add(deviceId);
+    else if (press.join && !groups.has(press.joinGroup)) devices.add(deviceId);
+    if (press.join) groups.add(press.joinGroup);
+  }
+  return devices;
+}
+
+/** Seats everyone who asks (`joinRequests`) while there is room. Returns whether anyone joined. */
+export function updateLobby(lobby: Lobby, presses: readonly DevicePress[]): boolean {
+  if (lobby.started) return false;
+  let changed = false;
+  for (const { deviceId } of joinRequests(lobby.players, presses)) {
+    if (lobby.players.length >= MAX_PLAYERS) break;
+    lobby.players.push({ playerId: lobby.players.length + 1, deviceId });
     changed = true;
   }
   return changed;
+}
+
+/** Keeps only the players `stays` says, numbered 1 to n again in join order with their choices. */
+export function keepPlayers(lobby: Lobby, stays: (player: PlayerBinding) => boolean): void {
+  const kept = lobby.players.filter(stays);
+  if (kept.length === lobby.players.length) return;
+  const { selections } = lobby;
+  lobby.players = kept.map((p, i) => ({ ...p, playerId: i + 1 }));
+  if (!selections) return;
+  lobby.selections = {};
+  kept.forEach((p, i) => {
+    const choice = selections[p.playerId];
+    if (choice && lobby.selections) lobby.selections[i + 1] = choice;
+  });
 }
 
 /**

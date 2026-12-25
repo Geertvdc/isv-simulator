@@ -27,12 +27,11 @@ const WIDE: Framing = {
 };
 
 describe('shotFor', () => {
-  it('drifts behind the title and its menus, rises for the lobby, follows on the level select', () => {
+  it('drifts behind the title and its menus, rises while connecting to a room, follows on the level select', () => {
     expect(shotFor('title')).toBe('establishing');
     expect(shotFor('settings')).toBe('establishing');
     expect(shotFor('credits')).toBe('establishing');
     expect(shotFor(null)).toBe('establishing');
-    expect(shotFor('lobby')).toBe('lobby');
     expect(shotFor('online')).toBe('lobby');
     expect(shotFor('levelSelect')).toBe('follow');
   });

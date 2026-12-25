@@ -620,6 +620,17 @@ export const SCENES: readonly Scene[] = [
     },
     until: (state) => state.result !== null,
   },
+  {
+    // The same round as a first win: the level's ending follows.
+    id: 'ending',
+    levelId: 'garage',
+    players: 2,
+    setup(state) {
+      state.tick = state.settings.durationTicks - 2;
+      state.score = 312;
+    },
+    until: (state) => state.result !== null,
+  },
 ];
 
 export function sceneById(id: string): Scene | undefined {

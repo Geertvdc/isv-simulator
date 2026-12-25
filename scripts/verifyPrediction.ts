@@ -424,12 +424,16 @@ async function main(): Promise<void> {
   );
   await joinWithCode(guest, code);
   await host.waitFor(`document.querySelectorAll('.online-member').length === 2`, 'two members');
-  await host.key('Enter');
-  await guest.key('Enter');
-  await host.waitFor(`document.querySelectorAll('.online-player').length === 2`, 'two players');
   await host.key('KeyE');
+  await guest.key('KeyE');
+  await host.waitFor(`document.querySelectorAll('.crew-card').length === 2`, 'two players');
+  await host.key('KeyE');
+  await guest.key('KeyE');
   await host.waitFor(`!document.querySelector('.level-select').hidden`, 'level select');
   await host.key('Enter');
+  await guest.waitFor(`window.isvNet?.screen === 'story'`, 'the story page');
+  await host.key('Escape');
+  await host.key('Escape');
   await guest.waitFor(`window.isvNet?.screen === 'intro'`, 'team confirmation');
   await host.key('KeyE');
   await guest.key('KeyE');
@@ -621,9 +625,6 @@ async function main(): Promise<void> {
   await host.waitFor(`window.isvNet?.screen === 'paused'`, 'the pause');
   await host.key('ArrowDown');
   await host.key('Enter'); // Restart
-  await guest.waitFor(`window.isvNet?.screen === 'intro'`, 'restart team confirmation');
-  await host.key('KeyE');
-  await guest.key('KeyE');
   await host.waitFor(`window.isvNet?.screen === 'countdown'`, 'the countdown', 10_000);
   await sleep(300);
   await startRecording(host);

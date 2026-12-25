@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type DevicePress, PressTracker } from './controller';
-import { claimOrphanedPlayer, createLobby, updateLobby } from './lobby';
+import {
+  claimOrphanedPlayer,
+  confirmingDevices,
+  createLobby,
+  keepPlayers,
+  updateLobby,
+} from './lobby';
 
 const KB = 'keyboard';
 
@@ -34,7 +40,7 @@ describe('updateLobby', () => {
     expect(updateLobby(lobby, [padA(2)])).toBe(true);
     updateLobby(lobby, enter());
     updateLobby(lobby, [padA(0)]);
-    updateLobby(lobby, enter());
+    updateLobby(lobby, [interact('kb-right')]);
     expect(lobby.players).toEqual([
       { playerId: 1, deviceId: 'pad-2' },
       { playerId: 2, deviceId: 'kb-left' },
@@ -44,21 +50,22 @@ describe('updateLobby', () => {
     expect(lobby.started).toBe(false);
   });
 
-  it('joins the left keyboard scheme first, then the right, one per Enter', () => {
+  it('seats only one keyboard player with Enter, however often it is pressed', () => {
     const lobby = createLobby();
     updateLobby(lobby, enter());
+    expect(updateLobby(lobby, enter())).toBe(false);
     expect(lobby.players.map((p) => p.deviceId)).toEqual(['kb-left']);
-    updateLobby(lobby, enter());
-    expect(lobby.players.map((p) => p.deviceId)).toEqual(['kb-left', 'kb-right']);
+    const right = createLobby();
+    updateLobby(right, [interact('kb-right')]);
+    updateLobby(right, enter());
+    expect(right.players.map((p) => p.deviceId)).toEqual(['kb-right']);
   });
 
   it('never joins one device twice', () => {
     const lobby = createLobby();
-    updateLobby(lobby, enter());
     updateLobby(lobby, [padA(1)]);
-    updateLobby(lobby, enter()); // kb-right
-    expect(updateLobby(lobby, [{ ...padA(1), interact: false }])).toBe(false);
-    expect(lobby.players.map((p) => p.deviceId)).toEqual(['kb-left', 'pad-1', 'kb-right']);
+    expect(updateLobby(lobby, [padA(1)])).toBe(false);
+    expect(lobby.players).toHaveLength(1);
   });
 
   it('joins at most four players', () => {
@@ -69,61 +76,46 @@ describe('updateLobby', () => {
     expect(lobby.players.some((p) => p.deviceId.startsWith('kb'))).toBe(false);
   });
 
-  it('does not start from the press that joins player 1', () => {
-    const lobby = createLobby();
-    updateLobby(lobby, [padA(0)]);
-    expect(lobby.started).toBe(false);
-  });
-
-  it('starts when player 1 presses A on their pad', () => {
-    const lobby = createLobby();
-    updateLobby(lobby, [padA(0)]);
-    updateLobby(lobby, [padA(1)]);
-    expect(lobby.started).toBe(false);
-    expect(updateLobby(lobby, [padA(0)])).toBe(true);
-    expect(lobby.started).toBe(true);
-  });
-
-  it('only lets player 1 start', () => {
-    const lobby = createLobby();
-    updateLobby(lobby, [padA(0)]);
-    updateLobby(lobby, [padA(1)]);
-    updateLobby(lobby, [padA(1), interact('kb-left')]);
-    expect(lobby.started).toBe(false);
-  });
-
-  it('lets a keyboard player 1 start with their interact key', () => {
-    const lobby = createLobby();
-    updateLobby(lobby, enter());
-    updateLobby(lobby, [interact('kb-left')]);
-    expect(lobby.started).toBe(true);
-    expect(lobby.players).toHaveLength(1);
-  });
-
-  it('lets a keyboard player 1 start with Enter once both schemes are taken', () => {
-    const lobby = createLobby();
-    updateLobby(lobby, enter());
-    updateLobby(lobby, enter());
-    expect(lobby.started).toBe(false);
-    updateLobby(lobby, enter());
-    expect(lobby.started).toBe(true);
-  });
-
-  it('does not start from Enter when player 1 is on a pad', () => {
-    const lobby = createLobby();
-    updateLobby(lobby, [padA(0)]);
-    updateLobby(lobby, enter());
-    updateLobby(lobby, enter());
-    updateLobby(lobby, enter());
-    expect(lobby.started).toBe(false);
-  });
-
   it('ignores presses once started', () => {
     const lobby = createLobby();
     updateLobby(lobby, enter());
-    updateLobby(lobby, [interact('kb-left')]);
+    lobby.started = true;
     expect(updateLobby(lobby, [padA(0)])).toBe(false);
     expect(lobby.players).toHaveLength(1);
+  });
+});
+
+describe('confirmingDevices', () => {
+  const both = [
+    { playerId: 1, deviceId: 'kb-right' },
+    { playerId: 2, deviceId: 'kb-left' },
+    { playerId: 3, deviceId: 'pad-0' },
+  ];
+
+  it('counts Enter for the first keyboard player only', () => {
+    expect([...confirmingDevices(both, enter())]).toEqual(['kb-right']);
+  });
+
+  it('counts everyone their own button, and nobody without a seat', () => {
+    const presses = [interact('kb-left'), padA(0), padA(3)];
+    expect([...confirmingDevices(both, presses)].sort()).toEqual(['kb-left', 'pad-0']);
+  });
+});
+
+describe('keepPlayers', () => {
+  it('numbers those who stay 1 to n again, with their own choices', () => {
+    const lobby = createLobby();
+    for (const i of [0, 1, 2]) updateLobby(lobby, [padA(i)]);
+    lobby.selections = {
+      1: { roleId: 'qa', ready: true },
+      3: { roleId: 'backend', ready: true },
+    };
+    keepPlayers(lobby, (p) => p.deviceId !== 'pad-0');
+    expect(lobby.players).toEqual([
+      { playerId: 1, deviceId: 'pad-1' },
+      { playerId: 2, deviceId: 'pad-2' },
+    ]);
+    expect(lobby.selections).toEqual({ 2: { roleId: 'backend', ready: true } });
   });
 });
 

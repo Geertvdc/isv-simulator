@@ -1,6 +1,6 @@
 /**
  * The screens around a round, as a plain-data state machine: title, lobby,
- * level select, the level intro card and countdown, the round itself,
+ * level select, a level's story page and briefing, the countdown, the round itself,
  * pause, results, settings (with the online profile), credits, and the way
  * into an online room (typing a join code), and the demo (bots play while
  * nobody does, for a big screen at a booth). The server runs the same flow
@@ -17,8 +17,16 @@
 import type { DevicePress } from '../input/controller';
 import type { DeviceId } from '../input/controller';
 import { type Lobby, createLobby } from '../input/lobby';
-import { COUNTDOWN_STEPS, COUNTDOWN_STEP_MS, END_SCREEN_INPUT_DELAY_MS } from '../sim/balance';
+import {
+  COUNTDOWN_STEPS,
+  COUNTDOWN_STEP_MS,
+  CREW_GO_STEPS,
+  CREW_GO_STEP_MS,
+  END_SCREEN_INPUT_DELAY_MS,
+} from '../sim/balance';
+import { STORY_ENDINGS } from '../sim/content';
 import type { LevelResult } from '../sim/orders';
+import type { PlayerId } from '../sim/state';
 import { type ChapterInfo, type SaveData, isChapterOpen, isUnlocked, recordResult } from './save';
 import { resetReadiness } from './roster';
 
@@ -26,12 +34,16 @@ export type Screen =
   | 'title'
   | 'lobby'
   | 'levelSelect'
-  /** The level card before a round: name, recipes, what's new. */
+  /** The comic page that tells a level's part of the story, the first time it's played. */
+  | 'story'
+  /** The briefing over the level itself: what to do, the goal, who is ready. */
   | 'intro'
   /** "3, 2, 1" before the round; the round waits and presses are ignored. */
   | 'countdown'
   | 'playing'
   | 'paused'
+  /** The picture that closes a level's part of the story, after its first win. */
+  | 'ending'
   | 'results'
   | 'settings'
   /** Under settings: this browser's user id and display name. */
@@ -142,6 +154,16 @@ export interface DemoEnd {
   atMs: number;
 }
 
+/** How far a story page is: panels pop in one by one. */
+export interface StoryProgress {
+  /** The newest panel, counted from 0. */
+  panel: number;
+  /** When it popped in, in the caller's clock. */
+  atMs: number;
+  /** Who last pressed back, and when: their second one soon after skips the page. */
+  skip: { playerId: PlayerId; atMs: number } | null;
+}
+
 /** Screens that can open the settings, and get them back after. */
 export type SettingsFrom = 'title' | 'paused';
 
@@ -156,8 +178,15 @@ export interface Flow {
   /** The highlighted line in the current screen's menu. */
   menuIndex: number;
   settingsFrom: SettingsFrom;
-  /** Set on the results screen. */
+  /** Set on the results screen, and on the ending before it. */
   results: Results | null;
+  /**
+   * On the crew screen (`lobby`): when everyone was ready, in the caller's clock. It
+   * moves on a moment later unless someone joins or changes their mind.
+   */
+  crewReadyAtMs: number | null;
+  /** The story page or ending on screen. */
+  story: StoryProgress | null;
   /** When the countdown started, in the caller's clock. */
   countdownStartMs: number;
   /** The join-code screen's entry. */
@@ -195,12 +224,12 @@ export interface FlowContext {
   unlockAll: boolean;
   /** Current time in ms, any clock that only goes forward. */
   nowMs: number;
-  /** Who may start the game from the lobby; player 1 when left out. */
-  canStart?: (deviceId: DeviceId) => boolean;
   /** Connected owned slots online; disconnected players cannot block confirmation. */
   participates?: (deviceId: DeviceId) => boolean;
   /** Dev-only local lab skips the campaign map, without saving progression. */
   practice?: boolean;
+  /** Rounds go straight to their results, also after a first win (`?scene=` pictures). */
+  skipEndings?: boolean;
   /** Demo mode; left out for none (an online room). */
   demo?: DemoOptions;
 }
@@ -241,6 +270,8 @@ export function createFlow(): Flow {
     menuIndex: 0,
     settingsFrom: 'title',
     results: null,
+    crewReadyAtMs: null,
+    story: null,
     countdownStartMs: 0,
     joinCode: emptyJoinCode(),
     online: false,
@@ -295,6 +326,13 @@ export function countdownNumber(flow: Flow, nowMs: number): number | null {
   return Math.max(1, COUNTDOWN_STEPS - step);
 }
 
+/** The seconds left before a ready crew sets off (3, 2, 1), or `null` while someone isn't ready. */
+export function crewGoNumber(flow: Flow, nowMs: number): number | null {
+  if (flow.screen !== 'lobby' || flow.crewReadyAtMs === null) return null;
+  const step = Math.floor(Math.max(0, nowMs - flow.crewReadyAtMs) / CREW_GO_STEP_MS);
+  return Math.max(1, CREW_GO_STEPS - step);
+}
+
 /** Whether the results screen takes presses yet. */
 export function resultsReady(flow: Flow, nowMs: number): boolean {
   return flow.results !== null && nowMs - flow.results.endedAtMs >= END_SCREEN_INPUT_DELAY_MS;
@@ -320,8 +358,10 @@ export function clamp(value: number, min: number, max: number): number {
 export function goTo(flow: Flow, screen: Screen, menuIndex = 0): void {
   flow.screen = screen;
   flow.menuIndex = menuIndex;
-  if (screen !== 'results') flow.results = null;
+  if (screen !== 'results' && screen !== 'ending') flow.results = null;
   if (screen !== 'demo') flow.demoEnd = null;
+  if (screen !== 'story' && screen !== 'ending') flow.story = null;
+  if (screen !== 'lobby') flow.crewReadyAtMs = null;
 }
 
 /** Back on the title with nobody joined. */
@@ -365,6 +405,7 @@ export function finishRound(flow: Flow, result: LevelResult, ctx: FlowContext): 
     ),
   });
   const before = open();
+  const firstWin = result.stars > 0 && (ctx.save.levels[levelId]?.bestStars ?? 0) === 0;
   const { newBest } = recordResult(ctx.save, levelId, result);
   const after = open();
   const isOpen = after.level;
@@ -378,6 +419,9 @@ export function finishRound(flow: Flow, result: LevelResult, ctx: FlowContext): 
     canGoNext: isOpen,
     endedAtMs: ctx.nowMs,
   };
-  goTo(flow, 'results');
+  if (firstWin && !ctx.skipEndings && STORY_ENDINGS[levelId]) {
+    goTo(flow, 'ending');
+    flow.story = { panel: 0, atMs: ctx.nowMs, skip: null };
+  } else goTo(flow, 'results');
   return { changed: true, effects: [{ type: 'saveChanged' }] };
 }

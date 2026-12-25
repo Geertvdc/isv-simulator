@@ -64,6 +64,7 @@ export interface MusicContext {
 /** Whether the screen belongs to a round in progress. */
 function inRound(flow: Flow): boolean {
   switch (flow.screen) {
+    case 'story':
     case 'intro':
     case 'countdown':
     case 'playing':
@@ -85,7 +86,7 @@ export function musicRate(ticksLeft: number | null): number {
 /**
  * The music for this moment: silence on the title until someone presses a
  * button (browsers only allow audio after a gesture), the chapter's track
- * from the intro card to the end of the round, the menu track elsewhere,
+ * from the story page or briefing to the end of the round, the menu track elsewhere,
  * including the results.
  */
 export function musicCue(flow: Flow, ctx: MusicContext): MusicCue {
@@ -93,6 +94,7 @@ export function musicCue(flow: Flow, ctx: MusicContext): MusicCue {
   if (!inRound(flow)) return { track: 'menu', rate: 1, duck: 1 };
   const track = CHAPTER_TRACKS[ctx.chapterId ?? ''] ?? 'garage';
   const paused =
+    flow.screen !== 'story' &&
     flow.screen !== 'intro' &&
     flow.screen !== 'countdown' &&
     flow.screen !== 'playing' &&

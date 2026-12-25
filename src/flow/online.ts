@@ -8,6 +8,7 @@
  * wrapper (`src/net/client.ts`) reports.
  */
 
+import { selection } from './roster';
 import type { DevicePress } from '../input/controller';
 import type { LobbyMember, ServerMessage } from '../net/protocol';
 import { NET_LEAVE_CONFIRM_MS, TICKS_PER_SECOND } from '../sim/balance';
@@ -193,7 +194,7 @@ export function reconnectingMembers(state: OnlineState): LobbyMember[] {
   return state.members.filter((m) => !m.connected && m.sessionId !== state.sessionId);
 }
 
-const ROUND_SCREENS: readonly Screen[] = ['intro', 'countdown', 'playing', 'paused'];
+const ROUND_SCREENS: readonly Screen[] = ['story', 'intro', 'countdown', 'playing', 'paused'];
 
 /** A round is on and none of its players are on this machine: this browser watches. */
 export function isSpectating(state: OnlineState): boolean {
@@ -279,7 +280,7 @@ function isBack(press: DevicePress): boolean {
  * `menu` message, `leave` leaves the room, `changed` says the screen should
  * redraw (the lobby's leave hint).
  *
- * - Back on the room's lobby asks first: the first back arms it ("press Esc
+ * - Back on the room's lobby first undoes ready, then asks: the first back arms it ("press Esc
  *   again"), a second within `NET_LEAVE_CONFIRM_MS` leaves.
  * - While reconnecting nothing is sent and nothing leaves (Esc to pause in a
  *   wifi blip must not walk out of the room); the Leave button still works.
@@ -305,6 +306,11 @@ export function onlineMenuPresses(
       changed = true;
     }
     if (!back) return { send, leave: false, changed };
+    // A ready player's back only takes their ready back.
+    const { lobby } = state.flow;
+    if (localBindings(state).some((p) => selection(lobby, p.playerId).ready)) {
+      return { send: [...presses], leave: false, changed };
+    }
     if (leaveArmed(state, nowMs)) return { send, leave: true, changed };
     state.leaveArmedAtMs = nowMs;
     return { send, leave: false, changed: true };

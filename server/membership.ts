@@ -19,7 +19,7 @@ import {
   TICKS_PER_SECOND,
 } from '../src/sim/balance';
 import { MAX_PLAYERS } from '../src/sim/level';
-import { isFromSession, lobbyMessage, playerIdsOf, pruneDeparted } from './lobby';
+import { isFromSession, isPreparing, lobbyMessage, playerIdsOf, pruneDeparted } from './lobby';
 import {
   type Member,
   type Outgoing,
@@ -131,7 +131,7 @@ export function leaveRoom(room: RoomState, sessionId: string): Outgoing[] {
   if (room.members.length === before) return [];
   followHost(room);
   room.presses = room.presses.filter((p) => !isFromSession(p.deviceId, sessionId));
-  if (!room.game || room.flow.screen === 'intro') pruneDeparted(room);
+  if (!room.game || isPreparing(room)) pruneDeparted(room);
   return room.members.length > 0 ? [lobbyMessage(room)] : [];
 }
 

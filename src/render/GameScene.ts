@@ -7,6 +7,7 @@ import { rolesForRoster } from '../flow/roster';
 import {
   type Flow,
   type FlowEffect,
+  type Results,
   finishDemoRound,
   isRoundRunning,
   onlineEnded,
@@ -32,6 +33,8 @@ import {
 } from './mapLook';
 import type { MenuRenderer, MenuRendererFactory } from './MenuRenderer';
 import { drawsMap, menuViewOf } from './menuView';
+import type { StoryRenderer, StoryRendererFactory } from './StoryRenderer';
+import { storyViewOf } from './storyView';
 import type { RoundRenderer, RoundRendererFactory } from './RoundRenderer';
 import type { RoundView } from './roundView';
 import { AudioController } from './scene/AudioController';
@@ -120,6 +123,8 @@ export interface GameSceneOptions {
   roundRenderer: RoundRendererFactory;
   /** Draws the world map behind the menus: `createWorldMapRenderer`, passed in by `main.ts`. */
   menuRenderer: MenuRendererFactory;
+  /** Films the crew screen and the story pages: `createThreeStoryRenderer`, passed in by `main.ts`. */
+  storyRenderer: StoryRendererFactory;
 }
 
 /**
@@ -157,6 +162,11 @@ export class GameScene extends Phaser.Scene {
   private map!: LevelMap;
   private roundRenderer!: RoundRenderer;
   private menuRenderer!: MenuRenderer;
+  private storyRenderer!: StoryRenderer;
+  /** The couch round's results whose stars have chimed. */
+  private chimed: Results | null = null;
+  /** The story panel that last popped in, to sound the next one. */
+  private shownPanel: number | null = null;
   /**
    * Kept for the whole game, across scene restarts: new devices would see
    * buttons still held from the menu press that restarted the scene as new
@@ -200,6 +210,7 @@ export class GameScene extends Phaser.Scene {
         save: options.save,
         unlockAll: options.unlockAll,
         scene: options.scene !== null,
+        showEnding: options.scene?.id === 'ending',
         kiosk: options.kiosk,
         practiceLevelId: options.practiceLevel?.id ?? null,
       },
@@ -251,9 +262,12 @@ export class GameScene extends Phaser.Scene {
     this.roundRenderer = roundRenderer;
     const menuRenderer = this.options.menuRenderer(this);
     this.menuRenderer = menuRenderer;
+    const storyRenderer = this.options.storyRenderer(this);
+    this.storyRenderer = storyRenderer;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       roundRenderer.destroy();
       menuRenderer.destroy();
+      storyRenderer.destroy();
     });
     this.devices ??= new InputDevices(window);
     this.audio.attach(this);
@@ -329,6 +343,7 @@ export class GameScene extends Phaser.Scene {
       this.emitFlow(time);
     }
 
+    if (this.flow.screen === 'intro') this.dressForRoles();
     const loop = this.loop;
     if (loop) {
       const running = isRoundRunning(this.flow);
@@ -347,21 +362,38 @@ export class GameScene extends Phaser.Scene {
         } else if (result) {
           this.runEffects(this.flows.finishRound(result, time).effects);
           this.emitFlow(time);
-          this.audio.countStars(this.flow.results?.stars ?? 0);
         }
       }
       // Paused or done: nothing new happened, so nothing to react to.
       this.renderRound(loop, running ? loop.events : [], this.flow, time);
     }
+    this.chimeResults();
     this.updateMusic(delta, this.flow, this.loop?.state ?? null);
     this.updateHover();
     this.renderStage(time, delta);
   }
 
-  /** Draws the world map on the menus and the level around a round: one of the two per frame. */
+  /** A chime per star when the results come up: right after the round, or after an ending. */
+  private chimeResults(): void {
+    const results = this.flow.screen === 'results' ? this.flow.results : null;
+    if (results && results !== this.chimed) this.audio.countStars(results.stars);
+    this.chimed = results;
+  }
+
+  /** Draws the world map, the crew and story, or the level: one of them per frame. */
   private renderStage(time: number, delta: number): void {
     const room = this.flow.screen === 'online' ? (this.session.state?.flow ?? null) : null;
-    if (drawsMap(this.flow, room, this.options.scene !== null)) {
+    // A `?scene=` picture shows its level, or the ending after it.
+    const story =
+      this.options.scene && this.flow.screen !== 'ending'
+        ? null
+        : storyViewOf(this.flow.screen === 'online' ? room : this.flow, LEVEL_IDS);
+    const panel = story?.kind === 'page' ? story.panel : null;
+    if (panel !== null && panel !== this.shownPanel) this.audio.storyPanel();
+    this.shownPanel = panel;
+    if (story) {
+      this.storyRenderer.render(story, time, delta);
+    } else if (drawsMap(this.flow, room, this.options.scene !== null)) {
       this.menuRenderer.render(time, delta);
     } else {
       this.roundRenderer.render(time, delta);
@@ -400,7 +432,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (
       (this.session.state?.flow ?? this.flow).screen === 'intro' &&
-      presses.some((p) => p.nav.y !== 0)
+      presses.some((p) => p.nav.y < 0)
     )
       this.game.events.emit(INTRO_GUIDE_EVENT);
     return presses;
@@ -567,6 +599,14 @@ export class GameScene extends Phaser.Scene {
       createGame(level, this.seed, ids, demo ? {} : rolesForRoster(this.flow.lobby)),
     );
     this.hints = demo ? [] : startHints(level.id, this.options.save);
+  }
+
+  /** A role picked on the briefing shows at once: the waiting round is made again with it. */
+  private dressForRoles(): void {
+    const players = this.loop?.state.players;
+    const roles = rolesForRoster(this.flow.lobby);
+    if (players?.some((p) => roles[p.id] !== undefined && roles[p.id] !== p.roleId))
+      this.startRound();
   }
 
   /** The scene's level (campaign or lab). */
