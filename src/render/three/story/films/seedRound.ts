@@ -91,7 +91,7 @@ export const SEED_ROUND_FILM: LevelFilm = {
         { at: [4.6, 0, 2.7], yaw: -0.5, pose: 'cheer' },
         { at: [1.55, 0, 2.7], yaw: 0.6, pose: 'think' },
         { at: [0.75, 0, 2.3], yaw: 0.6, pose: 'cheer' },
-        { at: [5.2, 0, 2.4], yaw: -0.6, pose: 'arms' },
+        { at: [5.11, 0, 2.95], yaw: -0.6, pose: 'arms' },
       ],
       props: [
         { what: skyline, at: [9.7, -0.6, -11] },
@@ -136,8 +136,8 @@ export const SEED_ROUND_FILM: LevelFilm = {
       founders: [
         { at: [12.27, 0, 3.12], yaw: -0.3, pose: 'present' },
         { at: [13.1, 0, 3.0], yaw: -0.4, pose: 'cheer' },
-        { at: [9.05, 0, 3.1], yaw: 0.3, pose: 'cheer' },
-        { at: [12.95, 0, 1.6], yaw: -0.2, pose: 'cheer' },
+        { at: [8.58, 0, 2.8], yaw: 0.4, pose: 'arms' },
+        { at: [8.78, 0, 1.9], yaw: 0.3, pose: 'think' },
       ],
       others: [{ who: createRev, at: [9.85, 0, 3.0], yaw: 0.25, pose: 'present' }],
       props: [

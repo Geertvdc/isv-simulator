@@ -77,7 +77,7 @@ export const ON_CALL_FILM: LevelFilm = {
       founders: [
         { at: [-1.0, FLOOR, 4.3], yaw: -0.6, pose: 'arms' },
         { at: stairs(2.7), yaw: -0.5, pose: 'think' },
-        { at: [-2.3, FLOOR, 3.75], yaw: -0.4, pose: 'arms' },
+        { at: [-3.72, FLOOR, 3.3], yaw: 0.1, pose: 'arms' },
         { at: stairs(1.2), yaw: -0.4, pose: 'arms' },
       ],
       props: [
@@ -141,8 +141,8 @@ export const ON_CALL_FILM: LevelFilm = {
             pose.leftHand = { x: -0.56, y: 0.78, z: 0.22 };
           },
         },
-        { at: [15.42, 0, 7.6], yaw: 0, pose: aghast },
-        { at: [16.35, 0, 6.8], yaw: -0.2, pose: 'arms' },
+        { at: [15.28, 0, 7.6], yaw: 0, pose: 'think' },
+        { at: [16.07, 0, 7.4], yaw: -0.2, pose: 'arms' },
       ],
       others: [{ who: createRev, at: [12.25, 0, 8.6], yaw: 0.35, pose: 'think' }],
       props: [
