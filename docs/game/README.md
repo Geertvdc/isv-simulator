@@ -109,11 +109,11 @@ On a fresh save (left) only The Garage is open and everything past it is under c
 
 ### Story page
 
-The first time you pick a level that has one, a comic page tells what's going on: four panels, filmed live in the level's own world, with your own founders in the clothes you picked. The Garage has the first: late summer, the car has to go, the big plan, and Mom, who wants her garage back by dinner. The panels come by themselves; anyone's pick-up button brings the next one, and Esc or B twice by the same player skips the page. It plays once per save, and down on the briefing plays it again.
+The first time you pick a level that has one, a comic page tells what's going on: four panels, filmed live in the level's own world, with your own founders in the clothes you picked. The panels come by themselves; anyone's pick-up button brings the next one, and Esc or B twice by the same player skips the page. It plays once per save, and down on the briefing plays it again. A level without a page goes straight to the briefing.
 
 ![The Garage's story page](images/screens/story-garage.webp)
 
-The panels' texts are in `STORY_PAGES` (`src/sim/content.ts`) and their pictures in `STORY_SHOTS` (`src/render/three/story/shots.ts`). A level without a page goes straight to the briefing.
+All pages and endings, chapter by chapter, and where their words and pictures live: [the story](story/README.md).
 
 ### Briefing
 
@@ -153,11 +153,9 @@ Esc or Start pauses. From here you can resume, restart, change settings, go to t
 
 ### Ending
 
-The first time you win a level that has one (at least one star), a single big comic panel closes its part of the story before the stars. In The Garage, Mom hands your founders an oversized cheque: $500, for "my garage back", and the caption says where YOTTA goes next. It moves on by itself after a few seconds, or with anyone's pick-up button, though not from mashing at the buzzer.
+The first time you win a level that has one (at least one star), a single big comic panel closes its part of the story before the stars, and says where YOTTA goes next. In The Garage, Mom hands your founders an oversized cheque: $500, for "my garage back". It moves on by itself after a few seconds, or with anyone's pick-up button, though not from mashing at the buzzer. `?scene=ending-garage` shows it.
 
 ![Mom's cheque after the first win in The Garage](images/screens/ending-garage.webp)
-
-The words are in `STORY_ENDINGS` (`src/sim/content.ts`), the pictures in `ENDING_SHOTS` (`src/render/three/story/shots.ts`), and `?scene=ending` shows it.
 
 ### Results
 

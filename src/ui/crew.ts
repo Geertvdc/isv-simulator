@@ -8,7 +8,7 @@
 import { selection } from '../flow/roster';
 import type { Lobby } from '../input/lobby';
 import { playerCssColor } from '../render/playerColors';
-import { crewSpotX } from '../render/three/story/shots';
+import { crewSpotX } from '../render/three/story/crewShot';
 import {
   CREW_AWAY_TEXT,
   CREW_GAMEPAD_TEXT,

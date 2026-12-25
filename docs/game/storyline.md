@@ -2,7 +2,7 @@
 
 The campaign tells one story: **YOTTA**, a startup founded by two people in Mom's garage, grows level by level into the kind of tech giant it used to make fun of. Each level is one chapter of that story: a place, a moment, a joke, and a reason why that level's mechanic exists.
 
-This page is canon for level design and environment passes. A level's map, its world, its props and its light should all tell this level's beat. The players never read this page, so **the story has to show in the world**: in the backdrop, the props, the people outside and the signs on the walls. A level can also have a story page, a four-panel comic before its first round, and an ending after its first win (The Garage has both).
+This page is canon for level design and environment passes. A level's map, its world, its props and its light should all tell this level's beat. The players never read this page, so **the story has to show in the world**: in the backdrop, the props, the people outside and the signs on the walls. A level can also have a story page, a four-panel comic before its first round, and an ending after its first win: [the story, picture by picture](story/README.md), and the [script](../plan/story-script.md) for all of them.
 
 Where a level already has an environment brief, that brief is the detailed version and wins on details: [garage](../plan/garage-environment.md), [open plan](../plan/open-plan-environment.md), [down the hall](../plan/down-the-hall-environment.md), [seed round](../plan/seed-round-environment.md), [demo day](../plan/demo-day-environment.md), [on call](../plan/on-call-environment.md), [middle management](../plan/middle-management-environment.md), [hypergrowth](../plan/hypergrowth-environment.md), [hot desking](../plan/hot-desking-environment.md), [back to back](../plan/back-to-back-environment.md), [synergy](../plan/synergy-environment.md), [the reorg](../plan/the-reorg-environment.md), [the atrium](../plan/the-atrium-environment.md), [design sprint](../plan/design-sprint-environment.md), [monorepo](../plan/monorepo-environment.md), [hackathon](../plan/hackathon-environment.md). Everything else here is a starting point: change it when a pass finds something funnier, and update this page when you do.
 
@@ -40,6 +40,7 @@ These come back level after level. They are the cheapest way to make sixteen dif
 - **Mom's station wagon.** Beige, evicted to the driveway in the garage level. It comes back: dropping off boxes at Unit 4, in the visitor bay at HQ, and on its plinth on the campus.
 - **MONOLITH.** The incumbent tech giant. Its tower glows on the skyline from the seed-round roof. A MONOLITH scout takes notes at Demo Day; Derek, YOTTA's first manager, comes from MONOLITH; MONOLITH's executives come for "synergy" at HQ. Then MONOLITH's own reorg collapses it and YOTTA buys it: Big Tech happens on MONOLITH's old campus, where workers on cherry pickers are swapping the old logo for YOTTA's.
 - **The crane tower.** A glass tower under construction across the street from the seed-round loft, with a tower crane and a blinking red light. It's a bit more finished in every Startup and Scale-Up level that can see a skyline. It becomes YOTTA Tower, the HQ of Enterprise. Nobody at YOTTA notices until they move in.
+- **Rev, the first hire.** Joins at the end of Open Plan Office and reviews everything: silver-blue bob, square yellow glasses, a charcoal turtleneck and a pocket full of red pens. Hardly ever impressed, always right. In the story pages and endings only.
 - **Derek, the manager.** Ex-MONOLITH, lanyard, laptop under one arm, always on his way to give a status update. In Scale-Up he wanders the office (the manager mechanic); in Enterprise he has a calendar full of invites; on the campus he has a statue-sized cut-out in the lobby, "Employee of the Quarter".
 - **Moppy, the mop robot.** The night cleaner's robot from On Call. It keeps its route whatever is on fire. It turns up again on the campus, now one of a fleet.
 - **The plan.** A whiteboard that says `1. Build it  2. ???  3. Profit`. In every level it's somewhere on a wall, slightly more corporate: sticky notes, a roadmap, a slide, an OKR poster, a framed print in the lobby.
@@ -109,7 +110,8 @@ _Two founders and a dream._ YOTTA is two people and a laptop each. Everything is
 - **Outside:** the business-park block left and right, the car park with the founders' leased hatchback, sad corporate shrubs, the tenants' sign. Mom's station wagon in a bay, boot open, dropping off the last boxes.
 - **Running gags:** the vinyl banner over the last tenant's ghost lettering, Prod on the windowsill in a plastic pot, Segfault in a moving box, the plan with its first sticky notes.
 - **Level design hooks:** the desk divider is the level; the walk round must exist for solo players.
-- **How it ends:** they hire their first developer, who refuses to merge anything without a code review.
+- **Story page:** Monday, Unit 4: Mom drops them off, cat on the roof of the car. "It has carpet!" It didn't have walls: the quote is $4,800, and $212 of Mom's cheque is left, so "let's call it open plan". The desks went in the middle: "Don't walk. Throw it!"
+- **How it ends:** they hire their first developer, Rev, who refuses to merge anything without a code review. In the game after the first win: Rev with a review as long as they are tall ("Why?", "No.", "Rename!"). "I like it here. I left 47 comments." Then: "The first hire. Next: a place with a review room."
 
 ### 1-3 Down the Hall (`scale-up`)
 
@@ -120,7 +122,8 @@ _Two founders and a dream._ YOTTA is two people and a laptop each. Everything is
 - **Outside:** the factory's red brick and arched windows with the other tenants' warm lights, the canal with a narrowboat, faded "BISCUIT WORKS" lettering.
 - **Running gags:** YOTTA as an A4 printout taped to each door (one slightly crooked), Prod on a filing cabinet, Segfault on the warm radiator in the hall, the plan on the review room's whiteboard.
 - **Level design hooks:** the hallway is the gimmick; bumping into each other in it is the fun. Spawns split between the two rooms.
-- **How it ends:** an investor emails: "loved the demo video, let's talk".
+- **Story page:** late autumn, everyone carries their things along the canal, Rev already waiting. "Nothing ships without a review." The review desk is down the hall, and so is yoga. "It takes two of you. Every time." And then all the way back.
+- **How it ends:** an investor emails: "Loved the demo video. Let's talk!" In the game after the first win it's on the big screen, everyone cheers, and Rev has "two comments". Then: "Next: a rooftop loft. With real customers."
 
 ## Chapter 2: Startup
 

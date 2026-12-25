@@ -1,30 +1,25 @@
 import * as THREE from 'three';
-import { LEVELS } from '../../../sim/levels';
+import { LEVELS, type Level } from '../../../sim/levels';
 import type { RoleId } from '../../../sim/roles';
-import type { PlayerId } from '../../../sim/state';
+import { withoutReorgTiles } from '../../../sim/reorgs';
+import { type GameState, type PlayerId, createGame } from '../../../sim/state';
+import { beltsStopped } from '../../../sim/campus';
 import { LEVEL_LOOKS, DEFAULT_LOOK } from '../../mapLook';
 import { atmosphereFor } from '../atmosphere';
 import { type Character, applyPose, createDeveloper, disposeCharacter } from '../Characters';
-import { type KitMaterials, type Model, kitMaterials } from '../kit';
+import { kitMaterials } from '../kit';
 import { createLights, dressScene } from '../look';
-import { buildMap } from '../MapView';
+import { type MapView, buildMap } from '../MapView';
+import { Mechanics } from '../Mechanics';
 import { type Pose, playerPose, strideHz } from '../pose';
-import { garageScene } from '../scenes/garage';
-import { boxStack, catLoaf, familyCar, mower } from '../setDressing/suburb';
+import { ROOMS } from '../rooms';
+import { SCENES } from '../scenes';
+import { catLoaf, familyCar } from '../setDressing/suburb';
 import { type Stage, disposeTree } from '../stage';
-import { GROUND_Y, Surroundings } from '../surroundings';
-import { ticketModel } from '../ticketModels';
-import {
-  bigCheque,
-  createMom,
-  dinnerClock,
-  laptop,
-  movingBox,
-  planBoard,
-  prodCutting,
-  yottaSign,
-} from './props';
-import type { ActorPose, Prop, Shot, Spot, Vec } from './shots';
+import { Surroundings } from '../surroundings';
+import { reachSleeves } from './cast';
+import { piece } from './props';
+import type { Actor, ActorPose, Location, Prop, PropMaker, Shot, Spot, Vec } from './types';
 
 /** Who plays a founder: the player, dressed for their role. */
 export interface CastMember {
@@ -32,65 +27,76 @@ export interface CastMember {
   roleId: RoleId;
 }
 
-/** The level the story is filmed in: Mom's garage. */
-const FILM_LEVEL = 'garage';
 /** How long people walk and the car rolls (`move`) once a picture shows. */
 const MOVE_MS = 3200;
 /** How high the car's roof is, for the cat. */
 const CAR_ROOF = 0.98;
-/** Where the car stands when a shot doesn't say (as `scenes/garage.ts` parks it). */
-const CAR_PARKED: NonNullable<Shot['car']> = { at: [-1.8, GROUND_Y, 3.1], yaw: Math.PI + 0.21 };
-const SKY = ['#6f7cc4', '#d59ab0', '#ffbf86', '#ffd9a0'] as const;
-const HAZE = { color: 0xd9a08a, near: 22, far: 70 };
+/** How long a thrown thing flies, and how long until the next one. */
+const TOSS_MS = 900;
+const TOSS_EVERY_MS = 1900;
 
 /**
- * Mom's garage as a film set: the level's own world at golden hour, without
- * the round, with the players' characters, Mom and the props each `Shot`
- * asks for. One set films every picture; only what a shot shows is visible
- * while it is drawn. Drawn on the shared stage canvas, like the renderers.
+ * A level as a film set: its own world without the round, with the players'
+ * characters, the rest of the story's cast and the props each `Shot` asks
+ * for. One set films every picture; only what a shot shows is visible while
+ * it is drawn. The level's machines stand as a quiet round has them. Drawn on the shared stage canvas, like the renderers.
  */
 export class StorySet {
   private readonly world = new THREE.Scene();
   private readonly materials = kitMaterials();
   private readonly surroundings: Surroundings;
-  private readonly key = new THREE.DirectionalLight(0xffe0c0, 1.6);
+  private readonly key: THREE.DirectionalLight;
   private readonly car = new THREE.Group();
   private readonly cat: THREE.Object3D;
-  private readonly mom: Character;
+  private readonly level: Level;
+  private readonly mapView: MapView;
+  private readonly mechanics: Mechanics;
+  /** Each shot's own round, which its `round` poses. */
+  private readonly rounds = new Map<Shot, GameState>();
   private readonly people = new Map<string, Character>();
-  /** Built on first use; `kind:n` for the nth of its kind in a shot. */
-  private readonly props = new Map<string, THREE.Group>();
+  /** Built on first use; the nth is for the nth of its kind in a shot. */
+  private readonly others = new Map<Actor, Character[]>();
+  private readonly props = new Map<PropMaker, THREE.Group[]>();
   private cast: readonly CastMember[] = [];
 
-  constructor(private readonly stage: Stage) {
-    const level = LEVELS.find((l) => l.id === FILM_LEVEL);
-    if (!level) throw new Error(`No level ${FILM_LEVEL}`);
-    const look = LEVEL_LOOKS[FILM_LEVEL] ?? DEFAULT_LOOK;
+  constructor(
+    private readonly stage: Stage,
+    levelId: string,
+    readonly location: Location,
+  ) {
+    const level = LEVELS.find((l) => l.id === levelId);
+    if (!level) throw new Error(`Nowhere to film ${levelId}`);
+    this.level = level;
+    this.key = new THREE.DirectionalLight(location.key, 1.6);
+    const look = LEVEL_LOOKS[levelId] ?? DEFAULT_LOOK;
     const atmosphere = atmosphereFor(look.scene);
     dressScene(this.world, stage.renderer, atmosphere);
-    this.world.background = eveningSky();
-    this.world.fog = new THREE.Fog(HAZE.color, HAZE.near, HAZE.far);
-    // The car and its cat move from shot to shot, and nobody mows through a close-up.
-    const scene = garageScene(level.map);
-    const loose = new Set([familyCar, catLoaf, mower]);
-    this.surroundings = new Surroundings(level.map, undefined, {
-      ...scene,
-      pieces: scene.pieces.filter((p) => !loose.has(p.piece)),
-      people: scene.people.filter((p) => p.pose !== 'mowing'),
-    });
+    this.world.background = skyTexture(location.sky);
+    const { haze } = location;
+    this.world.fog = new THREE.Fog(haze.color, haze.near, haze.far);
+    const scene = SCENES[look.scene ?? '']?.(level.map);
+    this.surroundings = new Surroundings(
+      level.map,
+      undefined,
+      scene && {
+        ...scene,
+        pieces: scene.pieces.filter((p) => !location.without.has(p.piece)),
+        people: scene.people.filter((p) => p.pose !== 'mowing'),
+      },
+    );
     this.cat = piece(catLoaf.model(0), this.materials);
     this.cat.position.set(0.05, CAR_ROOF, -0.1);
     this.cat.rotation.y = 0.5;
     this.car.add(piece(familyCar.model(0), this.materials), this.cat);
-    this.mom = createMom(this.materials);
+    this.mapView = buildMap(withoutReorgTiles(level.map), look);
+    this.mechanics = new Mechanics(this.world, level.map, ROOMS[look.walls]);
     this.world.add(
       ...createLights(level.map, atmosphere),
-      buildMap(level.map, look).root,
+      this.mapView.root,
       this.surroundings.root,
       this.key,
       this.key.target,
       this.car,
-      this.mom.root,
     );
   }
 
@@ -126,14 +132,14 @@ export class StorySet {
     this.stage.resize(view.width, view.height);
     this.aim(shot, view.width / view.height);
     const moved = Math.min(1, Math.max(0, shownMs / MOVE_MS));
-    for (const prop of this.props.values()) prop.visible = false;
-    const counts = new Map<string, number>();
+    for (const pool of this.props.values()) for (const prop of pool) prop.visible = false;
+    for (const pool of this.others.values()) for (const person of pool) person.root.visible = false;
     for (const prop of shot.props ?? []) {
-      const n = counts.get(prop.what) ?? 0;
-      counts.set(prop.what, n + 1);
-      const group = this.prop(prop.what, n);
-      group.position.set(...prop.at);
-      group.rotation.set(0, prop.yaw ?? 0, 0);
+      const group = this.prop(prop.what);
+      group.position.set(
+        ...(prop.toss ? tossed(prop.at, prop.toss, shownMs) : along(prop.at, prop.move, moved)),
+      );
+      group.rotation.set(prop.toss ? 0.5 + Math.sin(timeMs / 160) * 0.35 : 0, prop.yaw ?? 0, 0);
       group.scale.setScalar(prop.size ?? 1);
     }
     this.cast.forEach((member, i) => {
@@ -143,12 +149,24 @@ export class StorySet {
       person.root.visible = spot !== undefined;
       if (spot) this.place(person, spot, i, moved, timeMs);
     });
-    this.mom.root.visible = shot.mom !== undefined;
-    if (shot.mom) this.place(this.mom, shot.mom, 5, moved, timeMs);
-    const { at, yaw, move } = shot.car ?? CAR_PARKED;
-    this.car.position.set(...along(at, move, moved));
-    this.car.rotation.set(0, yaw, move && moved < 1 ? Math.sin(timeMs / 90) * 0.008 : 0);
+    shot.others?.forEach((spot, i) => {
+      this.place(this.other(spot.who), spot, i + 5, moved, timeMs);
+    });
+    const car = shot.car ?? this.location.car;
+    this.car.visible = car !== undefined;
+    if (car) {
+      const { at, yaw, move } = car;
+      this.car.position.set(...along(at, move, moved));
+      this.car.rotation.set(0, yaw, move && moved < 1 ? Math.sin(timeMs / 90) * 0.008 : 0);
+    }
     this.cat.scale.setScalar(1 + Math.sin(timeMs / 600) * 0.02);
+    const state = this.roundOf(shot);
+    shot.round?.(state, shownMs);
+    this.mechanics.sync(
+      { state, renderPos: () => undefined, renderManagerPos: () => undefined },
+      timeMs,
+    );
+    this.mapView.update(timeMs, beltsStopped(state));
     this.surroundings.update(timeMs, true);
     this.stage.render(this.world, view.deltaMs);
   }
@@ -156,7 +174,9 @@ export class StorySet {
   destroy(): void {
     for (const person of this.people.values()) disposeCharacter(person);
     this.people.clear();
-    disposeCharacter(this.mom);
+    for (const pool of this.others.values()) pool.forEach(disposeCharacter);
+    this.others.clear();
+    this.mechanics.destroy();
     this.surroundings.destroy();
     this.stage.forget(this.world);
     if (this.world.background instanceof THREE.Texture) this.world.background.dispose();
@@ -186,29 +206,54 @@ export class StorySet {
     person.root.position.set(...along(spot.at, spot.move, moved));
     person.root.rotation.y = spot.yaw;
     applyPose(person, actorPose(spot.pose, (i * 0.37) % 1, timeMs, walking));
+    reachSleeves(person);
     if (!spot.holds) return;
     // In both hands, out in front.
-    const held = this.prop(spot.holds === 'box' ? 'held-box' : 'held-sign', 0);
-    const reach = spot.holds === 'box' ? 0.5 : 0.52;
+    const held = this.prop(spot.holds.make);
+    const { reach, lift, size } = spot.holds;
     held.position.set(
       person.root.position.x + Math.sin(spot.yaw) * reach,
-      person.root.position.y + (spot.holds === 'box' ? 0.62 : 0.22),
+      person.root.position.y + lift,
       person.root.position.z + Math.cos(spot.yaw) * reach,
     );
     held.rotation.set(0, spot.yaw, 0);
-    held.scale.setScalar(spot.holds === 'box' ? 1.15 : 0.72);
+    held.scale.setScalar(size);
   }
 
-  private prop(kind: Prop['what'] | 'held-box' | 'held-sign', n: number): THREE.Group {
-    const key = `${kind}:${n}`;
-    let group = this.props.get(key);
+  private roundOf(shot: Shot): GameState {
+    let state = this.rounds.get(shot);
+    if (!state) {
+      state = createGame(this.level, 1, [1]);
+      this.rounds.set(shot, state);
+    }
+    return state;
+  }
+
+  /** The next one of its kind that this shot doesn't show yet. */
+  private prop(make: PropMaker): THREE.Group {
+    const pool = this.props.get(make) ?? [];
+    this.props.set(make, pool);
+    let group = pool.find((g) => !g.visible);
     if (!group) {
-      group = PROPS[kind](this.materials);
-      this.props.set(key, group);
+      group = make(this.materials);
+      pool.push(group);
       this.world.add(group);
     }
     group.visible = true;
     return group;
+  }
+
+  private other(who: Actor): Character {
+    const pool = this.others.get(who) ?? [];
+    this.others.set(who, pool);
+    let person = pool.find((p) => !p.root.visible);
+    if (!person) {
+      person = who(this.materials);
+      pool.push(person);
+      this.world.add(person.root);
+    }
+    person.root.visible = true;
+    return person;
   }
 }
 
@@ -231,48 +276,11 @@ function along(at: Vec, move: Vec | undefined, share: number): Vec {
   return [at[0] + move[0] * share, at[1] + move[1] * share, at[2] + move[2] * share];
 }
 
-const PROPS: Record<
-  Prop['what'] | 'held-box' | 'held-sign',
-  (materials: KitMaterials) => THREE.Group
-> = {
-  sign: yottaSign,
-  'held-sign': yottaSign,
-  'held-box': movingBox,
-  plan: planBoard,
-  prod: prodCutting,
-  laptop,
-  clock: dinnerClock,
-  cheque: bigCheque,
-  boxes: (m) => piece(boxStack.model(0), m),
-  tickets: ticketPile,
-};
-
-function piece(model: Model, materials: KitMaterials): THREE.Group {
-  const group = new THREE.Group();
-  for (const [geometry, material] of [
-    [model.body, materials.body],
-    [model.glow, materials.glow],
-    [model.glass, materials.glass],
-  ] as const) {
-    if (!geometry?.getAttribute('position')) continue;
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = material === materials.body;
-    group.add(mesh);
-  }
-  return group;
-}
-
-/** Three requests, not quite straight. */
-function ticketPile(materials: KitMaterials): THREE.Group {
-  const group = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
-    const mesh = new THREE.Mesh(ticketModel('feature').body, materials.body);
-    mesh.position.set(Math.sin(i * 2.3) * 0.03, i * 0.075, Math.cos(i * 1.7) * 0.02);
-    mesh.rotation.y = Math.sin(i * 3.1) * 0.22;
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-  return group;
+/** Where something flying from `at` is: off, there, and a moment later the next one. */
+function tossed(at: Vec, { to, high }: NonNullable<Prop['toss']>, shownMs: number): Vec {
+  const share = Math.min(1, (shownMs % TOSS_EVERY_MS) / TOSS_MS);
+  const [x, y, z] = along(at, [to[0] - at[0], to[1] - at[1], to[2] - at[2]], share);
+  return [x, y + Math.sin(share * Math.PI) * high, z];
 }
 
 /** Bigger gestures than a round ever needs: the camera is close. */
@@ -294,6 +302,10 @@ function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: bool
   );
   if (kind === 'idle' || kind === 'type' || kind === 'carry') return pose;
   pose.gesture = true;
+  if (typeof kind === 'function') {
+    kind(pose, t);
+    return pose;
+  }
   const hands = (y: number, z: number, x: number): void => {
     pose.leftHand = { x: -x, y, z };
     pose.rightHand = { x, y, z };
@@ -331,6 +343,16 @@ function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: bool
       pose.nod = -0.06 + Math.sin(t * 1.7) * 0.03;
       pose.bob = Math.abs(Math.sin(t * 2)) * 0.02;
       break;
+    case 'throw':
+      // One arm up after it.
+      pose.rightHand = { x: 0.24, y: 1.02 + Math.sin(t * 3) * 0.03, z: 0.3 };
+      pose.lean = 0.14;
+      break;
+    case 'catch':
+      hands(0.86 + Math.sin(t * 5) * 0.04, 0.36, 0.26);
+      pose.nod = -0.2;
+      pose.bob = Math.abs(Math.sin(t * 5)) * 0.03;
+      break;
     case 'arms':
       hands(0.46, 0.08, 0.36);
       break;
@@ -338,8 +360,8 @@ function actorPose(kind: ActorPose, phase: number, timeMs: number, walking: bool
   return pose;
 }
 
-/** Peach at the horizon up to lavender. */
-function eveningSky(): THREE.Texture {
+/** `colors` from the top of the sky to the horizon. */
+function skyTexture(colors: readonly string[]): THREE.Texture {
   const canvas = document.createElement('canvas');
   canvas.width = 4;
   canvas.height = 256;
@@ -347,7 +369,7 @@ function eveningSky(): THREE.Texture {
   if (ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, 256);
     [0, 0.45, 0.75, 1].forEach((stop, i) => {
-      sky.addColorStop(stop, SKY[i] ?? SKY[0]);
+      sky.addColorStop(stop, colors[i] ?? '#ffffff');
     });
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 4, 256);

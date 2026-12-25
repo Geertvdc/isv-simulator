@@ -22,8 +22,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { helloFor, joinRoomByCode } from '../src/net/client';
 import { CREW_GO_STEPS, CREW_GO_STEP_MS } from '../src/sim/balance';
-import { CHAPTERS } from '../src/sim/levels';
-import { SCENES } from '../src/sim/sceneCatalog';
+import { CHAPTERS, LEVELS } from '../src/sim/levels';
+import { SCENES, isEndingScene } from '../src/sim/sceneCatalog';
+import { STORIES } from '../src/sim/story';
 
 const args = process.argv.slice(2);
 const arg = (name: string): string | undefined =>
@@ -241,6 +242,24 @@ async function openIntro(page: Page, chapter: number, row: number): Promise<void
   await sleep(500);
 }
 
+/** From a level's story page to its briefing, with a picture of the whole page. */
+async function throughStory(page: Page, id: string): Promise<void> {
+  // All its panels and their late lines. On a busy machine a press can come too
+  // early, so look what's on the page: one press too many is the briefing.
+  const panels = STORIES[id]?.page.length ?? 0;
+  const shown = (): Promise<number> =>
+    page.eval<number>(`document.querySelectorAll('.story-panel').length`);
+  for (let i = 0; i < 60 && (await shown()) < panels; i++) {
+    if ((await shown()) > 0) await page.key('KeyE');
+    await sleep(700);
+  }
+  if ((await shown()) !== panels) throw new Error(`No story page of ${id}`);
+  await sleep(1800);
+  await page.shot(`screens/story-${id}`);
+  await page.key('KeyE');
+  await sleep(700);
+}
+
 // ---- The shots ----
 
 type Shot = (page: Page) => Promise<void>;
@@ -381,15 +400,7 @@ const SHOTS: Record<string, Shot> = {
   async 'screens/round-start'(page) {
     await toLevelSelect(page);
     await page.key('Enter');
-    // The story page, with all its panels and their late lines.
-    for (let i = 0; i < 3; i++) {
-      await sleep(700);
-      await page.key('KeyE');
-    }
-    await sleep(1800);
-    await page.shot('screens/story-garage');
-    await page.key('KeyE');
-    await sleep(700);
+    await throughStory(page, 'garage');
     await page.shot('screens/intro-garage');
     await page.key('KeyE');
     await page.key('ShiftRight', 'Shift');
@@ -431,16 +442,36 @@ const SHOTS: Record<string, Shot> = {
     for (const [id, chapter, row] of intros) {
       await toLevelSelect(page);
       await openIntro(page, chapter, row);
+      if (STORIES[id]) await throughStory(page, id);
       await page.shot(`screens/intro-${id}`);
     }
   },
 
-  async 'screens/ending'(page) {
-    await showScene(page, 'ending');
-    // The panel pops in, and its caption a moment later.
-    await sleep(2500);
-    await page.shot('screens/ending-garage');
-  },
+  // Every story page and ending, by level: `--only=story-seed-round`, `--only=ending-`.
+  ...Object.fromEntries(
+    Object.keys(STORIES).flatMap((id): [string, Shot][] => [
+      [
+        `screens/story-${id}`,
+        async (page) => {
+          await toLevelSelect(page);
+          for (let i = 0; i < LEVELS.findIndex((l) => l.id === id); i++)
+            await page.key('ArrowRight');
+          await page.key('Enter');
+          await sleep(500);
+          await throughStory(page, id);
+        },
+      ],
+      [
+        `screens/ending-${id}`,
+        async (page) => {
+          await showScene(page, `ending-${id}`);
+          // The panel pops in, and its caption a moment later.
+          await sleep(2500);
+          await page.shot(`screens/ending-${id}`);
+        },
+      ],
+    ]),
+  ),
 
   async 'screens/results'(page) {
     await showScene(page, 'results');
@@ -455,7 +486,7 @@ const SHOTS: Record<string, Shot> = {
   },
 
   ...Object.fromEntries(
-    SCENES.filter((scene) => scene.id !== 'results' && scene.id !== 'ending').map(
+    SCENES.filter((scene) => scene.id !== 'results' && !isEndingScene(scene.id)).map(
       (scene): [string, Shot] => [
         sceneImage(scene.id),
         async (page) => {

@@ -13,17 +13,17 @@ import {
   STORY_SKIP_MS,
 } from '../sim/balance';
 import type { PlayerId } from '../sim/state';
-import { STORY_ENDINGS, STORY_PAGES, type StoryPanel } from '../sim/content';
+import { STORIES, type StoryPanel } from '../sim/story';
 import { type Flow, type FlowContext, type FlowUpdate, goTo, isBack, isConfirm } from './flow';
 
 /** The panels of a level's story page; empty for a level without one. */
 export function storyOf(levelId: string): readonly StoryPanel[] {
-  return STORY_PAGES[levelId] ?? [];
+  return STORIES[levelId]?.page ?? [];
 }
 
 /** The panels of the picture that closes a level's part of the story; empty for a level without one. */
 export function endingOf(levelId: string): readonly StoryPanel[] {
-  return STORY_ENDINGS[levelId] ?? [];
+  return STORIES[levelId]?.ending ?? [];
 }
 
 export function openStory(flow: Flow, ctx: FlowContext): void {

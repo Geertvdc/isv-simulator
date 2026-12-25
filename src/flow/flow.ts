@@ -24,7 +24,7 @@ import {
   CREW_GO_STEP_MS,
   END_SCREEN_INPUT_DELAY_MS,
 } from '../sim/balance';
-import { STORY_ENDINGS } from '../sim/content';
+import { STORIES } from '../sim/story';
 import type { LevelResult } from '../sim/orders';
 import type { PlayerId } from '../sim/state';
 import { type ChapterInfo, type SaveData, isChapterOpen, isUnlocked, recordResult } from './save';
@@ -419,7 +419,7 @@ export function finishRound(flow: Flow, result: LevelResult, ctx: FlowContext): 
     canGoNext: isOpen,
     endedAtMs: ctx.nowMs,
   };
-  if (firstWin && !ctx.skipEndings && STORY_ENDINGS[levelId]) {
+  if (firstWin && !ctx.skipEndings && STORIES[levelId]) {
     goTo(flow, 'ending');
     flow.story = { panel: 0, atMs: ctx.nowMs, skip: null };
   } else goTo(flow, 'results');

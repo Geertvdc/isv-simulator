@@ -1,5 +1,6 @@
 /** Every scene, by id: one per level plus the hand-built moments for the docs screenshots. */
 
+import { STORIES } from './story';
 import { PIPELINE_FAIL_TICKS, PIPELINE_WARN_TICKS } from './balance';
 import { type Level, LEVELS, settingsForPlayers } from './levels';
 import { type GameEvent } from './orders';
@@ -620,18 +621,23 @@ export const SCENES: readonly Scene[] = [
     },
     until: (state) => state.result !== null,
   },
-  {
-    // The same round as a first win: the level's ending follows.
-    id: 'ending',
-    levelId: 'garage',
+  // The same round as a first win, in every level with a story: its ending follows.
+  ...Object.keys(STORIES).map((levelId): Scene => ({
+    id: `ending-${levelId}`,
+    levelId,
     players: 2,
     setup(state) {
       state.tick = state.settings.durationTicks - 2;
       state.score = 312;
     },
     until: (state) => state.result !== null,
-  },
+  })),
 ];
+
+/** Whether a scene shows a level's ending, which other scenes of a round's last moments skip. */
+export function isEndingScene(id: string): boolean {
+  return id.startsWith('ending');
+}
 
 export function sceneById(id: string): Scene | undefined {
   return SCENES.find((s) => s.id === id);

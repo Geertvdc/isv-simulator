@@ -4,7 +4,9 @@ import type { StoryRenderer } from '../../StoryRenderer';
 import type { StoryView } from '../../storyView';
 import { type Stage, getStage } from '../stage';
 import { StorySet } from './StorySet';
-import { ENDING_SHOTS, STORY_SHOTS, type Shot, crewShot } from './shots';
+import { crewShot } from './crewShot';
+import { FILMS, filmedIn } from './films';
+import type { Shot } from './types';
 
 /** Pictures on the page are drawn at most this sharp. */
 const MAX_PIXEL_RATIO = 2;
@@ -17,6 +19,7 @@ const MAX_PIXEL_RATIO = 2;
  */
 export class ThreeStoryRenderer implements StoryRenderer {
   private readonly stage: Stage;
+  /** The level being filmed in; one at a time. */
   private set: StorySet | null = null;
   /** The page on screen, and since when each of its panels shows. */
   private page: { shots: readonly Shot[]; since: number[] } | null = null;
@@ -29,15 +32,19 @@ export class ThreeStoryRenderer implements StoryRenderer {
   }
 
   render(view: StoryView, timeMs: number, deltaMs: number): void {
-    this.set ??= new StorySet(this.stage);
-    this.set.setCast(view.cast);
-    if (view.kind === 'crew') {
+    const shots =
+      view.kind === 'page' ? FILMS[view.levelId]?.[view.ending ? 'ending' : 'page'] : null;
+    if (shots === undefined) return;
+    // The crew lines up in front of Mom's garage, whatever they go on to play.
+    const set =
+      view.kind === 'crew' ? this.setOf('garage', false) : this.setOf(view.levelId, view.ending);
+    if (!set) return;
+    set.setCast(view.cast);
+    if (view.kind === 'crew' || !shots) {
       this.page = null;
-      this.draw(this.set, crewShot(view.cast.map((c) => c.ready)), 0, timeMs, deltaMs);
+      this.draw(set, crewShot(view.cast.map((c) => c.ready)), 0, timeMs, deltaMs);
       return;
     }
-    const shots = (view.ending ? ENDING_SHOTS : STORY_SHOTS)[view.levelId];
-    if (!shots) return;
     if (this.page?.shots !== shots || this.page.since.length > view.panel + 1)
       this.page = { shots, since: [] };
     const { since } = this.page;
@@ -48,13 +55,23 @@ export class ThreeStoryRenderer implements StoryRenderer {
     const shot = shots[panel];
     const canvas = storyCanvases.get(panel);
     if (!shot || !canvas) return;
-    this.draw(this.set, shot, timeMs - (since[panel] ?? timeMs), timeMs, deltaMs);
+    this.draw(set, shot, timeMs - (since[panel] ?? timeMs), timeMs, deltaMs);
     this.copy(shot, canvas);
   }
 
   destroy(): void {
     this.set?.destroy();
     this.set = null;
+  }
+
+  private setOf(levelId: string, ending: boolean): StorySet | null {
+    const at = filmedIn(levelId, ending);
+    if (!at) return null;
+    if (this.set?.location !== at.location) {
+      this.set?.destroy();
+      this.set = new StorySet(this.stage, at.levelId, at.location);
+    }
+    return this.set;
   }
 
   private draw(set: StorySet, shot: Shot, shownMs: number, timeMs: number, deltaMs: number): void {
