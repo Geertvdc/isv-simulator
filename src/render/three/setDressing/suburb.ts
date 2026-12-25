@@ -556,7 +556,16 @@ export const bbq = looks([1, 1], 1, (b) => {
  * the camera sees them, and the mirrors sticking out. Its nose is +z.
  */
 export const familyCar = looks([1.5, 2.7], 1, (b) => {
-  const paint = 0x9c4a42;
+  drawFamilyCar(b);
+  b.ledPair(0.05, COLOR.headlight, [0.44, 0.56, 1.36]);
+});
+
+/** Mom's red, wherever her car turns up. */
+export const MOM_RED = 0x9c4a42;
+
+/** The car itself with its lights off, wheels on y = 0: also the exhibit in the campus lobby. */
+export function drawFamilyCar(b: ModelBuilder): void {
+  const paint = MOM_RED;
   const glass = 0x2b3644;
   const glint = 0x9fb3c8;
   const lid = tint(paint, 0.07);
@@ -601,8 +610,7 @@ export const familyCar = looks([1.5, 2.7], 1, (b) => {
     b.box(0.26, 0.12, 0.05, 0xc23b32, { at: [s * 0.47, 0.54, -1.34] }, 0.01);
     b.box(0.24, 0.02, 0.14, 0xc23b32, { at: [s * 0.47, 0.615, -1.28] }, 0);
   }
-  b.ledPair(0.05, COLOR.headlight, [0.44, 0.56, 1.36]);
-});
+}
 
 /** A wheelbarrow of soil and a spade, left by the lawn. */
 export const wheelbarrow = looks([1, 1], 1, (b) => {

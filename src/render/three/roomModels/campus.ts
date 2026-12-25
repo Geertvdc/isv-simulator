@@ -16,6 +16,7 @@ import {
   WORN,
   campusWallSwap,
 } from '../rooms/campusRoom';
+import { MOM_RED } from '../setDressing/suburb';
 import type { StationModel } from '../stationModels';
 import { framed, text } from './basement';
 import { lower } from './reorg';
@@ -922,7 +923,7 @@ function garagePicture(b: ModelBuilder, cy: number, p: number): void {
   for (let k = 0; k < 5; k++)
     b.box(0.26, 0.006, 0.002, 0x8a9096, { at: [-0.1, cy - 0.1 + k * 0.034, p + 0.003] }, 0);
   b.box(0.58, 0.06, 0.002, 0x8a8a84, { at: [0, cy - 0.15, p + 0.001] }, 0);
-  b.box(0.2, 0.08, 0.002, 0xcdbb94, { at: [0.15, cy - 0.12, p + 0.003] }, 0);
+  b.box(0.2, 0.08, 0.002, MOM_RED, { at: [0.15, cy - 0.12, p + 0.003] }, 0);
   b.box(0.12, 0.04, 0.002, 0x6a7a88, { at: [0.15, cy - 0.07, p + 0.003] }, 0);
   for (const wx of [0.09, 0.21])
     b.box(0.04, 0.04, 0.002, INK, { at: [wx, cy - 0.165, p + 0.004] }, 0);

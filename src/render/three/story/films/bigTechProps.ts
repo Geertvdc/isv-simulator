@@ -518,8 +518,8 @@ export const RONNA_SIGN: Holdable = { make: ronnaSign, reach: 0.52, lift: 0.22, 
 export const CAT_BOX: Holdable = { make: boxWithCat, reach: 0.5, lift: 0.42, size: 1.15 };
 
 /**
- * Mom's car from The Garage, red as it was, on a museum plinth: it hides the
- * beige wagon the level has far down in its lobby. The nose is -x, the plaque
+ * Mom's car from The Garage on its museum plinth, close up: it stands in for
+ * the one the level has far down in its lobby. The nose is -x, the plaque
  * faces +z.
  */
 export function carExhibit(materials: KitMaterials): THREE.Group {
