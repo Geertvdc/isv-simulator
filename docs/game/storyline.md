@@ -299,7 +299,7 @@ _New: belts, design, merges._ YOTTA is on MONOLITH's old campus. It is now the t
 - **Small things that move:** the fire flickers screen by screen; a sleeping bag snores; a robot, Moppy's cousin, goes round a sleeper; a tent zip opens and a hand puts out an empty mug; a phone alarm lights up and is hit; the interns' lamp is still on at dawn.
 - **Running gags:** the logo in each era's own style on the Garage, Startup and Scale-Up tents, and on a piece of cardboard in marker pen on **the interns' den**: a bedsheet over two office chairs. Enterprise has its IN SESSION light instead and Big Tech its two app icons. Prod's tree in the Atrium through the windows. Mom at the judges' table, holding up a 10. Segfault asleep in the trophy on it. The plan on the hall's front wall in the interns' handwriting: `1. Build it  2. ???  3. Profit`.
 - **Level design hooks:** a big hall with a belt loop round a pit and side rooms; the partition closes one lane, then the other.
-- **How it ends (epilogue, for the credits):** a garage across the street from Mom's, the light on, a cardboard sign in marker pen. Segfault has moved in.
+- **How it ends (the epilogue):** a garage at sunrise, filmed as the campaign's very first picture. The two interns carry a moving box with Segfault asleep on it and a cardboard sign in marker pen: RONNA (a thousand yottas). The founders and Mom wave from across the street. In the game after the first win: "The winners quit the next morning. To start a company. In their mom's garage." No "Next:", this is the end.
 
 **For the environment pass** (checked against the shipped shot and the code):
 
