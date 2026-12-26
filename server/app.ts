@@ -39,6 +39,7 @@ import {
   createHttpGuard,
   installCors,
   installHttpGuard,
+  restrictMatchmaking,
 } from './httpGuard';
 import { createAdminHandler } from './admin';
 import { HistoryRecorder } from './historyRecorder';
@@ -171,6 +172,7 @@ export async function startGameServer(
           now: options.pool?.now,
         })
       : null;
+  restrictMatchmaking();
   const httpServer = createServer();
   const server = defineServer({
     rooms: {

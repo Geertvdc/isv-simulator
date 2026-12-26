@@ -13,10 +13,14 @@
  * the reconnect grace period (`allowReconnection`); the SDK reconnects on its
  * own, a reloaded page with the stored token (`onReconnect`). After the grace
  * period, or when they leave on purpose, `onLeave` removes them.
+ *
+ * Errors: an unexpected exception in a room is logged and closes that room
+ * only (`onUncaughtException`); without it, it would end the whole process
+ * and every other room with it.
  */
 
 import { randomInt } from 'node:crypto';
-import { type Client, Room, ServerError } from 'colyseus';
+import { type Client, Room, type RoomException, type RoomMethodName, ServerError } from 'colyseus';
 import type { Shard } from '../src/net/joinCode';
 import { type LagSettings, createLagRunner } from '../src/net/lag';
 import {
@@ -28,7 +32,14 @@ import { MAX_PLAYERS } from '../src/sim/level';
 import { releaseJoinCode, reserveJoinCode } from './joinCodes';
 import type { ProfileStore } from './profileStore';
 import type { ShardLoad } from './shardLoad';
-import { dropMember, joinRoom, leaveRoom, rejoinMember, setMemberProfile } from './membership';
+import {
+  checkHello,
+  dropMember,
+  joinRoom,
+  leaveRoom,
+  rejoinMember,
+  setMemberProfile,
+} from './membership';
 import { type Outgoing, type RoomOptions, type RoomState, TICK_MS, createRoomState } from './room';
 import { handleMessage, summarizeRoom } from './roomLogic';
 import { advanceRoom, takeProfileWrites } from './round';
@@ -46,6 +57,9 @@ export const JOIN_REFUSED = 4400;
  * request with it, so it must be a real one); the message is `serverFull`.
  */
 export const SERVER_FULL = 503;
+
+/** HTTP status for a create or join without a proper `hello`; the message is our `ErrorCode`. */
+export const BAD_HELLO = 400;
 
 /** Colyseus close codes: a goodbye (the client doesn't try to reconnect), and the server going away. */
 const CONSENTED = 4000;
@@ -81,6 +95,17 @@ export class GameRoom extends Room {
     fn();
   };
 
+  /**
+   * Runs in the matchmaker, before a room is made or a seat is held: a
+   * request without a proper `hello` gets neither.
+   */
+  static override onAuth(_token: string, options: unknown): Promise<unknown> {
+    const checked = checkHello(options);
+    return checked.ok
+      ? Promise.resolve(true)
+      : Promise.reject(new ServerError(BAD_HELLO, checked.code));
+  }
+
   onCreate(): void {
     // The SDK rejects the create with this as the message; the client tries another shard.
     if (this.settings.load?.isFull()) {
@@ -100,6 +125,7 @@ export class GameRoom extends Room {
       this.lagOut = createLagRunner(lag, randomInt(2 ** 31), clock);
     }
     this.onMessage('*', (client: Client, _type: string | number, message: unknown) => {
+      if (this.closing) return;
       this.lagIn(() => {
         this.deliver(handleMessage(this.core, client.sessionId, message));
       });
@@ -155,6 +181,19 @@ export class GameRoom extends Room {
     this.close(SERVER_SHUTDOWN);
   }
 
+  /**
+   * Something in this room threw where nothing should (Colyseus wraps every
+   * callback with this). Its state can't be trusted any more, so the room
+   * closes; the other rooms play on.
+   */
+  onUncaughtException(error: RoomException, methodName: RoomMethodName): void {
+    // A refusal (`serverFull`, `roomFull`, ...), on its way to the client.
+    if (error.cause instanceof ServerError) return;
+    this.fail(error.cause ?? error, methodName);
+    // Colyseus refuses a create that threw by itself, and can't close a room being made.
+    if (methodName !== 'onCreate' && methodName !== 'onDispose') this.close();
+  }
+
   onDispose(): void {
     this.settings.load?.remove(this);
     // A refused create (`serverFull`) is disposed too, before it had a code.
@@ -162,6 +201,7 @@ export class GameRoom extends Room {
   }
 
   private closing = false;
+  private failed = false;
 
   /** Closes the room: pending reconnections are dropped, everyone is disconnected. */
   private close(code = CONSENTED): void {
@@ -170,17 +210,32 @@ export class GameRoom extends Room {
     this.disconnect(code).catch(() => undefined);
   }
 
+  /** Logs the error that ends this room (the first one: closing a broken room may throw more). */
+  private fail(error: unknown, where: string): void {
+    // Its numbers can't be counted any more either.
+    this.settings.load?.remove(this);
+    if (this.failed) return;
+    this.failed = true;
+    console.error(`Room ${this.roomId} closes: ${where} threw`, error);
+  }
+
   private loadProfile(sessionId: string): void {
     const userId = this.core.members.find((m) => m.sessionId === sessionId)?.profileId;
     if (!this.store || !userId) return;
-    this.store.get(userId).then(
-      (profile) => {
-        if (profile) this.deliver(setMemberProfile(this.core, sessionId, profile.levels));
-      },
-      (error: unknown) => {
-        console.error(`Could not load profile ${userId}:`, error);
-      },
-    );
+    this.store
+      .get(userId)
+      .then(
+        (profile) => {
+          if (profile) this.deliver(setMemberProfile(this.core, sessionId, profile.levels));
+        },
+        (error: unknown) => {
+          console.error(`Could not load profile ${userId}:`, error);
+        },
+      )
+      .catch((error: unknown) => {
+        this.fail(error, 'loadProfile');
+        this.close();
+      });
   }
 
   private writeProfiles(): void {

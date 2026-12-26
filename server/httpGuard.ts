@@ -14,6 +14,8 @@
  *   (`.`/`..` and `%2e` segments resolved, `\` turned into `/`, ...), so a
  *   path that normalizes to something else gets a 400:
  *   otherwise `/./matchmake/create/game` would dodge the limits below.
+ * - **Matchmaking methods** (`restrictMatchmaking`): only the ones the game
+ *   uses, so nobody gets into a room without its join code.
  * - **CORS origins** (`corsOrigin`, installed on Colyseus' matchmaker
  *   controller): only `allowedOrigins` get their origin back, or any origin
  *   when that's `null`.
@@ -91,6 +93,17 @@ export function installCors(allowed: readonly string[] | null): void {
     'Access-Control-Allow-Origin': corsOrigin(headers.get('origin'), allowed),
     Vary: 'Origin',
   });
+}
+
+/**
+ * The matchmaker methods open to clients. Colyseus also offers `join` and
+ * `joinOrCreate`, which put a stranger in any open room without its code.
+ */
+export const MATCHMAKE_METHODS = ['create', 'joinById', 'reconnect'];
+
+/** Closes every other matchmaker method. Process-wide. */
+export function restrictMatchmaking(): void {
+  matchMaker.controller.exposedMethods = [...MATCHMAKE_METHODS];
 }
 
 /** The client's address: the peer, or the `hops`-th from the right of `X-Forwarded-For`. */

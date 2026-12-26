@@ -4,7 +4,8 @@
  */
 
 import { Client, type Room } from '@colyseus/sdk';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { matchMaker } from 'colyseus';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DevicePress } from '../src/input/controller';
 import { normalizeJoinCode } from '../src/net/joinCode';
 import {
@@ -24,7 +25,14 @@ const open: Room[] = [];
 
 beforeAll(async () => {
   store = new MemoryProfileStore();
-  server = await startGameServer(0, { store });
+  server = await startGameServer(0, {
+    store,
+    // Plenty for all these tests; the limits themselves are tested in `httpGuard.test.ts`.
+    limits: {
+      roomCreate: { burst: 100, refillMs: 1000 },
+      failedJoin: { burst: 100, refillMs: 1000 },
+    },
+  });
   baseUrl = `http://localhost:${server.port}`;
 });
 
@@ -166,6 +174,74 @@ describe('game server', () => {
     expect((await fetch(`${baseUrl}/rooms/ZZZZ`)).status).toBe(404);
     expect((await fetch(`${baseUrl}/rooms/nope!`)).status).toBe(404);
     await expect(new Client(baseUrl).joinById('ZZZZ', hello('Lost'))).rejects.toThrow();
+  });
+
+  it('lets nobody into a room without its code', async () => {
+    const a = await host();
+    const { joinCode } = await a.waitFor('welcome');
+    for (const method of ['join', 'joinOrCreate'] as const) {
+      await expect(new Client(baseUrl)[method](GAME_ROOM, hello('Stranger'))).rejects.toThrow(
+        'invalid method',
+      );
+    }
+    // The code still works.
+    const b = await joinByCode(joinCode);
+    await b.waitFor('lobby', (m) => m.members.length === 2);
+  });
+
+  it('holds no seat and makes no room without a proper hello', async () => {
+    const a = await host();
+    const { joinCode } = await a.waitFor('welcome');
+    const post = (path: string, body: unknown) =>
+      fetch(`${baseUrl}/matchmake/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    // More than the room has seats.
+    for (const body of [{}, [], null, { ...hello('Old'), protocol: 0 }, {}]) {
+      expect((await post(`joinById/${joinCode}`, body)).status).toBe(400);
+    }
+    const rooms = matchMaker.stats.local.roomCount;
+    expect((await post(`create/${GAME_ROOM}`, {})).status).toBe(400);
+    expect(matchMaker.stats.local.roomCount).toBe(rooms);
+    const b = await joinByCode(joinCode);
+    await b.waitFor('welcome');
+  });
+
+  it.each(['tick', 'message'] as const)('closes only the room whose %s throws', async (where) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const broken = await host('Ada');
+      const fine = await host('Grace');
+      const { joinCode } = await broken.waitFor('welcome');
+      await fine.waitFor('welcome');
+      const left = new Promise<number>((resolve) => broken.room.onLeave(resolve));
+      const room = matchMaker.getLocalRoomById(joinCode) as unknown as {
+        core: { members: unknown; presses: unknown };
+      };
+      if (where === 'tick') room.core.members = null;
+      else {
+        // Only the message handler touches this getter before the next tick does.
+        Object.defineProperty(room.core, 'members', {
+          get: () => {
+            throw new Error('broken on purpose');
+          },
+        });
+        broken.send({ type: 'rename', displayName: 'Boom' });
+      }
+      await left;
+      open.splice(open.indexOf(broken.room), 1);
+      expect(log.mock.calls.filter(([m]) => String(m).includes('closes'))).toHaveLength(1);
+      await vi.waitFor(async () => {
+        expect((await fetch(`${baseUrl}/rooms/${joinCode}`)).status).toBe(404);
+      });
+      // The other room still ticks.
+      const { serverTick } = await fine.waitFor('snapshot');
+      await fine.waitFor('snapshot', (m) => m.serverTick > serverTick + 30);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('refuses players that would not fit, and other protocol versions', async () => {
