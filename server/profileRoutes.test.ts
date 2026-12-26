@@ -65,6 +65,13 @@ describe('parseProfileUpdate', () => {
     });
   });
 
+  it('leaves out levels the game does not have', () => {
+    expect(parseProfileUpdate({ levels: { garage, ...levels(50), constructor: garage } })).toEqual({
+      ok: true,
+      value: { levels: { garage } },
+    });
+  });
+
   it('drops level records that make no sense, keeping the rest', () => {
     expect(
       parseProfileUpdate({ levels: { garage, broken: { bestStars: 'three' }, empty: null } }),
@@ -187,20 +194,34 @@ describe('profile routes over HTTP', () => {
     }
   });
 
+  it('never grows a profile past the levels of the game', async () => {
+    const id = freshId();
+    for (let i = 0; i < 6; i++) {
+      const junk = Object.fromEntries(
+        Array.from({ length: MAX_LEVELS_PER_UPDATE }, (_, k) => [`junk-${i}-${k}`, garage]),
+      );
+      expect((await put(id, JSON.stringify({ levels: junk }))).status).toBe(200);
+    }
+    expect((await store.get(id))?.levels).toEqual({});
+  });
+
   it('merges updates: the best of each level wins, and the name changes only when given', async () => {
     const id = freshId();
     await put(id, JSON.stringify({ displayName: 'Ada', levels: { garage } }));
     const merged = await put(
       id,
       JSON.stringify({
-        levels: { garage: { bestStars: 3, bestScore: 10, plays: 1 }, attic: garage },
+        levels: { garage: { bestStars: 3, bestScore: 10, plays: 1 }, 'open-plan': garage },
       }),
     );
     expect(await merged.json()).toMatchObject({
       displayName: 'Ada',
-      levels: { garage: { bestStars: 3, bestScore: 50, plays: 3 }, attic: garage },
+      levels: { garage: { bestStars: 3, bestScore: 50, plays: 3 }, 'open-plan': garage },
     });
     const renamed = await put(id, JSON.stringify({ displayName: 'Grace' }));
-    expect(await renamed.json()).toMatchObject({ displayName: 'Grace', levels: { attic: garage } });
+    expect(await renamed.json()).toMatchObject({
+      displayName: 'Grace',
+      levels: { 'open-plan': garage },
+    });
   });
 });

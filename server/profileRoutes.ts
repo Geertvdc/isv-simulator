@@ -6,6 +6,9 @@
  *   save's levels in (best stars and score per level win, plays is the larger
  *   count), creating the profile when missing, and answers the merged profile.
  *
+ * Levels the game doesn't have are left out (an old save may still hold one),
+ * so a profile never grows past the campaign.
+ *
  * User ids are UUID v4s (any case; stored in lower case). Bad ids and bodies
  * get a 400. A new profile past the store's cap gets a 507 (existing ones
  * still update). Body size, per-IP rate limits and CORS origins are checked
@@ -15,11 +18,13 @@
 import { createEndpoint } from 'colyseus';
 import { normalizeDisplayName, normalizeUserId } from '../src/flow/identity';
 import { parseLevels } from '../src/flow/save';
+import { LEVELS } from '../src/sim/levels';
 import { ProfileLimitError, type ProfileStore, type ProfileUpdate } from './profileStore';
 
 /** Most levels one `PUT` may carry; the game has a dozen. */
 export const MAX_LEVELS_PER_UPDATE = 256;
 const LEVEL_ID = /^[a-z0-9-]{1,64}$/;
+const KNOWN_LEVELS: ReadonlySet<string> = new Set(LEVELS.map((l) => l.id));
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; reason: string };
 
@@ -42,7 +47,9 @@ export function parseProfileUpdate(raw: unknown): Parsed<ProfileUpdate> {
     if (ids.length > MAX_LEVELS_PER_UPDATE) return { ok: false, reason: 'too many levels' };
     const bad = ids.find((id) => !LEVEL_ID.test(id));
     if (bad !== undefined) return { ok: false, reason: `bad level id ${JSON.stringify(bad)}` };
-    update.levels = parseLevels(raw.levels);
+    update.levels = parseLevels(
+      Object.fromEntries(Object.entries(raw.levels).filter(([id]) => KNOWN_LEVELS.has(id))),
+    );
   }
   return { ok: true, value: update };
 }
