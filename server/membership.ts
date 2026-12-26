@@ -48,11 +48,11 @@ function welcomeTo(room: RoomState, sessionId: string): Outgoing {
   };
 }
 
-/**
- * Checks a joiner's `hello` (the join options) and adds them. Refused:
- * a bad message, another protocol version, or more players than fit.
- */
-export function joinRoom(room: RoomState, sessionId: string, options: unknown): JoinResult {
+export type HelloCheck =
+  { ok: true; hello: HelloMessage } | { ok: false; code: ErrorCode; reason: string };
+
+/** Checks join options on their own, before any room is involved: a `hello` in our protocol version. */
+export function checkHello(options: unknown): HelloCheck {
   const parsed = parseClientMessage(options);
   if (!parsed.ok) return { ok: false, code: 'badMessage', reason: parsed.reason };
   if (parsed.value.type !== 'hello') {
@@ -66,6 +66,17 @@ export function joinRoom(room: RoomState, sessionId: string, options: unknown): 
       reason: `server speaks protocol ${PROTOCOL_VERSION}, client ${hello.protocol}`,
     };
   }
+  return { ok: true, hello };
+}
+
+/**
+ * Checks a joiner's `hello` (the join options) and adds them. Refused:
+ * a bad message, another protocol version, or more players than fit.
+ */
+export function joinRoom(room: RoomState, sessionId: string, options: unknown): JoinResult {
+  const checked = checkHello(options);
+  if (!checked.ok) return checked;
+  const { hello } = checked;
   if (room.members.some((m) => m.sessionId === sessionId)) {
     return { ok: false, code: 'badMessage', reason: 'already in the room' };
   }
